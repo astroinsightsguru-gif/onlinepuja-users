@@ -9,9 +9,9 @@ import '../../../app.dart';
 import '../../../state/app_session.dart';
 import '../../theme/customer_theme.dart';
 
-import '../astrologer/astrologers_screen.dart';
-import '../mall/mall_screen.dart';
 import '../cosmic_ai_screen.dart';
+import '../darshan/sanctum_chadhava_screen.dart';
+import '../sangeet/bhakti_sangeet_screen.dart';
 import '../history/history_screen.dart';
 import '../horoscope/daily_horoscope_screen.dart';
 import '../japa/japa_mala_screen.dart';
@@ -116,18 +116,6 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
 
   void _goToTab(int tabIndex) {
     MainShellScope.of(context)?.selectTab(tabIndex);
-  }
-
-  void _goToAstrologers() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AstrologersScreen()),
-    );
-  }
-
-  void _goToMall() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const MallScreen()),
-    );
   }
 
   @override
@@ -317,6 +305,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _searchBar(context, scheme, isDark),
+                  _sriMandirAndBhaktiPortal(context, isDark, isHi),
                   _heroBannerCarousel(context, scheme, isHi),
                   _varanasiFestiveMahotsavBar(context, isDark, isHi),
                   _spiritualShortsStrip(context, isDark, isHi),
@@ -335,6 +324,160 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
     );
   }
 
+  /// Sri Mandir Sanctum & Bhakti Sangeet Portal Quick-Access Hub
+  Widget _sriMandirAndBhaktiPortal(BuildContext context, bool isDark, bool isHi) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Row(
+        children: [
+          // Sri Mandir Sanctum Card
+          Expanded(
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).pushNamed(SanctumChadhavaScreen.route),
+              child: Container(
+                height: 72,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF2A150D), Color(0xFF1E0E08)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFD97706).withValues(alpha: 0.15),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFFF95721).withValues(alpha: 0.25),
+                        border: Border.all(color: const Color(0xFFF95721), width: 1.2),
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.temple_hindu_rounded, color: Color(0xFFFDE68A), size: 22),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isHi ? 'श्री मंदिर व चढ़ावा' : 'Temple Sanctum',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isHi ? 'काल भैरव • महाकाल' : 'Live Chadhava',
+                            style: const TextStyle(
+                              color: Color(0xFFFDE68A),
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          // Bhakti Sangeet Card
+          Expanded(
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).pushNamed(BhaktiSangeetScreen.route),
+              child: Container(
+                height: 72,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF1E102E), Color(0xFF130920)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFFA855F7).withValues(alpha: 0.5),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFA855F7).withValues(alpha: 0.15),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFFA855F7).withValues(alpha: 0.25),
+                        border: Border.all(color: const Color(0xFFA855F7), width: 1.2),
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.music_note_rounded, color: Color(0xFFE9D5FF), size: 22),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isHi ? 'भक्ति संगीत व भजन' : 'Bhakti Sangeet',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isHi ? 'आरती • चालीसा • मंत्र' : 'Aarti & Mantras',
+                            style: const TextStyle(
+                              color: Color(0xFFE9D5FF),
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// High-Converting Varanasi Festive & Dev Deepawali Quick-Access Bar
   Widget _varanasiFestiveMahotsavBar(BuildContext context, bool isDark, bool isHi) {
     final festivePills = [
@@ -343,21 +486,21 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
         tag: isHi ? 'विशेष पर्व' : 'Most Popular',
         color: const Color(0xFFB45309),
         bg: const Color(0xFFFEF3C7),
-        onTap: () => _goToTab(1),
+        onTap: () => _goToTab(2),
       ),
       (
         label: isHi ? '🌊 काशी १०८ दीपदान' : '🌊 Kashi 108 Deepdaan',
         tag: isHi ? 'देव दीपावली' : 'Dev Deepawali',
         color: const Color(0xFF1D4ED8),
         bg: const Color(0xFFDBEAFE),
-        onTap: () => _goToTab(1),
+        onTap: () => _goToTab(2),
       ),
       (
         label: isHi ? '🌕 करवा चौथ अखंड सुहाग' : '🌕 Karwa Chauth Vrat',
         tag: isHi ? 'व्रत कथा' : 'Vrat Katha',
         color: const Color(0xFFBE185D),
         bg: const Color(0xFFFCE7F3),
-        onTap: () => _goToTab(1),
+        onTap: () => _goToTab(2),
       ),
       (
         label: isHi ? '🌾 काशी गो-सेवा एवं अन्नदान' : '🌾 Kashi Gau Seva (₹51)',
@@ -718,7 +861,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
       child: Column(
         children: [
           GestureDetector(
-            onTap: _goToAstrologers, // Open Astrologers consultation directory
+            onTap: () => _goToTab(1), // Open Astrologers consultation directory
             child: Container(
               height: 48,
               padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -895,7 +1038,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
         icon: Icons.brightness_high_rounded,
         image: 'https://onlinepuja.live/public/storage/puja_images/puja_1764232697222466223.webp',
         gradient: const [Color(0xFF9A3412), Color(0xFFC2410C), Color(0xFFEA580C)],
-        onTap: () => _goToTab(1), // Puja tab (index 1)
+        onTap: () => _goToTab(2), // Puja tab (index 2)
       ),
       (
         title: isHi ? 'प्रामाणिक ऑनलाइन पूजा एवं हवन' : 'Authentic Online Puja & Hawan',
@@ -907,7 +1050,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
         icon: Icons.local_fire_department_rounded,
         image: 'https://onlinepuja.live/public/storage/puja_images/puja_17642331041781434446.png',
         gradient: const [Color(0xFF7F1D1D), Color(0xFF991B1B), Color(0xFFDC2626)],
-        onTap: () => _goToTab(1), // Puja tab (index 1)
+        onTap: () => _goToTab(2), // Puja tab (index 2)
       ),
       (
         title: isHi ? 'वैदिक आचार्यों से सटीक परामर्श' : 'Accurate Predictions by Vedic Astrologers',
@@ -919,7 +1062,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
         icon: Icons.self_improvement_rounded,
         image: 'https://onlinepuja.live/public/storage/puja_images/puja_17642330451605364386.jpg',
         gradient: const [Color(0xFF3B0764), Color(0xFF581C87), Color(0xFF7E22CE)],
-        onTap: _goToAstrologers, // Consult Astrologers
+        onTap: () => _goToTab(1), // Consult / Astrologers tab (index 1)
       ),
       (
         title: isHi ? '24/7 लाइव मंदिर दर्शन एवं आरती' : '24/7 Live Sanctum Darshan & Aarti',
@@ -931,7 +1074,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
         icon: Icons.temple_hindu_rounded,
         image: 'https://onlinepuja.live/public/storage/brain_media/brain_NBw7PwNZxf2gqejbRd_940x627.jpg',
         gradient: const [Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF0F766E)],
-        onTap: () => _goToTab(2), // Mandir / Sanctum tab
+        onTap: () => Navigator.of(context).pushNamed(SanctumChadhavaScreen.route),
       ),
       (
         title: isHi ? 'वैदिक भण्डार एवं सिद्ध रुद्राक्ष' : 'Sacred Store & Energized Rudraksha',
@@ -943,7 +1086,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
         icon: Icons.storefront_rounded,
         image: 'https://onlinepuja.live/public/storage/puja_images/puja_1764232697222466223.webp',
         gradient: const [Color(0xFF14532D), Color(0xFF166534), Color(0xFF15803D)],
-        onTap: _goToMall, // Vedic Store
+        onTap: () => _goToTab(3), // Vedic Store / Shop tab (index 3)
       ),
     ];
 
@@ -962,7 +1105,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
                 final imageUrl = rb['bannerImage']?.toString() ?? '';
                 if (imageUrl.isNotEmpty) {
                   return GestureDetector(
-                    onTap: () => _goToTab(1), // Navigate to Puja tab
+                    onTap: () => _goToTab(2), // Navigate to Puja tab (index 2)
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                       decoration: BoxDecoration(
@@ -1789,7 +1932,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
                   ),
                   const SizedBox(width: 8),
                   GestureDetector(
-                    onTap: _goToAstrologers,
+                    onTap: () => _goToTab(1), // Astrologers tab (index 1)
                     child: Text(
                       '${AppStrings.viewAll} (${list.length}) →',
                       style: const TextStyle(
@@ -2026,7 +2169,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
                     ),
                   ),
                   GestureDetector(
-                    onTap: () => _goToTab(1), // Puja tab (index 1)
+                    onTap: () => _goToTab(2), // Puja tab (index 2)
                     child: Text(
                       '${AppStrings.viewAll} →',
                       style: const TextStyle(
@@ -2262,7 +2405,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
               title: Text(isHi ? 'ज्योतिषी परामर्श (चैट / कॉल)' : 'Consult Astrologers'),
               onTap: () {
                 Navigator.pop(context);
-                _goToAstrologers();
+                _goToTab(1);
               },
             ),
             ListTile(
@@ -2270,23 +2413,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
               title: Text(isHi ? 'पूजा एवं हवन बुक करें' : 'Book a Puja'),
               onTap: () {
                 Navigator.pop(context);
-                _goToTab(1);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.temple_hindu_rounded),
-              title: Text(isHi ? 'मंदिर व पवित्र चढ़ावा' : 'Temple & Sacred Chadhava'),
-              onTap: () {
-                Navigator.pop(context);
                 _goToTab(2);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.music_note_rounded),
-              title: Text(isHi ? 'भक्ति संगीत व भजन' : 'Bhakti Sangeet & Bhajan'),
-              onTap: () {
-                Navigator.pop(context);
-                _goToTab(3);
               },
             ),
             ListTile(
@@ -2294,7 +2421,23 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
               title: Text(isHi ? 'वैदिक भण्डार (रुद्राक्ष, रत्न व सामग्री)' : 'Sacred Store (Rudraksha & Gems)'),
               onTap: () {
                 Navigator.pop(context);
-                _goToMall();
+                _goToTab(3);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.temple_hindu_rounded),
+              title: Text(isHi ? 'श्री मंदिर व पवित्र चढ़ावा' : 'Temple Sanctum & Chadhava'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(context).pushNamed(SanctumChadhavaScreen.route);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.music_note_rounded),
+              title: Text(isHi ? 'भक्ति संगीत व भजन' : 'Bhakti Sangeet & Bhajan'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(context).pushNamed(BhaktiSangeetScreen.route);
               },
             ),
             ListTile(

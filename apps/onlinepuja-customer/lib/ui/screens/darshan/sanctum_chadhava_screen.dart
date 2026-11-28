@@ -75,7 +75,7 @@ class _SanctumChadhavaScreenState extends State<SanctumChadhavaScreen>
           'मार्गशीर्ष कृष्ण पक्ष की अष्टमी को काल भैरव जयंती मनाई जाती है। मान्यता है कि काल भैरव, शनिदेव और राहु की एकसाथ पूजा व चढ़ावा करने से सभी ग्रह दोष, भय, कालसर्प दोष और अकाल मृत्यु के संकट समाप्त होते हैं। ऑनलाइन पूजा के माध्यम से उज्जैन के प्रसिद्ध काल भैरव मंदिर में आपके नाम और गोत्र से पवित्र चढ़ावा अर्पित किया जाएगा।',
       devoteeCount: 813144,
       imageUrl:
-          'https://onlinepuja.live/public/storage/brain_media/brain_j7h0s6V8Q8k3kL7L0O_940x627.jpg',
+          'https://onlinepuja.live/storage/brain_media/kal_bhairav_sanctum.jpg',
       primaryCtaText: 'सर्व दोष शांति चढ़ावा करें',
       offerings: [
         ChadhavaTier(
@@ -151,7 +151,7 @@ class _SanctumChadhavaScreenState extends State<SanctumChadhavaScreen>
           'स्वयंभू शनिदेव के पावन शिला पर सरसों के तेल और नीले अपराजिता पुष्पों का अर्पण करें जिससे व्यापार में हानि और मानसिक तनाव से तुरंत राहत मिलती है।',
       devoteeCount: 654210,
       imageUrl:
-          'https://onlinepuja.live/public/storage/brain_media/brain_hNqK8L5mN7r9wQ2Z4V_940x627.jpg',
+          'https://onlinepuja.live/public/storage/brain_media/brain_NBw7PwNZxf2gqejbRd_940x627.jpg',
       primaryCtaText: 'शनि तैलाभिषेक चढ़ावा करें',
       offerings: [
         ChadhavaTier(
