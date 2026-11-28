@@ -500,28 +500,17 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                // 1. Promotional ₹1 Banner (Clean Ribbon)
-                if (_firstConsultOffer?['eligible'] == true)
-                  SliverToBoxAdapter(
-                    child: _firstConsultRibbon(context, isHi),
-                  ),
-
-                // 2. Search Field
+                // 1. Search Field
                 SliverToBoxAdapter(
                   child: _searchBar(isDark, isHi),
                 ),
 
-                // 2.5 🤖 Vedic AI Astrologers Swarm Spotlight
-                SliverToBoxAdapter(
-                  child: _aiAstrologersSpotlight(context, isDark, isHi),
-                ),
-
-                // 3. Filter Category Pills
+                // 2. Filter Category Pills
                 SliverToBoxAdapter(
                   child: _filterPills(isDark, isHi),
                 ),
 
-                // 4. Astrologer Directory List
+                // 3. Astrologer Directory List
                 FutureBuilder<List<Astrologer>>(
                   future: _future,
                   builder: (context, snap) =>
@@ -535,181 +524,6 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
           ),
         );
       },
-    );
-  }
-
-  /// Compact Promotional Ribbon
-  Widget _firstConsultRibbon(BuildContext context, bool isHi) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF78350F), Color(0xFFB45309)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF78350F).withValues(alpha: 0.25),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.stars_rounded, color: Color(0xFFFDE68A), size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              isHi
-                  ? 'प्रथम ज्योतिष परामर्श मात्र ₹1 में • 5 मिनट निःशुल्क मार्गदर्शन'
-                  : 'First consultation at ₹1 only • 5 mins free guidance',
-              style: const TextStyle(
-                color: Color(0xFFFEF3C7),
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.1,
-              ),
-            ),
-          ),
-          const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFFDE68A), size: 12),
-        ],
-      ),
-    );
-  }
-
-  /// 🤖 Swarm of 10 Vedic AI Astrologers Spotlight Strip
-  Widget _aiAstrologersSpotlight(BuildContext context, bool isDark, bool isHi) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [const Color(0xFF2E1065), const Color(0xFF3B0764)]
-              : [const Color(0xFFFFF7ED), const Color(0xFFFEF3C7)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.2 : 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 14),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            isHi ? '10 वैदिक AI आचार्य उपलब्ध' : '10 Vedic AI Astrologers Available',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w900,
-                              color: isDark ? const Color(0xFFFEF3C7) : const Color(0xFF92400E),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF10B981),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            isHi ? '24/7 लाइव' : '24/7 LIVE',
-                            style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      isHi
-                          ? 'वैदिक कुंडली • हस्तरेखा • टैरो • वास्तु • ₹5/मिनट'
-                          : 'Vedic Kundli • Palmistry • Tarot • Vastu • Numerology • ₹5/min',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: isDark ? Colors.white70 : const Color(0xFF78350F),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFD97706),
-                      side: const BorderSide(color: Color(0xFFD97706)),
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      visualDensity: VisualDensity.compact,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const OnlinePujaAiScreen(startInCallMode: false)),
-                    ),
-                    child: Text(
-                      isHi ? 'AI चैट' : 'Chat AI',
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFD97706),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      visualDensity: VisualDensity.compact,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const OnlinePujaAiScreen(startInCallMode: true)),
-                    ),
-                    icon: const Icon(Icons.phone_in_talk_rounded, size: 12),
-                    label: Text(
-                      isHi ? 'AI कॉल' : 'Call AI',
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
