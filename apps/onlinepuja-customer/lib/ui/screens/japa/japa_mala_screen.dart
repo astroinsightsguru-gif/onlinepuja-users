@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_tts/flutter_tts.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:op_shared/op_shared.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +11,7 @@ class MantraItem {
   final String sanskrit;
   final String meaning;
   final String benefit;
+  final String audioUrl;
 
   const MantraItem({
     required this.title,
@@ -18,6 +19,7 @@ class MantraItem {
     required this.sanskrit,
     required this.meaning,
     required this.benefit,
+    required this.audioUrl,
   });
 }
 
@@ -38,7 +40,8 @@ class _JapaMalaScreenState extends State<JapaMalaScreen> {
   int _streakDays = 1;
   final int _targetMalas = 1;
   late MantraItem _selectedMantra;
-  final FlutterTts _tts = FlutterTts();
+  late AudioPlayer _audioPlayer;
+  late AudioPlayer _bellPlayer;
   bool _isPlayingAudio = false;
 
   static const List<MantraItem> _mantras = [
@@ -48,6 +51,7 @@ class _JapaMalaScreenState extends State<JapaMalaScreen> {
       sanskrit: 'ॐ त्र्यम्बकं यजामहे सुगन्धिं पुष्टिवर्धनम्।\nउर्वारुकमिव बन्धनान्मृत्योर्मुक्षीय माऽमृतात्॥',
       meaning: 'We worship the Three-eyed Lord Shiva who nourishes all beings. May He liberate us from death and bondages unto immortality.',
       benefit: 'Protection from untimely death, chronic illness, and mental anxieties.',
+      audioUrl: 'https://onlinepuja.live/storage/youtube_songs/kashi_stotram_master_audio.mp3',
     ),
     MantraItem(
       title: 'Gayatri Mantra',
@@ -55,6 +59,7 @@ class _JapaMalaScreenState extends State<JapaMalaScreen> {
       sanskrit: 'ॐ भूर्भुवः स्वः तत्सवितुर्वरेण्यं\nभर्गो देवस्य धीमहि धियो यो नः प्रचोदयात्॥',
       meaning: 'We meditate on the divine light of the Sun. May that radiant supreme consciousness enlighten our minds and intellect.',
       benefit: 'Wisdom, mental clarity, spiritual awakening, and inner peace.',
+      audioUrl: 'https://onlinepuja.live/storage/audio/master_sacred_atmosphere.mp3',
     ),
     MantraItem(
       title: 'Shiva Panchakshari Mantra',
@@ -62,6 +67,7 @@ class _JapaMalaScreenState extends State<JapaMalaScreen> {
       sanskrit: 'ॐ नमः शिवाय',
       meaning: 'I bow with reverence to the Auspicious Supreme Lord Shiva.',
       benefit: 'Purification of five elements in the body, peace of mind, and inner stillness.',
+      audioUrl: 'https://onlinepuja.live/storage/audio/shiv_aarti_kashi.mp3',
     ),
     MantraItem(
       title: 'Hare Krishna Mahamantra',
@@ -69,6 +75,7 @@ class _JapaMalaScreenState extends State<JapaMalaScreen> {
       sanskrit: 'हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे।\nहरे राम हरे राम राम राम हरे हरे॥',
       meaning: 'O Divine Energy (Hare), O Supreme Attractive Lord (Krishna), O Source of all Joy (Rama), please engage me in Your service.',
       benefit: 'Supreme bliss, cleansing of past karmas, and liberation.',
+      audioUrl: 'https://onlinepuja.live/storage/audio/sacred_devotional_bgm.mp3',
     ),
     MantraItem(
       title: 'Hanuman Mool Mantra',
@@ -76,6 +83,7 @@ class _JapaMalaScreenState extends State<JapaMalaScreen> {
       sanskrit: 'ॐ हं हनुमते रुद्रात्मकाय हुं फट्॥',
       meaning: 'Salutations to the mighty incarnation of Rudra, Lord Hanuman, who destroys all negative energies and grants courage.',
       benefit: 'Fearlessness, victory over enemies, and removal of evil planetary influences.',
+      audioUrl: 'https://onlinepuja.live/storage/audio/sacred_tanpura_drone.mp3',
     ),
   ];
 
@@ -83,38 +91,44 @@ class _JapaMalaScreenState extends State<JapaMalaScreen> {
   void initState() {
     super.initState();
     _selectedMantra = _mantras.first;
-    _initTts();
+    _audioPlayer = AudioPlayer();
+    _bellPlayer = AudioPlayer();
+    _initAudio();
     _loadSavedProgress();
   }
 
   @override
   void dispose() {
-    _tts.stop();
+    _audioPlayer.stop();
+    _audioPlayer.dispose();
+    _bellPlayer.stop();
+    _bellPlayer.dispose();
     super.dispose();
   }
 
-  Future<void> _initTts() async {
-    try {
-      await _tts.setLanguage("hi-IN");
-      await _tts.setSpeechRate(0.38);
-      await _tts.setPitch(0.95);
-      _tts.setCompletionHandler(() {
-        if (mounted) setState(() => _isPlayingAudio = false);
-      });
-      _tts.setErrorHandler((_) {
-        if (mounted) setState(() => _isPlayingAudio = false);
-      });
-    } catch (_) {}
+  void _initAudio() {
+    _audioPlayer.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _isPlayingAudio = false);
+    });
   }
 
   Future<void> _toggleAudioChant() async {
     if (_isPlayingAudio) {
-      await _tts.stop();
+      await _audioPlayer.pause();
       if (mounted) setState(() => _isPlayingAudio = false);
     } else {
       if (mounted) setState(() => _isPlayingAudio = true);
-      final cleanText = _selectedMantra.sanskrit.replaceAll('॥', '').replaceAll('।', '');
-      await _tts.speak(cleanText);
+      try {
+        await _audioPlayer.stop();
+        if (_selectedMantra.audioUrl.isNotEmpty) {
+          await _audioPlayer.play(UrlSource(_selectedMantra.audioUrl));
+        } else {
+          await _audioPlayer.play(AssetSource('audio/temple_ambient.mp3'));
+        }
+      } catch (e) {
+        debugPrint('Japa chant error: $e');
+        if (mounted) setState(() => _isPlayingAudio = false);
+      }
     }
   }
 
@@ -199,6 +213,10 @@ class _JapaMalaScreenState extends State<JapaMalaScreen> {
         _currentCount = 0;
         _malasCompleted++;
         HapticFeedback.heavyImpact();
+        try {
+          _bellPlayer.stop();
+          _bellPlayer.play(AssetSource('audio/bell_chime.aac'));
+        } catch (_) {}
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppTheme.brandDeep,

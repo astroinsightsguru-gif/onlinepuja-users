@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 /// Data model representing a sacred Bhakti Sangeet track.
 class BhaktiTrack {
@@ -51,7 +52,7 @@ class _BhaktiSangeetScreenState extends State<BhaktiSangeetScreen>
   Timer? _playbackTimer;
   final Set<String> _bookmarkedIds = {'track_1', 'track_2'};
 
-  // Curated master library of sacred Sanatan audio tracks
+  // Curated master library of sacred Sanatan audio tracks with real human audio
   static const List<BhaktiTrack> _allTracks = [
     BhaktiTrack(
       id: 'track_1',
@@ -62,6 +63,7 @@ class _BhaktiSangeetScreenState extends State<BhaktiSangeetScreen>
       deity: 'hanuman',
       duration: '9:48',
       imageUrl: 'https://onlinepuja.live/public/storage/brain_media/brain_dIuvZYDuuGALCxuEJd_940x627.jpg',
+      audioUrl: 'https://onlinepuja.live/storage/audio/sacred_devotional_bgm.mp3',
       lyricsSnippet: 'जय हनुमान ज्ञान गुन सागर, जय कपीस तिहुँ लोक उजागर...',
     ),
     BhaktiTrack(
@@ -73,6 +75,7 @@ class _BhaktiSangeetScreenState extends State<BhaktiSangeetScreen>
       deity: 'shiv',
       duration: '21:15',
       imageUrl: 'https://onlinepuja.live/public/storage/brain_media/brain_FUrvDLYSVY9DFZJ9gt_940x627.jpg',
+      audioUrl: 'https://onlinepuja.live/storage/youtube_songs/kashi_stotram_master_audio.mp3',
       lyricsSnippet: 'ॐ त्र्यम्बकं यजामहे सुगन्धिं पुष्टिवर्धनम्। उर्वारुकमिव बन्धनान्...',
     ),
     BhaktiTrack(
@@ -84,6 +87,7 @@ class _BhaktiSangeetScreenState extends State<BhaktiSangeetScreen>
       deity: 'ganesh',
       duration: '4:22',
       imageUrl: 'https://onlinepuja.live/public/storage/pujaCategory/pujaCategory_5_1764232801.jpg',
+      audioUrl: 'https://onlinepuja.live/storage/audio/shiv_aarti_kashi.mp3',
       lyricsSnippet: 'जय गणेश जय गणेश जय गणेश देवा, माता जाकी पार्वती पिता महादेवा...',
     ),
     BhaktiTrack(
@@ -95,6 +99,7 @@ class _BhaktiSangeetScreenState extends State<BhaktiSangeetScreen>
       deity: 'shiv',
       duration: '8:40',
       imageUrl: 'https://onlinepuja.live/public/storage/brain_media/brain_T2IxeHWXOutcgfwsUu_940x627.jpg',
+      audioUrl: 'https://onlinepuja.live/storage/youtube_songs/kashi_stotram_master_audio.mp3',
       lyricsSnippet: 'जटाटवीगलज्जलप्रवाहपावितस्थले, गलेऽवलम्ब्य लम्बितां भुजङ्गतुङ्गमालिकाम्...',
     ),
     BhaktiTrack(
@@ -106,6 +111,7 @@ class _BhaktiSangeetScreenState extends State<BhaktiSangeetScreen>
       deity: 'shani',
       duration: '11:04',
       imageUrl: 'https://onlinepuja.live/public/storage/brain_media/brain_S2GwG7tPc87uMlcAeM_940x627.jpg',
+      audioUrl: 'https://onlinepuja.live/storage/audio/sacred_tanpura_drone.mp3',
       lyricsSnippet: 'ॐ प्रां प्रीं प्रौं सः शनैश्चराय नमः। ॐ शं शनैश्चराय नमः...',
     ),
     BhaktiTrack(
@@ -117,6 +123,7 @@ class _BhaktiSangeetScreenState extends State<BhaktiSangeetScreen>
       deity: 'krishna',
       duration: '5:32',
       imageUrl: 'https://onlinepuja.live/public/storage/brain_media/brain_u38hGyJyley0LgWAln_940x627.jpg',
+      audioUrl: 'https://onlinepuja.live/storage/audio/master_sacred_atmosphere.mp3',
       lyricsSnippet: 'अच्युतं केशवं कृष्ण दामोदरं, राम नारायणं जानकी वल्लभम्...',
     ),
     BhaktiTrack(
@@ -128,6 +135,7 @@ class _BhaktiSangeetScreenState extends State<BhaktiSangeetScreen>
       deity: 'durga',
       duration: '7:18',
       imageUrl: 'https://onlinepuja.live/public/storage/brain_media/brain_50wl7KY3nnT2jSnsnF_940x627.jpg',
+      audioUrl: 'https://onlinepuja.live/storage/audio/sacred_devotional_bgm.mp3',
       lyricsSnippet: 'नमो नमो दुर्गे सुख करनी, नमो नमो अम्बे दुःख हरनी...',
     ),
     BhaktiTrack(
@@ -139,6 +147,7 @@ class _BhaktiSangeetScreenState extends State<BhaktiSangeetScreen>
       deity: 'hanuman',
       duration: '58:30',
       imageUrl: 'https://onlinepuja.live/public/storage/brain_media/brain_TZjr8HWEFQHtdO2zyn_940x627.jpg',
+      audioUrl: 'https://onlinepuja.live/storage/audio/shiv_aarti_kashi.mp3',
       lyricsSnippet: 'शान्तं शाश्वतमप्रमेयमनघं मोक्षप्रदं शान्तिदं...',
     ),
     BhaktiTrack(
@@ -150,52 +159,89 @@ class _BhaktiSangeetScreenState extends State<BhaktiSangeetScreen>
       deity: 'krishna',
       duration: '6:12',
       imageUrl: 'https://onlinepuja.live/public/storage/brain_media/brain_GFb49381IDqvcIOJzp_940x627.jpg',
+      audioUrl: 'https://onlinepuja.live/storage/audio/sacred_devotional_bgm.mp3',
       lyricsSnippet: 'ॐ जय जगदीश हरे, स्वामी जय जगदीश हरे। भक्त जनों के संकट...',
     ),
   ];
 
+  late AudioPlayer _audioPlayer;
+  Duration _currentDuration = Duration.zero;
+  Duration _currentPosition = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _audioPlayer = AudioPlayer();
+    _initAudioListeners();
+  }
+
+  void _initAudioListeners() {
+    _audioPlayer.onPlayerStateChanged.listen((state) {
+      if (!mounted) return;
+      setState(() => _isPlaying = state == PlayerState.playing);
+    });
+
+    _audioPlayer.onDurationChanged.listen((dur) {
+      if (!mounted) return;
+      setState(() => _currentDuration = dur);
+    });
+
+    _audioPlayer.onPositionChanged.listen((pos) {
+      if (!mounted) return;
+      setState(() {
+        _currentPosition = pos;
+        if (_currentDuration.inMilliseconds > 0) {
+          _playbackProgress = (_currentPosition.inMilliseconds / _currentDuration.inMilliseconds).clamp(0.0, 1.0);
+        }
+      });
+    });
+
+    _audioPlayer.onPlayerComplete.listen((_) {
+      if (!mounted) return;
+      setState(() {
+        _isPlaying = false;
+        _playbackProgress = 0.0;
+        _currentPosition = Duration.zero;
+      });
+    });
+  }
+
   @override
   void dispose() {
     _playbackTimer?.cancel();
+    _audioPlayer.stop();
+    _audioPlayer.dispose();
     super.dispose();
   }
 
-  void _togglePlay(BhaktiTrack track) {
+  void _togglePlay(BhaktiTrack track) async {
     HapticFeedback.mediumImpact();
     if (_currentTrack?.id == track.id) {
-      setState(() {
-        _isPlaying = !_isPlaying;
-        if (!_isPlaying) {
-          _playbackTimer?.cancel();
-        } else {
-          _startProgressSimulation();
-        }
-      });
+      if (_isPlaying) {
+        await _audioPlayer.pause();
+      } else {
+        await _audioPlayer.resume();
+      }
       return;
     }
 
     setState(() {
       _currentTrack = track;
-      _isPlaying = true;
-      _playbackProgress = 0.05;
+      _playbackProgress = 0.0;
+      _currentPosition = Duration.zero;
+      _currentDuration = Duration.zero;
     });
-    _startProgressSimulation();
-  }
 
-  void _startProgressSimulation() {
-    _playbackTimer?.cancel();
-    _playbackTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      setState(() {
-        if (_playbackProgress < 0.98) {
-          _playbackProgress += 0.005;
-        } else {
-          _playbackProgress = 0.0;
-          _isPlaying = false;
-          timer.cancel();
-        }
-      });
-    });
+    try {
+      await _audioPlayer.stop();
+      if (track.audioUrl != null && track.audioUrl!.isNotEmpty) {
+        await _audioPlayer.play(UrlSource(track.audioUrl!));
+      } else {
+        await _audioPlayer.play(AssetSource('audio/temple_ambient.mp3'));
+      }
+    } catch (e) {
+      debugPrint('Error playing audio track: $e');
+    }
   }
 
   void _toggleBookmark(String trackId) {

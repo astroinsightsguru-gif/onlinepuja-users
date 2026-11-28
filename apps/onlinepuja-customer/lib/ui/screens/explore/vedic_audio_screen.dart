@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_tts/flutter_tts.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../japa/japa_mala_screen.dart';
@@ -27,6 +27,7 @@ class VedicTrack {
   final String coverEmoji;
   final List<Color> gradientColors;
   final List<VedicVerse> verses;
+  final String audioUrl;
   final String fullTtsScript;
 
   const VedicTrack({
@@ -38,6 +39,7 @@ class VedicTrack {
     required this.coverEmoji,
     required this.gradientColors,
     required this.verses,
+    required this.audioUrl,
     required this.fullTtsScript,
   });
 }
@@ -54,7 +56,7 @@ class VedicAudioScreen extends StatefulWidget {
 }
 
 class _VedicAudioScreenState extends State<VedicAudioScreen> {
-  final FlutterTts _tts = FlutterTts();
+  late AudioPlayer _audioPlayer;
   late VedicTrack _currentTrack;
   bool _isPlaying = false;
   int _activeVerseIndex = 0;
@@ -72,6 +74,7 @@ class _VedicAudioScreenState extends State<VedicAudioScreen> {
       deity: 'Lord Hanuman (Mahaveer)',
       coverEmoji: '🚩',
       gradientColors: [Color(0xFFB45309), Color(0xFFEA580C)],
+      audioUrl: 'https://onlinepuja.live/storage/audio/sacred_devotional_bgm.mp3',
       verses: [
         VedicVerse(
           sanskrit: '॥ दोहा ॥\nश्रीगुरु चरन सरोज रज निज मनु मुकुरु सुधारि।\nबरनऊँ रघुबर बिमल जसु जो दायकु फल चारि॥',
@@ -114,6 +117,7 @@ class _VedicAudioScreenState extends State<VedicAudioScreen> {
       deity: 'Lord Shiva (Mahadev)',
       coverEmoji: '🔱',
       gradientColors: [Color(0xFF0F172A), Color(0xFF1E3A8A)],
+      audioUrl: 'https://onlinepuja.live/storage/youtube_songs/kashi_stotram_master_audio.mp3',
       verses: [
         VedicVerse(
           sanskrit: 'ॐ त्र्यम्बकं यजामहे सुगन्धिं पुष्टिवर्धनम्।\nउर्वारुकमिव बन्धनान्मृत्योर्मुक्षीय माऽमृतात्॥',
@@ -131,6 +135,7 @@ class _VedicAudioScreenState extends State<VedicAudioScreen> {
       deity: 'Maa Savitri & Surya Dev',
       coverEmoji: '☀️',
       gradientColors: [Color(0xFFC2410C), Color(0xFFF59E0B)],
+      audioUrl: 'https://onlinepuja.live/storage/audio/master_sacred_atmosphere.mp3',
       verses: [
         VedicVerse(
           sanskrit: 'ॐ भूर्भुवः स्वः तत्सवितुर्वरेण्यं\nभर्गो देवस्य धीमहि धियो यो नः प्रचोदयात्॥',
@@ -148,6 +153,7 @@ class _VedicAudioScreenState extends State<VedicAudioScreen> {
       deity: 'Lord Shiva (Nataraja)',
       coverEmoji: '🌙',
       gradientColors: [Color(0xFF1E1B4B), Color(0xFF4338CA)],
+      audioUrl: 'https://onlinepuja.live/storage/youtube_songs/kashi_stotram_master_audio.mp3',
       verses: [
         VedicVerse(
           sanskrit: 'जटाटवीगलज्जलप्रवाहपावितस्थले\nगलेऽवलम्ब्य लम्बितां भुजङ्गतुङ्गमालिकाम्।\nडमड्डमड्डमड्डमन्निनादवड्डमर्वयं\nचकार चण्डताण्डवं तनोतु नः शिवः शिवम्॥',
@@ -170,6 +176,7 @@ class _VedicAudioScreenState extends State<VedicAudioScreen> {
       deity: 'Maa Mahalakshmi',
       coverEmoji: '🪷',
       gradientColors: [Color(0xFF831843), Color(0xFFDB2777)],
+      audioUrl: 'https://onlinepuja.live/storage/audio/sacred_tanpura_drone.mp3',
       verses: [
         VedicVerse(
           sanskrit: 'ॐ हिरण्यवर्णां हरिणीं सुवर्णरजतस्रजाम्।\nचन्द्रां हिरण्मयीं लक्ष्मीं जातवेदो म आवह॥',
@@ -192,6 +199,7 @@ class _VedicAudioScreenState extends State<VedicAudioScreen> {
       deity: 'Lord Maha Vishnu',
       coverEmoji: '🪔',
       gradientColors: [Color(0xFF78350F), Color(0xFFD97706)],
+      audioUrl: 'https://onlinepuja.live/storage/audio/shiv_aarti_kashi.mp3',
       verses: [
         VedicVerse(
           sanskrit: 'ॐ जय जगदीश हरे, स्वामी जय जगदीश हरे।\nभक्त जनों के संकट, क्षण में दूर करे॥',
@@ -215,36 +223,33 @@ class _VedicAudioScreenState extends State<VedicAudioScreen> {
       (t) => t.id == widget.initialTrackId,
       orElse: () => tracks.first,
     );
-    _initTts();
+    _audioPlayer = AudioPlayer();
+    _initAudio();
   }
 
   @override
   void dispose() {
     _verseTimer?.cancel();
-    _tts.stop();
+    _audioPlayer.stop();
+    _audioPlayer.dispose();
     _verseScroll.dispose();
     super.dispose();
   }
 
-  Future<void> _initTts() async {
-    try {
-      await _tts.setLanguage("hi-IN");
-      await _tts.setSpeechRate(0.36);
-      await _tts.setPitch(0.92);
-      _tts.setCompletionHandler(() {
-        if (!mounted) return;
-        if (_isPlaying) {
-          setState(() {
-            _completedLoops++;
-            if (_completedLoops < _loopTarget) {
-              _playNextLoop();
-            } else {
-              _isPlaying = false;
-            }
-          });
-        }
-      });
-    } catch (_) {}
+  void _initAudio() {
+    _audioPlayer.onPlayerComplete.listen((_) {
+      if (!mounted) return;
+      if (_isPlaying) {
+        setState(() {
+          _completedLoops++;
+          if (_completedLoops < _loopTarget) {
+            _playNextLoop();
+          } else {
+            _isPlaying = false;
+          }
+        });
+      }
+    });
   }
 
   void _selectTrack(VedicTrack track) {
@@ -288,13 +293,20 @@ class _VedicAudioScreenState extends State<VedicAudioScreen> {
 
   Future<void> _playNextLoop() async {
     try {
-      await _tts.speak(_currentTrack.fullTtsScript);
-    } catch (_) {}
+      await _audioPlayer.stop();
+      if (_currentTrack.audioUrl.isNotEmpty) {
+        await _audioPlayer.play(UrlSource(_currentTrack.audioUrl));
+      } else {
+        await _audioPlayer.play(AssetSource('audio/temple_ambient.mp3'));
+      }
+    } catch (e) {
+      debugPrint('Playback error: $e');
+    }
   }
 
   Future<void> _stopPlayback() async {
     _verseTimer?.cancel();
-    await _tts.stop();
+    await _audioPlayer.pause();
     if (mounted) setState(() => _isPlaying = false);
   }
 

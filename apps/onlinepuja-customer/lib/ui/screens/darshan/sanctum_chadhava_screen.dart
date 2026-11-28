@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:audioplayers/audioplayers.dart';
 import '../../theme/customer_theme.dart';
 
 /// Data model representing a sacred Temple Sanctum.
@@ -181,6 +182,10 @@ class _SanctumChadhavaScreenState extends State<SanctumChadhavaScreen>
   bool _isAudioPlaying = true;
   int _punyaCoins = 36;
 
+  // Real Audio Players for Sanctum Ambient Chants and Sacred Bells
+  late AudioPlayer _ambientPlayer;
+  late AudioPlayer _bellPlayer;
+
   // Bell swing animation controllers
   late AnimationController _leftBellController;
   late Animation<double> _leftBellAngle;
@@ -191,6 +196,11 @@ class _SanctumChadhavaScreenState extends State<SanctumChadhavaScreen>
   void initState() {
     super.initState();
     _currentSanctum = _sanctums.first;
+
+    // Initialize Authentic Audio Players
+    _ambientPlayer = AudioPlayer();
+    _bellPlayer = AudioPlayer();
+    _initSanctumAudio();
 
     // Left Bell swing setup
     _leftBellController = AnimationController(
@@ -219,35 +229,71 @@ class _SanctumChadhavaScreenState extends State<SanctumChadhavaScreen>
     ]).animate(_rightBellController);
   }
 
+  Future<void> _initSanctumAudio() async {
+    try {
+      await _ambientPlayer.setReleaseMode(ReleaseMode.loop);
+      await _ambientPlayer.setVolume(0.70);
+      if (_isAudioPlaying) {
+        // Play authentic local ambient temple chant
+        await _ambientPlayer.play(AssetSource('audio/temple_ambient.mp3'));
+      }
+    } catch (e) {
+      debugPrint('Sanctum audio init: $e');
+    }
+  }
+
   @override
   void dispose() {
     _leftBellController.dispose();
     _rightBellController.dispose();
+    _ambientPlayer.stop();
+    _ambientPlayer.dispose();
+    _bellPlayer.stop();
+    _bellPlayer.dispose();
     super.dispose();
   }
 
   void _ringLeftBell() {
     HapticFeedback.mediumImpact();
     _leftBellController.forward(from: 0.0);
+    try {
+      _bellPlayer.stop();
+      _bellPlayer.play(AssetSource('audio/bell_chime.aac'));
+    } catch (_) {}
     _showSacredBlessingToast('🔔 ॐ भैरवाय नमः — घंटा नाद शुभ फलदायी!');
   }
 
   void _ringRightBell() {
     HapticFeedback.mediumImpact();
     _rightBellController.forward(from: 0.0);
+    try {
+      _bellPlayer.stop();
+      _bellPlayer.play(AssetSource('audio/bell_chime.aac'));
+    } catch (_) {}
     _showSacredBlessingToast('🔔 ॐ नमः शिवाय — दिव्य आशीर्वाद प्राप्त हुआ!');
   }
 
-  void _toggleAudio() {
+  void _toggleAudio() async {
     HapticFeedback.selectionClick();
     setState(() => _isAudioPlaying = !_isAudioPlaying);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(_isAudioPlaying ? '🔊 मंदिर मंत्र ध्वनि शुरू' : '🔇 मंत्र ध्वनि म्यूट'),
-        duration: const Duration(milliseconds: 1200),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    try {
+      if (_isAudioPlaying) {
+        await _ambientPlayer.play(AssetSource('audio/temple_ambient.mp3'));
+      } else {
+        await _ambientPlayer.pause();
+      }
+    } catch (e) {
+      debugPrint('Audio toggle error: $e');
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_isAudioPlaying ? '🔊 मंदिर मंत्र ध्वनि शुरू' : '🔇 मंत्र ध्वनि म्यूट'),
+          duration: const Duration(milliseconds: 1200),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _showSacredBlessingToast(String message) {
