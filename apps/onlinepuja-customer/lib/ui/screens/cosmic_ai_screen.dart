@@ -953,9 +953,9 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 0.15,
+                            letterSpacing: 0,
                             color: isDark ? Colors.white : const Color(0xFF1E293B),
                           ),
                         ),
@@ -984,9 +984,9 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 10,
                                   fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.2,
+                                  letterSpacing: 0.1,
                                   color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF047857),
                                 ),
                               ),
@@ -1001,19 +1001,19 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
               actions: [
                 // 1-Tap Hindi / English Language & Voice Switch
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
                   child: Tooltip(
                     message: isHi ? 'Switch to English' : 'हिंदी में बदलें',
                     child: InkWell(
                       onTap: _toggleLanguage,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
                         decoration: BoxDecoration(
                           color: isHi
                               ? const Color(0xFFD97706).withValues(alpha: 0.22)
                               : (isDark ? Colors.white10 : const Color(0xFFF1F5F9)),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isHi ? const Color(0xFFF59E0B) : (isDark ? Colors.white24 : Colors.black12),
                           ),
@@ -1021,12 +1021,12 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.translate_rounded, size: 12, color: Color(0xFFF59E0B)),
+                            const Icon(Icons.translate_rounded, size: 11.5, color: Color(0xFFF59E0B)),
                             const SizedBox(width: 3),
                             Text(
                               isHi ? 'हि' : 'EN',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
                                 color: isHi
                                     ? const Color(0xFFFDE68A)
@@ -1041,36 +1041,36 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                 ),
                 // Compact Green AI Call Button
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+                  padding: const EdgeInsets.only(top: 12, bottom: 12, left: 2, right: 6),
                   child: Tooltip(
                     message: isHi ? 'AI वॉयस कॉल' : 'AI Voice Call',
                     child: InkWell(
                       onTap: _startPhoneCall,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(12),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
                             colors: [Color(0xFF059669), Color(0xFF10B981)],
                           ),
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF10B981).withValues(alpha: 0.35),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
+                              color: const Color(0xFF10B981).withValues(alpha: 0.3),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1.5),
                             ),
                           ],
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.phone_in_talk_rounded, size: 12.5, color: Colors.white),
-                            const SizedBox(width: 4),
+                            const Icon(Icons.phone_in_talk_rounded, size: 12, color: Colors.white),
+                            const SizedBox(width: 3),
                             Text(
                               isHi ? 'कॉल' : 'Call',
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white,
                               ),
@@ -1096,10 +1096,10 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                           backgroundColor: Colors.transparent,
                           valueColor: AlwaysStoppedAnimation<Color>(const Color(0xFFD97706).withValues(alpha: 0.6)),
                         ),
-                      // Row 1: Curated Category Filter Strip
+                      // Row 1: Curated Category Filter Strip (Sharp & Sleek)
                       Container(
-                        height: 38,
-                        margin: const EdgeInsets.only(top: 4, bottom: 2),
+                        height: 32,
+                        margin: const EdgeInsets.only(top: 4, bottom: 3),
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1116,15 +1116,15 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                                   _selectedCategoryIndex = idx;
                                 });
                               },
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(8),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
                                 decoration: BoxDecoration(
                                   gradient: isCatSelected ? CustomerTheme.saffronGradient : null,
                                   color: isCatSelected
                                       ? null
                                       : (isDark ? const Color(0xFF1E1635) : Colors.white),
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color: isCatSelected
                                         ? Colors.transparent
@@ -1134,9 +1134,9 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                                   boxShadow: isCatSelected
                                       ? [
                                           BoxShadow(
-                                            color: const Color(0xFFD97706).withValues(alpha: 0.35),
-                                            blurRadius: 6,
-                                            offset: const Offset(0, 2),
+                                            color: const Color(0xFFD97706).withValues(alpha: 0.28),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 1.5),
                                           ),
                                         ]
                                       : null,
@@ -1144,12 +1144,12 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(cat['icon'] as String, style: const TextStyle(fontSize: 12)),
-                                    const SizedBox(width: 5),
+                                    Text(cat['icon'] as String, style: const TextStyle(fontSize: 11)),
+                                    const SizedBox(width: 4.5),
                                     Text(
                                       cat['label'] as String,
                                       style: TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: 11,
                                         fontWeight: isCatSelected ? FontWeight.w800 : FontWeight.w600,
                                         color: isCatSelected
                                             ? Colors.white
@@ -1164,17 +1164,17 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                         ),
                       ),
 
-                      // Row 2: Fluid Astrologer Persona Cards (Minified 2-Line Cards)
+                      // Row 2: Fluid Astrologer Persona Cards (Sharp, Luxury Single-Row Chips)
                       if (_swarmAgents.isNotEmpty)
                         Container(
-                          height: 52,
-                          margin: const EdgeInsets.only(top: 4, bottom: 6),
+                          height: 38,
+                          margin: const EdgeInsets.only(top: 2, bottom: 6),
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             physics: const BouncingScrollPhysics(),
                             itemCount: _filteredSwarmAgents.length,
-                            separatorBuilder: (_, _) => const SizedBox(width: 8),
+                            separatorBuilder: (_, _) => const SizedBox(width: 7),
                             itemBuilder: (context, idx) {
                               final agent = _filteredSwarmAgents[idx];
                               final isSelected = _selectedAgent != null && _selectedAgent!['id'] == agent['id'];
@@ -1186,72 +1186,79 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
 
                               return InkWell(
                                 onTap: () => _switchAgent(agent),
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(10),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? (isDark ? const Color(0xFF281845) : const Color(0xFFFFFBEB))
-                                        : (isDark ? const Color(0xFF19122C) : Colors.white),
-                                    borderRadius: BorderRadius.circular(14),
+                                        ? (isDark ? const Color(0xFF261942) : const Color(0xFFFFFBEB))
+                                        : (isDark ? const Color(0xFF160E28) : Colors.white),
+                                    borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: isSelected
-                                          ? const Color(0xFFF59E0B)
-                                          : (isDark ? Colors.white10 : const Color(0xFFE5E7EB)),
-                                      width: isSelected ? 1.4 : 1,
+                                          ? const Color(0xFFD97706)
+                                          : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+                                      width: isSelected ? 1.2 : 1,
                                     ),
                                     boxShadow: isSelected
                                         ? [
                                             BoxShadow(
-                                              color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
-                                              blurRadius: 6,
-                                              offset: const Offset(0, 2),
+                                              color: const Color(0xFFD97706).withValues(alpha: 0.2),
+                                              blurRadius: 4,
+                                              offset: const Offset(0, 1.5),
                                             ),
                                           ]
                                         : null,
                                   ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(icon.toString(), style: const TextStyle(fontSize: 12)),
-                                          const SizedBox(width: 5),
-                                          Text(
-                                            name.toString(),
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                              color: isSelected
-                                                  ? (isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E))
-                                                  : (isDark ? Colors.white : const Color(0xFF1E293B)),
-                                            ),
+                                      Container(
+                                        width: 22,
+                                        height: 22,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: isSelected
+                                              ? const Color(0xFFD97706).withValues(alpha: 0.2)
+                                              : (isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF3F4F6)),
+                                          border: Border.all(
+                                            color: isSelected ? const Color(0xFFF59E0B) : Colors.transparent,
+                                            width: 0.8,
                                           ),
-                                        ],
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(icon.toString(), style: const TextStyle(fontSize: 11)),
                                       ),
-                                      const SizedBox(height: 2),
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            '₹$charge/min',
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
-                                            ),
+                                      const SizedBox(width: 6.5),
+                                      Text(
+                                        name.toString(),
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                          color: isSelected
+                                              ? (isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E))
+                                              : (isDark ? Colors.white : const Color(0xFF1E293B)),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 7),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                        decoration: BoxDecoration(
+                                          color: isSelected
+                                              ? const Color(0xFFD97706).withValues(alpha: isDark ? 0.35 : 0.15)
+                                              : (isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9)),
+                                          borderRadius: BorderRadius.circular(5),
+                                        ),
+                                        child: Text(
+                                          '₹$charge/m',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: isSelected
+                                                ? (isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309))
+                                                : (isDark ? Colors.white60 : const Color(0xFF64748B)),
                                           ),
-                                          Text(
-                                            ' • 24/7',
-                                            style: TextStyle(
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: isDark ? Colors.white54 : Colors.black45,
-                                            ),
-                                          ),
-                                        ],
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -1553,19 +1560,19 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
           color: isDark ? const Color(0xFF1C1430) : Colors.white,
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(4),
-            topRight: Radius.circular(20),
-            bottomLeft: Radius.circular(20),
-            bottomRight: Radius.circular(20),
+            topRight: Radius.circular(16),
+            bottomLeft: Radius.circular(16),
+            bottomRight: Radius.circular(16),
           ),
           border: Border.all(
-            color: isDark ? const Color(0xFF4C1D95).withValues(alpha: 0.45) : const Color(0xFFFDE68A),
-            width: 1.1,
+            color: isDark ? const Color(0xFF4C1D95).withValues(alpha: 0.45) : const Color(0xFFE2E8F0),
+            width: 1.0,
           ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
@@ -1574,18 +1581,24 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
           children: [
             // Top author header
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF251B40) : const Color(0xFFFFFBEB),
+                color: isDark ? const Color(0xFF251B40) : const Color(0xFFF8FAFC),
                 borderRadius: const BorderRadius.only(
-                  topRight: Radius.circular(18),
+                  topRight: Radius.circular(15),
+                ),
+                border: Border(
+                  bottom: BorderSide(
+                    color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9),
+                    width: 0.8,
+                  ),
                 ),
               ),
               child: Row(
                 children: [
                   Text(
                     turn.isAstrologerTwin ? '✨' : '🕉️',
-                    style: const TextStyle(fontSize: 15),
+                    style: const TextStyle(fontSize: 14),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1600,7 +1613,7 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w800,
-                                  color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                                  color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF1E293B),
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -1701,173 +1714,168 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
               child: _renderFormattedSpiritualText(turn.text, isDark),
             ),
 
-            // Beautified & Minified Dual CTAs: [ 📞 कॉल पर बात करें ] + [ 🔥 पूजा उपाय बुक करें ]
-            Container(
-              margin: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-              child: Row(
-                children: [
-                  // CTA 1: Sleek Emerald Call Button (Minified 38px)
-                  Expanded(
-                    child: InkWell(
-                      onTap: () {
-                        HapticFeedback.mediumImpact();
-                        final realId = turn.realAstrologerId ??
-                            (_selectedAgent != null ? (_selectedAgent!['real_astrologer_id'] ?? _selectedAgent!['id']) as int? : null) ??
-                            widget.initialAstrologerId ??
-                            1;
-                        final name = turn.agentName ??
-                            (_selectedAgent != null ? (_selectedAgent!['name'] ?? 'ज्योतिषाचार्य') : 'ज्योतिषाचार्य');
-                        _showCallChoiceDialog(realId, name.toString());
-                      },
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF064E3B).withValues(alpha: isDark ? 0.35 : 0.08),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.6 : 0.5),
-                            width: 1.2,
+            // Sharp, High-Precision Dual CTAs: [ 📞 कॉल पर बात करें ] + [ 🔥 पूजा उपाय बुक करें ]
+            // Only displayed on the latest assistant response or when a specific sacred remedy is recommended
+            if (index == _turns.length - 1 || (pujaId != null && pujaId > 0))
+              Container(
+                margin: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+                child: Row(
+                  children: [
+                    // CTA 1: Sleek Emerald Call Button (Sharp 29px)
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          HapticFeedback.mediumImpact();
+                          final realId = turn.realAstrologerId ??
+                              (_selectedAgent != null ? (_selectedAgent!['real_astrologer_id'] ?? _selectedAgent!['id']) as int? : null) ??
+                              widget.initialAstrologerId ??
+                              1;
+                          final name = turn.agentName ??
+                              (_selectedAgent != null ? (_selectedAgent!['name'] ?? 'ज्योतिषाचार्य') : 'ज्योतिषाचार्य');
+                          _showCallChoiceDialog(realId, name.toString());
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          height: 29,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF064E3B).withValues(alpha: isDark ? 0.28 : 0.06),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.55 : 0.5),
+                              width: 0.9,
+                            ),
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.12 : 0.06),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1.5),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.phone_in_talk_rounded, size: 14, color: Color(0xFF10B981)),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                _isHindi ? 'कॉल पर बात करें' : 'Talk on Call',
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF10B981),
-                                  letterSpacing: 0.1,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.phone_in_talk_rounded, size: 12.5, color: Color(0xFF10B981)),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  _isHindi ? 'कॉल पर बात करें' : 'Talk on Call',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF10B981),
+                                    letterSpacing: 0,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
+                    const SizedBox(width: 7),
 
-                  // CTA 2: Saffron-Gold Puja Remedy Button (Minified 38px)
-                  Expanded(
-                    child: InkWell(
-                      onTap: () {
-                        HapticFeedback.mediumImpact();
-                        _stopSpeaking();
-                        if (pujaId != null && pujaId > 0) {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => PujaDetailScreen(
-                                puja: Puja(
-                                  id: pujaId,
-                                  title: pujaTitle,
-                                  place: pujaPlace,
+                    // CTA 2: Saffron-Gold Puja Remedy Button (Sharp 29px)
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          HapticFeedback.mediumImpact();
+                          _stopSpeaking();
+                          if (pujaId != null && pujaId > 0) {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => PujaDetailScreen(
+                                  puja: Puja(
+                                    id: pujaId,
+                                    title: pujaTitle,
+                                    place: pujaPlace,
+                                  ),
                                 ),
                               ),
+                            );
+                          } else {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const PujaListScreen(),
+                              ),
+                            );
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          height: 29,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFD97706), Color(0xFFEA580C)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
-                          );
-                        } else {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const PujaListScreen(),
-                            ),
-                          );
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        height: 38,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFD97706), Color(0xFFEA580C)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFD97706).withValues(alpha: 0.22),
+                                blurRadius: 4,
+                                offset: const Offset(0, 1.5),
+                              ),
+                            ],
                           ),
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFD97706).withValues(alpha: 0.35),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.local_fire_department_rounded, size: 15, color: Colors.white),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                _isHindi ? 'पूजा उपाय बुक करें' : 'Book Puja Remedy',
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                  letterSpacing: 0.1,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.local_fire_department_rounded, size: 13, color: Colors.white),
+                              const SizedBox(width: 4.5),
+                              Flexible(
+                                child: Text(
+                                  _isHindi ? 'पूजा उपाय बुक करें' : 'Book Puja Remedy',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                    letterSpacing: 0,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
-            // Fluid Suggested Question Chips
+            // Fluid Suggested Question Chips (Sharp & Compact)
             if (index == _turns.length - 1 && turn.suggestions != null && turn.suggestions!.isNotEmpty)
               Container(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: turn.suggestions!.map((s) {
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.only(bottom: 5),
                       child: InkWell(
                         onTap: () {
                           HapticFeedback.selectionClick();
                           _ask(s);
                         },
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(8),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7.5),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6.5),
                           decoration: BoxDecoration(
                             color: isDark ? const Color(0xFF22173C) : const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: isDark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFE2E8F0),
-                              width: 1,
+                              width: 0.9,
                             ),
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.chat_bubble_outline_rounded, size: 12, color: Color(0xFFF59E0B)),
-                              const SizedBox(width: 8),
+                              const Icon(Icons.chat_bubble_outline_rounded, size: 11.5, color: Color(0xFFF59E0B)),
+                              const SizedBox(width: 7),
                               Expanded(
                                 child: Text(
                                   s,
                                   style: TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: isDark ? const Color(0xFFF1F5F9) : const Color(0xFF334155),
-                                    height: 1.3,
+                                    height: 1.25,
                                   ),
                                 ),
                               ),
