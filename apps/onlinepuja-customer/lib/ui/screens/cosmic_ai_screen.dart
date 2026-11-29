@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:op_shared/op_shared.dart';
 import 'package:provider/provider.dart';
 import '../../state/app_session.dart';
@@ -51,6 +54,8 @@ class _AiTurn {
     this.agentRole,
     this.isAstrologerTwin = false,
     this.realAstrologerId,
+    this.imagePath,
+    this.isPalmScan = false,
   });
   final String text;
   final bool mine;
@@ -62,6 +67,8 @@ class _AiTurn {
   final String? agentRole;
   final bool isAstrologerTwin;
   final int? realAstrologerId;
+  final String? imagePath;
+  final bool isPalmScan;
 }
 
 class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
@@ -694,14 +701,25 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
     super.dispose();
   }
 
-  Future<void> _ask(String text) async {
+  Future<void> _ask(
+    String text, {
+    String? imagePath,
+    String? base64Image,
+    bool isPalmScan = false,
+  }) async {
     final q = text.trim();
     if (q.isEmpty || _thinking) return;
 
     HapticFeedback.lightImpact();
     _composer.clear();
     setState(() {
-      _turns.add(_AiTurn(q, mine: true, timestamp: DateTime.now()));
+      _turns.add(_AiTurn(
+        q,
+        mine: true,
+        timestamp: DateTime.now(),
+        imagePath: imagePath,
+        isPalmScan: isPalmScan,
+      ));
       _thinking = true;
     });
     _jump();
@@ -759,6 +777,7 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
         aiAstrologerId: activeAgentId,
         context: contextMap,
         language: lang,
+        image: base64Image,
       );
 
       final replyText = (response['reply'] ?? response['message'] ?? response['answer'] ?? '').toString().trim();
@@ -1439,8 +1458,8 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
         alignment: Alignment.centerRight,
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 6),
-          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.85),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             gradient: CustomerTheme.saffronGradient,
             borderRadius: const BorderRadius.only(
@@ -1457,14 +1476,62 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
               ),
             ],
           ),
-          child: Text(
-            turn.text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-              height: 1.35,
-              fontWeight: FontWeight.w600,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (turn.imagePath != null && turn.imagePath!.isNotEmpty) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Stack(
+                    children: [
+                      Image.file(
+                        File(turn.imagePath!),
+                        width: 210,
+                        height: 160,
+                        fit: BoxFit.cover,
+                      ),
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.75),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFF59E0B), width: 0.8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text('✋', style: TextStyle(fontSize: 10)),
+                              const SizedBox(width: 4),
+                              Text(
+                                _isHindi ? 'हस्तरेखा स्कैन' : 'Palm Scan',
+                                style: const TextStyle(
+                                  color: Color(0xFFFDE68A),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              Text(
+                turn.text,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -2030,188 +2097,371 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
     HapticFeedback.mediumImpact();
     String selectedHand = 'Right Hand (Active Karma)';
     String selectedFocus = 'Heart, Fate & Life Line + Shukra/Guru Mounts';
+    XFile? pickedPhoto;
+    final picker = ImagePicker();
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Container(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-          decoration: const BoxDecoration(
-            color: Color(0xFF140E26),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
+        builder: (ctx, setSheetState) {
+          Future<void> pickPhoto(ImageSource source) async {
+            try {
+              final img = await picker.pickImage(
+                source: source,
+                maxWidth: 1280,
+                maxHeight: 1280,
+                imageQuality: 85,
+              );
+              if (img != null) {
+                setSheetState(() => pickedPhoto = img);
+              }
+            } catch (e) {
+              debugPrint('pickPhoto error: $e');
+            }
+          }
+
+          return Container(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            decoration: const BoxDecoration(
+              color: Color(0xFF140E26),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      gradient: CustomerTheme.saffronGradient,
-                      borderRadius: BorderRadius.circular(12),
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
                     ),
-                    child: const Icon(Icons.document_scanner_rounded,
-                        color: Colors.white, size: 22),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          gradient: CustomerTheme.saffronGradient,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.document_scanner_rounded,
+                            color: Colors.white, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _isHindi ? 'AI हस्तरेखा एवं जन्म कुंडली स्कैनर' : 'AI Palm & Janam Kundli Vision Scanner',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            Text(
+                              _isHindi
+                                  ? 'सामुद्रिक शास्त्र हस्तरेखा एवं लग्न कुंडली दोष विश्लेषण'
+                                  : 'Samudrika Shastra Hasta Rekha & Vedic Lagna Chart AI',
+                              style: const TextStyle(color: Colors.white60, fontSize: 11.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Camera / Gallery Image Capture Strip
+                  Text(
+                    _isHindi ? '1. हथेली या कुंडली की फोटो अपलोड करें:' : '1. Capture Palm / Chart Photo:',
+                    style: const TextStyle(
+                      color: Color(0xFFFDE68A),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (pickedPhoto == null) ...[
+                    Row(
                       children: [
-                        Text(
-                          _isHindi ? 'AI हस्तरेखा एवं जन्म कुंडली स्कैनर' : 'AI Palm & Janam Kundli Vision Scanner',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => pickPhoto(ImageSource.camera),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFD97706).withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: const Color(0xFFD97706), width: 1.2),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.camera_alt_rounded, color: Color(0xFFF59E0B), size: 20),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _isHindi ? 'कैमरा से फोटो लें' : 'Take Photo',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                        Text(
-                          _isHindi
-                              ? 'सामुद्रिक शास्त्र हस्तरेखा एवं लग्न कुंडली दोष विश्लेषण'
-                              : 'Samudrika Shastra Hasta Rekha & Vedic Lagna Chart AI',
-                          style: const TextStyle(color: Colors.white60, fontSize: 11.5),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => pickPhoto(ImageSource.gallery),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: Colors.white24, width: 1),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.photo_library_rounded, color: Color(0xFF38BDF8), size: 20),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _isHindi ? 'गैलरी से चुनें' : 'From Gallery',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(Icons.lightbulb_outline_rounded, color: Color(0xFFFDE68A), size: 14),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            _isHindi
+                                ? 'हथेली को अच्छी रोशनी में सीधा रखें ताकि रेखाएं स्पष्ट दिखें'
+                                : 'Keep palm straight in bright light so lines are clearly visible',
+                            style: const TextStyle(color: Colors.white60, fontSize: 10.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E1638),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFF10B981), width: 1.2),
+                      ),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.file(
+                              File(pickedPhoto!.path),
+                              width: 52,
+                              height: 52,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 16),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _isHindi ? 'हस्तरेखा फोटो तैयार है' : 'Photo Captured',
+                                      style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _isHindi ? 'AI सामुद्रिक विश्लेषण हेतु तैयार' : 'Ready for AI Vision Analysis',
+                                  style: const TextStyle(color: Color(0xFF10B981), fontSize: 10.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.refresh_rounded, color: Color(0xFFF59E0B)),
+                            tooltip: _isHindi ? 'दूसरी फोटो लें' : 'Retake Photo',
+                            onPressed: () => pickPhoto(ImageSource.camera),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close_rounded, color: Colors.white54),
+                            tooltip: _isHindi ? 'हटाएं' : 'Remove',
+                            onPressed: () => setSheetState(() => pickedPhoto = null),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 16),
+                  Text(
+                    _isHindi ? '2. स्कैन मोड चुनें:' : '2. Select Palm / Chart Scan Mode:',
+                    style: const TextStyle(
+                      color: Color(0xFFFDE68A),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      'Right Hand (Active Karma)',
+                      'Left Hand (Prarabdha Destiny)',
+                      'Janam Kundli Lagna & Dosha Scan',
+                    ].map((mode) {
+                      final sel = selectedHand == mode;
+                      return ChoiceChip(
+                        label: Text(
+                          mode,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: sel ? Colors.black : Colors.white,
+                          ),
+                        ),
+                        selected: sel,
+                        selectedColor: const Color(0xFFF59E0B),
+                        backgroundColor: const Color(0xFF261C42),
+                        onSelected: (v) {
+                          if (v) {
+                            setSheetState(() => selectedHand = mode);
+                          }
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    _isHindi ? '3. मुख्य क्षेत्र चुनें:' : '3. Select Focus Area for Deep Reading:',
+                    style: const TextStyle(
+                      color: Color(0xFFFDE68A),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      'Heart, Fate & Life Line + Shukra/Guru Mounts',
+                      'Wealth & Rajyoga Triangle (Money Line)',
+                      'Vivah Rekha (Marriage & Partner Timing)',
+                      'Mangal / Kaal Sarp / Shani Sade Sati Scan',
+                    ].map((focus) {
+                      final sel = selectedFocus == focus;
+                      return ChoiceChip(
+                        label: Text(
+                          focus,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: sel ? Colors.black : Colors.white70,
+                          ),
+                        ),
+                        selected: sel,
+                        selectedColor: const Color(0xFFFDE68A),
+                        backgroundColor: const Color(0xFF261C42),
+                        onSelected: (v) {
+                          if (v) {
+                            setSheetState(() => selectedFocus = focus);
+                          }
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFFD97706),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14)),
+                          ),
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            final isKundli = selectedHand.contains('Kundli');
+                            final targetId = isKundli ? 41 : 42;
+                            final match = _swarmAgents.where((a) => a['id'] == targetId).toList();
+                            if (match.isNotEmpty) {
+                              setState(() => _selectedAgent = match.first);
+                            }
+                            final scanPrompt = _isHindi
+                                ? (isKundli
+                                    ? '🪐 [AI जन्म कुंडली स्कैन] "$selectedFocus" के आधार पर मेरी लग्न कुंडली, ग्रह दोष और महादशा का विश्लेषण करें तथा सटीक वैदिक पूजा व मंत्र उपाय बताएं।'
+                                    : '✋ [AI हस्तरेखा स्कैन — $selectedHand] "$selectedFocus" के अनुसार मेरी जीवन रेखा, भाग्य रेखा, हृदय रेखा और पर्वतों का विश्लेषण करें और उपाय बताएं।')
+                                : (isKundli
+                                    ? '🪐 [AI Janam Kundli Vision Scan] Perform a complete Vedic Lagna & Planetary Dosha scan focusing on "$selectedFocus". Explain my current Dasha effects and prescribe the exact Temple Puja & Mantra Upay.'
+                                    : '✋ [AI Samudrika Palm Vision Scan — $selectedHand] Perform a detailed Hasta Rekha reading focusing on "$selectedFocus". Analyze my Jeevan Rekha, Bhagya Rekha, Hridaya Rekha, and planetary mounts, and recommend remedies.');
+
+                            String? base64Str;
+                            String? imgPath;
+                            if (pickedPhoto != null) {
+                              try {
+                                final bytes = await pickedPhoto!.readAsBytes();
+                                base64Str = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+                                imgPath = pickedPhoto!.path;
+                              } catch (e) {
+                                debugPrint('Image encoding error: $e');
+                              }
+                            }
+
+                            _ask(scanPrompt, imagePath: imgPath, base64Image: base64Str, isPalmScan: true);
+                          },
+                          icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                          label: Text(
+                            _isHindi ? '✨ AI हस्तरेखा स्कैन शुरू करें' : '✨ Start AI Vision Scan',
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Text(
-                _isHindi ? '1. स्कैन मोड चुनें:' : '1. Select Palm / Chart Scan Mode:',
-                style: const TextStyle(
-                  color: Color(0xFFFDE68A),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  'Right Hand (Active Karma)',
-                  'Left Hand (Prarabdha Destiny)',
-                  'Janam Kundli Lagna & Dosha Scan',
-                ].map((mode) {
-                  final sel = selectedHand == mode;
-                  return ChoiceChip(
-                    label: Text(
-                      mode,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: sel ? Colors.black : Colors.white,
-                      ),
-                    ),
-                    selected: sel,
-                    selectedColor: const Color(0xFFF59E0B),
-                    backgroundColor: const Color(0xFF261C42),
-                    onSelected: (v) {
-                      if (v) {
-                        setSheetState(() => selectedHand = mode);
-                      }
-                    },
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                _isHindi ? '2. मुख्य क्षेत्र चुनें:' : '2. Select Focus Area for Deep Reading:',
-                style: const TextStyle(
-                  color: Color(0xFFFDE68A),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  'Heart, Fate & Life Line + Shukra/Guru Mounts',
-                  'Wealth & Rajyoga Triangle (Money Line)',
-                  'Vivah Rekha (Marriage & Partner Timing)',
-                  'Mangal / Kaal Sarp / Shani Sade Sati Scan',
-                ].map((focus) {
-                  final sel = selectedFocus == focus;
-                  return ChoiceChip(
-                    label: Text(
-                      focus,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: sel ? Colors.black : Colors.white70,
-                      ),
-                    ),
-                    selected: sel,
-                    selectedColor: const Color(0xFFFDE68A),
-                    backgroundColor: const Color(0xFF261C42),
-                    onSelected: (v) {
-                      if (v) {
-                        setSheetState(() => selectedFocus = focus);
-                      }
-                    },
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFD97706),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                      ),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        final isKundli = selectedHand.contains('Kundli');
-                        final targetId = isKundli ? 41 : 42;
-                        final match = _swarmAgents.where((a) => a['id'] == targetId).toList();
-                        if (match.isNotEmpty) {
-                          setState(() => _selectedAgent = match.first);
-                        }
-                        final scanPrompt = _isHindi
-                            ? (isKundli
-                                ? '🪐 [AI जन्म कुंडली स्कैन] "$selectedFocus" के आधार पर मेरी लग्न कुंडली, ग्रह दोष और महादशा का विश्लेषण करें तथा सटीक वैदिक पूजा व मंत्र उपाय बताएं।'
-                                : '✋ [AI हस्तरेखा स्कैन — $selectedHand] "$selectedFocus" के अनुसार मेरी जीवन रेखा, भाग्य रेखा, हृदय रेखा और पर्वतों का विश्लेषण करें और उपाय बताएं।')
-                            : (isKundli
-                                ? '🪐 [AI Janam Kundli Vision Scan] Perform a complete Vedic Lagna & Planetary Dosha scan focusing on "$selectedFocus". Explain my current Dasha effects and prescribe the exact Temple Puja & Mantra Upay.'
-                                : '✋ [AI Samudrika Palm Vision Scan — $selectedHand] Perform a detailed Hasta Rekha reading focusing on "$selectedFocus". Analyze my Jeevan Rekha, Bhagya Rekha, Hridaya Rekha, and planetary mounts, and recommend remedies.');
-                        _ask(scanPrompt);
-                      },
-                      icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                      label: Text(
-                        _isHindi ? 'AI स्कैन और भविष्यवाणी शुरू करें' : 'Run AI Vision Scan & Reading',
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -30,6 +30,7 @@ class AiTwinApi {
     int? astrologerId,
     Map<String, dynamic>? context,
     String? language,
+    String? image,
   }) async {
     final body = <String, dynamic>{
       'message': message,
@@ -45,6 +46,9 @@ class AiTwinApi {
     }
     if (language != null) {
       body['language'] = language;
+    }
+    if (image != null && image.isNotEmpty) {
+      body['image'] = image;
     }
 
     final res = await _api.post('/ai-astrologer/chat', body: body);
