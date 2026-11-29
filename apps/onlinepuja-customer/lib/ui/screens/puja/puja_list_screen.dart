@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:op_shared/op_shared.dart';
 
-import '../../theme/customer_theme.dart';
 import 'puja_detail_screen.dart';
 import '../history/history_screen.dart';
 
@@ -30,15 +29,16 @@ class _PujaListScreenState extends State<PujaListScreen> {
 
   final List<Map<String, String>> _deityPills = [
     {"id": "All", "label": "All Pujas", "labelHi": "समस्त पावन पूजाएं", "icon": "ॐ"},
+    {"id": "KaalSarp", "label": "Kaal Sarp & Rahu", "labelHi": "कालसर्प व राहु दोष", "icon": "🐍"},
+    {"id": "Shiva", "label": "Mahadev Shiva", "labelHi": "देवाधिदेव महादेव", "icon": "🔱"},
     {"id": "Diwali", "label": "Diwali & Lakshmi", "labelHi": "दीपावली एवं महालक्ष्मी", "icon": "🪔"},
-    {"id": "Dev Deepawali", "label": "Dev Deepawali", "labelHi": "देव दीपावली दीपदान", "icon": "✨"},
+    {"id": "PindDaan", "label": "Gaya Pind Daan", "labelHi": "गयाजी मोक्ष पिंडदान", "icon": "🪷"},
+    {"id": "Baglamukhi", "label": "Maa Baglamukhi", "labelHi": "मां बगलामुखी विजय", "icon": "⚔️"},
+    {"id": "Navagraha", "label": "Graha Shanti", "labelHi": "नवग्रह शांति महायज्ञ", "icon": "🪐"},
     {"id": "Kashi", "label": "Kashi & Ganga", "labelHi": "काशी एवं मां गंगा", "icon": "🌊"},
     {"id": "Durga", "label": "Maa Durga", "labelHi": "मां भगवती दुर्गा", "icon": "🌺"},
-    {"id": "Shiva", "label": "Mahadev Shiva", "labelHi": "देवाधिदेव महादेव", "icon": "🔱"},
-    {"id": "Karwa Chauth", "label": "Karwa Chauth", "labelHi": "करवा चौथ सौभाग्य", "icon": "🌕"},
     {"id": "Ganesh", "label": "Lord Ganesh", "labelHi": "विघ्नहर्ता श्री गणेश", "icon": "🐘"},
     {"id": "Vishnu", "label": "Bhagwan Vishnu", "labelHi": "भगवान श्री हरि विष्णु", "icon": "🪷"},
-    {"id": "Navagraha", "label": "Graha Shanti", "labelHi": "नवग्रह शांति महायज्ञ", "icon": "🪐"},
   ];
 
   @override
@@ -81,6 +81,15 @@ class _PujaListScreenState extends State<PujaListScreen> {
         final sub = (p.subtitle ?? '').toLowerCase();
         final desc = (p.longDescription ?? '').toString().toLowerCase();
         final combined = '$title $sub $desc';
+        if (q.contains('kaalsarp') || q.contains('rahu')) {
+          return combined.contains('kalsarp') || combined.contains('sarpa') || combined.contains('rahu') || combined.contains('nagbali') || combined.contains('dosh');
+        }
+        if (q.contains('pinddaan') || q.contains('gaya')) {
+          return combined.contains('pind daan') || combined.contains('shradh') || combined.contains('pitru') || combined.contains('gaya');
+        }
+        if (q.contains('baglamukhi')) {
+          return combined.contains('baglamukhi') || combined.contains('shatru') || combined.contains('pitambara');
+        }
         if (q.contains('diwali')) {
           return combined.contains('diwali') || combined.contains('lakshmi') || combined.contains('laxmi') || combined.contains('kuber') || combined.contains('dhanteras');
         }
@@ -130,11 +139,10 @@ class _PujaListScreenState extends State<PujaListScreen> {
   Widget build(BuildContext context) {
     final displayItems = _filteredItems;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scheme = Theme.of(context).colorScheme;
-    final cardBg = isDark ? CustomerTheme.cosmicCardDark : Colors.white;
-    final cardBorder = isDark ? CustomerTheme.cosmicBorderDark : const Color(0xFFE2E8F0);
+    final cardBg = isDark ? const Color(0xFF181226) : Colors.white;
+    final cardBorder = isDark ? const Color(0xFFD97706).withValues(alpha: 0.28) : const Color(0xFFE2E8F0);
     final textPrimary = isDark ? Colors.white : const Color(0xFF1E293B);
-    final textSecondary = isDark ? Colors.white70 : const Color(0xFF64748B);
+    final textSecondary = isDark ? const Color(0xFFD5CCBF) : const Color(0xFF64748B);
 
     return ValueListenableBuilder<AppLanguage>(
       valueListenable: LocaleManager.instance.currentLanguage,
@@ -142,10 +150,10 @@ class _PujaListScreenState extends State<PujaListScreen> {
         final isHi = lang != AppLanguage.en;
 
         return Scaffold(
-          backgroundColor: isDark ? scheme.surface : const Color(0xFFFBF9F5),
+          backgroundColor: isDark ? const Color(0xFF0F0B18) : const Color(0xFFFBF9F5),
           appBar: AppBar(
-            backgroundColor: isDark ? scheme.surface : const Color(0xFFFBF9F5),
-            foregroundColor: scheme.onSurface,
+            backgroundColor: isDark ? const Color(0xFF140D22) : const Color(0xFFFBF9F5),
+            foregroundColor: isDark ? Colors.white : const Color(0xFF1E293B),
             elevation: 0,
             titleSpacing: 12,
             leading: Padding(
@@ -155,9 +163,9 @@ class _PujaListScreenState extends State<PujaListScreen> {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEA580C).withValues(alpha: 0.12),
+                    color: const Color(0xFFEA580C).withValues(alpha: 0.15),
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFEA580C).withValues(alpha: 0.25)),
+                    border: Border.all(color: const Color(0xFFEA580C).withValues(alpha: 0.35)),
                   ),
                   child: const Icon(Icons.person_rounded, size: 22, color: Color(0xFFEA580C)),
                 ),
@@ -190,8 +198,9 @@ class _PujaListScreenState extends State<PujaListScreen> {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                    color: isDark ? const Color(0xFF241A38) : Colors.black.withValues(alpha: 0.05),
                     shape: BoxShape.circle,
+                    border: Border.all(color: isDark ? const Color(0xFFD97706).withValues(alpha: 0.25) : Colors.transparent),
                   ),
                   child: Icon(Icons.search_rounded, size: 20, color: textPrimary),
                 ),
@@ -209,9 +218,16 @@ class _PujaListScreenState extends State<PujaListScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7ED),
+                    color: isDark ? const Color(0xFF281B3C) : const Color(0xFFFFF7ED),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFFDBA74)),
+                    border: Border.all(color: const Color(0xFFF59E0B)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.25 : 0.15),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -284,7 +300,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
                       // 4. Section Header
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -304,25 +320,29 @@ class _PujaListScreenState extends State<PujaListScreen> {
                                         ? (isHi ? "आगामी पावन पर्व एवं शुभ अनुष्ठान" : "Upcoming Auspicious Pujas")
                                         : (isHi ? "$_selectedDeity विशेष पावन पूजाएं" : "$_selectedDeity Special Pujas"),
                                     style: TextStyle(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w900,
                                       color: textPrimary,
+                                      letterSpacing: -0.2,
                                     ),
                                   ),
                                 ],
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: isDark ? CustomerTheme.cosmicCardElevated : const Color(0xFFF1F5F9),
+                                  color: isDark ? const Color(0xFF241A38) : const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isDark ? const Color(0xFFD97706).withValues(alpha: 0.3) : Colors.transparent,
+                                  ),
                                 ),
                                 child: Text(
                                   "${displayItems.length} ${isHi ? 'उपलब्ध' : 'Available'}",
                                   style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: textSecondary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDark ? const Color(0xFFFDE68A) : textSecondary,
                                   ),
                                 ),
                               ),
@@ -415,11 +435,21 @@ class _PujaListScreenState extends State<PujaListScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isDark ? CustomerTheme.cosmicCardElevated : const Color(0xFF1E293B),
-          borderRadius: BorderRadius.circular(14),
+          gradient: LinearGradient(
+            colors: isDark
+                ? [const Color(0xFF26193E), const Color(0xFF160E26)]
+                : [const Color(0xFFFFFBEB), const Color(0xFFFEF3C7)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.35 : 0.4),
+            width: 1.1,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
+              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -428,8 +458,8 @@ class _PujaListScreenState extends State<PujaListScreen> {
         child: Row(
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: 34,
+              height: 34,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
@@ -450,20 +480,37 @@ class _PujaListScreenState extends State<PujaListScreen> {
                     isHi
                         ? "वक्रतुण्ड महाकाय • ऑनलाइन पूजा वैदिक ध्यान"
                         : "Vakratunda Mahakaya • OnlinePuja Vedic Dhyaan",
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: isDark ? Colors.white : const Color(0xFF1E293B),
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 1),
-                  Text(
-                    isHi
-                        ? "पावन मंत्र श्रवण • ४,२८०+ यजमान श्रवण कर रहे हैं"
-                        : "Devotional Chants • 4,280 devotees listening",
-                    style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 9.5),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF10B981),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        isHi
+                            ? "पावन मंत्र श्रवण • ४,२८०+ यजमान श्रवण कर रहे हैं"
+                            : "Devotional Chants • 4,280 devotees listening",
+                        style: TextStyle(
+                          color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -473,8 +520,8 @@ class _PujaListScreenState extends State<PujaListScreen> {
               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               icon: Icon(
                 _isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
-                color: const Color(0xFFFBBF24),
-                size: 26,
+                color: const Color(0xFFF59E0B),
+                size: 28,
               ),
               onPressed: () {
                 setState(() => _isPlaying = !_isPlaying);
@@ -491,15 +538,15 @@ class _PujaListScreenState extends State<PujaListScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
       child: Container(
-        height: 42,
+        height: 44,
         decoration: BoxDecoration(
           color: cardBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: cardBorder),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: cardBorder, width: 1.1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 4,
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 6,
               offset: const Offset(0, 2),
             ),
           ],
@@ -514,7 +561,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
                 ? "पूजा, इष्टदेव या पावन धाम खोजें (काशी, गया, हरिद्वार...)"
                 : "Search Puja, Deity, or Holy Dham (Kashi, Gaya...)",
             hintStyle: TextStyle(fontSize: 11.5, color: textSecondary),
-            prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFFD97706)),
+            prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFFD97706)),
             suffixIcon: _searchQuery.isNotEmpty
                 ? IconButton(
                     icon: Icon(Icons.clear_rounded, size: 16, color: textSecondary),
@@ -525,7 +572,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
                   )
                 : null,
             border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
           ),
         ),
       ),
@@ -551,24 +598,26 @@ class _PujaListScreenState extends State<PujaListScreen> {
             borderRadius: BorderRadius.circular(20),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
               decoration: BoxDecoration(
                 gradient: isSelected
                     ? const LinearGradient(
-                        colors: [Color(0xFFD97706), Color(0xFFB45309)],
+                        colors: [Color(0xFFD97706), Color(0xFFEA580C)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       )
                     : null,
                 color: isSelected ? null : cardBg,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: isSelected ? const Color(0xFFD97706) : cardBorder,
-                  width: 1.2,
+                  width: 1.1,
                 ),
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color: const Color(0xFFD97706).withValues(alpha: 0.3),
-                          blurRadius: 6,
+                          color: const Color(0xFFEA580C).withValues(alpha: 0.35),
+                          blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
                       ]
@@ -586,7 +635,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
                       fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                       color: isSelected
                           ? Colors.white
-                          : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                          : (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155)),
                     ),
                   ),
                 ],
@@ -680,7 +729,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
     return s;
   }
 
-  /// High Quality Sri Mandir-Grade Puja Card
+  /// High Quality Sri Mandir-Grade Puja Card (Warm Sacred Luxury)
   Widget _buildSriMandirPujaCard(
     BuildContext context,
     Puja p,
@@ -701,13 +750,13 @@ class _PujaListScreenState extends State<PujaListScreen> {
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDark ? cardBorder : const Color(0xFFE2E8F0), width: 1),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cardBorder, width: 1.1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -723,7 +772,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
             Stack(
               children: [
                 SizedBox(
-                  height: 185,
+                  height: 195,
                   width: double.infinity,
                   child: _buildPujaCoverImage(p),
                 ),
@@ -733,9 +782,9 @@ class _PujaListScreenState extends State<PujaListScreen> {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          Colors.black.withValues(alpha: 0.35),
+                          Colors.black.withValues(alpha: 0.4),
                           Colors.transparent,
-                          Colors.black.withValues(alpha: 0.75),
+                          Colors.black.withValues(alpha: 0.8),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -748,36 +797,65 @@ class _PujaListScreenState extends State<PujaListScreen> {
                 // Top Center YouTube Live Badge (Exact Sri Mandir Pill)
                 Positioned(
                   top: 10,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE11D48),
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 6,
-                          ),
-                        ],
+                  left: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFE11D48), Color(0xFFBE123C)],
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.play_circle_fill, size: 13, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Text(
-                            isHi ? "लाइव स्ट्रीम | पूजा के दिन YouTube पर" : "Live Stream | On YouTube",
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                            ),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFE11D48).withValues(alpha: 0.4),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.play_circle_fill, size: 13, color: Colors.white),
+                        const SizedBox(width: 4),
+                        Text(
+                          isHi ? "लाइव स्ट्रीम | YouTube पर" : "Live Stream | On YouTube",
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Top Right Urgency Badge
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.6)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.timer_outlined, size: 11, color: Color(0xFFFDE68A)),
+                        const SizedBox(width: 3.5),
+                        Text(
+                          isHi ? "बुकिंग्स खुली हैं" : "Bookings Open",
+                          style: const TextStyle(
+                            color: Color(0xFFFDE68A),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -789,17 +867,17 @@ class _PujaListScreenState extends State<PujaListScreen> {
                   right: 0,
                   child: Center(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5.5),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF450A0A), Color(0xFF7F1D1D), Color(0xFF450A0A)],
+                          colors: [Color(0xFF4A0E0E), Color(0xFF781818), Color(0xFF4A0E0E)],
                         ),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: const Color(0xFFF59E0B), width: 1.5),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.4),
-                            blurRadius: 8,
+                            color: Colors.black.withValues(alpha: 0.5),
+                            blurRadius: 10,
                           ),
                         ],
                       ),
@@ -807,7 +885,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
                         festivalTag,
                         style: const TextStyle(
                           color: Color(0xFFFDE68A),
-                          fontSize: 11,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.2,
                         ),
@@ -824,16 +902,24 @@ class _PujaListScreenState extends State<PujaListScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Pink/Crimson Category Tag
-                  Text(
-                    subTag,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFBE185D),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  // Warm Amber-Gold Purohit Blessing Tag
+                  Row(
+                    children: [
+                      const Text("🪔 ", style: TextStyle(fontSize: 12)),
+                      Expanded(
+                        child: Text(
+                          subTag,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
+                            letterSpacing: 0.1,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 6),
 
@@ -841,21 +927,21 @@ class _PujaListScreenState extends State<PujaListScreen> {
                   Text(
                     _cleanPujaTitle(p.title?.toString(), isHi),
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 16.5,
                       fontWeight: FontWeight.w900,
                       color: textPrimary,
-                      height: 1.3,
+                      height: 1.28,
                       letterSpacing: -0.2,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 9),
 
                   // Mandir Location Row
                   Row(
                     children: [
-                      const Icon(Icons.temple_hindu_outlined, size: 16, color: Color(0xFFEA580C)),
+                      const Icon(Icons.temple_hindu_rounded, size: 16, color: Color(0xFFEA580C)),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -863,7 +949,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white70 : const Color(0xFF475569),
+                            color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF475569),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -876,7 +962,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
                   // Date & Tithi Row
                   Row(
                     children: [
-                      const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFFEA580C)),
+                      const Icon(Icons.calendar_month_rounded, size: 15, color: Color(0xFFD97706)),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -884,7 +970,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white70 : const Color(0xFF475569),
+                            color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF64748B),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -892,30 +978,107 @@ class _PujaListScreenState extends State<PujaListScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
 
-                  // Full-Width High-Contrast Emerald Button (Exact Sri Mandir "भाग लें ›")
+                  // Devotee Social Proof Pill
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF241A38) : const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.25 : 0.4),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.people_alt_rounded, size: 14, color: Color(0xFFD97706)),
+                        const SizedBox(width: 6),
+                        Text(
+                          isHi ? "८,१००+ भक्तों ने संकल्प कराया" : "8,100+ Devotees participated",
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                          ),
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.verified_rounded, size: 13, color: Color(0xFF10B981)),
+                        const SizedBox(width: 3),
+                        Text(
+                          isHi ? "प्रमाणित" : "Verified",
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF10B981),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+
+                  // Sacred Benefit Badges
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      _buildFeatureMicroPill(
+                        icon: "🪔",
+                        label: isHi ? "वेदोक्त सस्वर संकल्प" : "Vedic Sankalp",
+                        isDark: isDark,
+                      ),
+                      _buildFeatureMicroPill(
+                        icon: "📦",
+                        label: isHi ? "सिद्ध प्रसाद घर पर" : "Prasad Delivery",
+                        isDark: isDark,
+                      ),
+                      _buildFeatureMicroPill(
+                        icon: "🎥",
+                        label: isHi ? "वीडियो रिकॉर्डिंग" : "Video Recording",
+                        isDark: isDark,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // High-Contrast Sacred Saffron-Gold Gradient Button
                   Container(
                     width: double.infinity,
-                    height: 44,
+                    height: 46,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0D9488),
-                      borderRadius: BorderRadius.circular(10),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFD97706), Color(0xFFEA580C)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFEA580C).withValues(alpha: 0.38),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     alignment: Alignment.center,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        const Icon(Icons.local_fire_department_rounded, size: 17, color: Colors.white),
+                        const SizedBox(width: 6),
                         Text(
-                          isHi ? "भाग लें" : "Participate",
+                          isHi ? "सर्व दोष शांति चढ़ावा करें" : "Offer Puja & Take Sankalp",
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.2,
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(Icons.chevron_right_rounded, size: 18, color: Colors.white),
+                        const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.white),
                       ],
                     ),
                   ),
@@ -924,6 +1087,35 @@ class _PujaListScreenState extends State<PujaListScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildFeatureMicroPill({required String icon, required String label, required bool isDark}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF221835) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isDark ? const Color(0xFFD97706).withValues(alpha: 0.22) : const Color(0xFFE2E8F0),
+          width: 0.8,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(icon, style: const TextStyle(fontSize: 10)),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF475569),
+            ),
+          ),
+        ],
       ),
     );
   }

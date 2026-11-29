@@ -16,11 +16,11 @@ class CustomerTheme {
   static const Color sacredGreen = Color(0xFF10B981);
   static const Color sacredRose = Color(0xFFE11D48);
 
-  // Backgrounds & Surfaces
-  static const Color cosmicDark = Color(0xFF0A0F1D);
-  static const Color cosmicCardDark = Color(0xFF121829);
-  static const Color cosmicCardElevated = Color(0xFF1A2238);
-  static const Color cosmicBorderDark = Color(0x2EF59E0B);
+  // Backgrounds & Surfaces (Sacred Vedic Temple Warm Night)
+  static const Color cosmicDark = Color(0xFF0F0B18);
+  static const Color cosmicCardDark = Color(0xFF191226);
+  static const Color cosmicCardElevated = Color(0xFF241A36);
+  static const Color cosmicBorderDark = Color(0x3DF59E0B);
 
   static const Color lightBg = Color(0xFFFAF7F2);
   static const Color lightCard = Color(0xFFFFFFFF);
@@ -40,13 +40,13 @@ class CustomerTheme {
   );
 
   static const LinearGradient cosmicDarkGradient = LinearGradient(
-    colors: [Color(0xFF0B1120), Color(0xFF020617)],
+    colors: [Color(0xFF181028), Color(0xFF0B0712)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
 
   static const LinearGradient heroCosmicGradient = LinearGradient(
-    colors: [Color(0xFF1E1B4B), Color(0xFF0F172A), Color(0xFF020617)],
+    colors: [Color(0xFF2B1540), Color(0xFF1B0E2A), Color(0xFF0C0714)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
