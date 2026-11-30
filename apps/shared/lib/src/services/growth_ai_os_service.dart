@@ -618,13 +618,8 @@ class GrowthAiOsService extends ChangeNotifier {
       // Hydrate with latest backend config asynchronously
       fetchRemoteConfig();
     } catch (e) {
-      if (_templeFeeds.isEmpty ||
-          _templeFeeds.any((f) =>
-              f.thumbnailUrl.contains('unsplash.com') ||
-              f.name.startsWith('Shri Kashi'))) {
+      if (_templeFeeds.isEmpty) {
         _templeFeeds = List.from(defaultTempleFeeds);
-        await sp.setString(
-            _kTempleFeeds, json.encode(_templeFeeds.map((f) => f.toJson()).toList()));
       }
       _initialized = true;
     }
