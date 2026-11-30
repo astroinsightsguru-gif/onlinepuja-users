@@ -88,15 +88,29 @@ class PaperclipProvider extends ChangeNotifier {
     try {
       final list = await _apiService.fetchPaperclipCompanies();
       if (list.isNotEmpty) {
-        _companies = list;
-        // Verify selected company exists or default to first
-        final found = _companies.any((c) => c['id'] == _selectedCompanyId);
-        if (!found && _companies.isNotEmpty) {
+        // Enforce strictly OnlinePuja company only
+        final onlinePujaOnly = list.where((c) {
+          final id = c['id']?.toString() ?? '';
+          final name = c['name']?.toString().toLowerCase() ?? '';
+          final prefix = c['issuePrefix']?.toString().toUpperCase() ?? '';
+          return id == 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d' || prefix == 'ONL' || name.contains('onlinepuja');
+        }).toList();
+
+        if (onlinePujaOnly.isNotEmpty) {
+          _companies = onlinePujaOnly;
           _selectedCompanyId = _companies.first['id'] as String;
-          _selectedCompanyName = _companies.first['name'] as String;
-        } else if (found) {
-          final current = _companies.firstWhere((c) => c['id'] == _selectedCompanyId);
-          _selectedCompanyName = current['name'] as String? ?? _selectedCompanyName;
+          _selectedCompanyName = _companies.first['name'] as String? ?? 'OnlinePuja.live';
+        } else {
+          _companies = [
+            {
+              'id': 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d',
+              'name': 'OnlinePuja.live',
+              'issuePrefix': 'ONL',
+              'description': 'OnlinePuja.live Sacred Vedic Spiritual Services & Devotional Ops',
+            }
+          ];
+          _selectedCompanyId = 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d';
+          _selectedCompanyName = 'OnlinePuja.live';
         }
         notifyListeners();
       }

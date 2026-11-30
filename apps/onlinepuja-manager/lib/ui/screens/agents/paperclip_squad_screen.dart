@@ -28,244 +28,12 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
   int _activeTab = 0; // 0 = Squad, 1 = Missions & Backlog
   Timer? _pollTimer;
 
-  final TextEditingController _businessNameCtrl = TextEditingController();
-  final TextEditingController _businessDescCtrl = TextEditingController();
-  bool _isCreatingBusiness = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final p = context.read<PaperclipProvider>();
-      p.fetchAll();
-      p.fetchActivities();
-      p.fetchReports();
-    });
-    _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted) {
-        final p = context.read<PaperclipProvider>();
-        p.fetchAll(silent: true);
-        p.fetchActivities();
-      }
-    });
-  }
-
   @override
   void dispose() {
     _pollTimer?.cancel();
     _missionTitleCtrl.dispose();
     _missionDescCtrl.dispose();
-    _businessNameCtrl.dispose();
-    _businessDescCtrl.dispose();
     super.dispose();
-  }
-
-  void _showBusinessSwitcherSheet(PaperclipProvider provider) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(
-            color: Color(0xFF0F172A),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border(top: BorderSide(color: ManagerTheme.brandGold, width: 2)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.business_rounded, color: ManagerTheme.brandGold, size: 22),
-                      SizedBox(width: 8),
-                      Text(
-                        'Select Paperclip Organization',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                      ),
-                    ],
-                  ),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: ManagerTheme.brandGold),
-                    icon: const Icon(Icons.add_rounded, size: 16),
-                    label: const Text('+ New Business', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _showCreateBusinessSheet(provider);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (provider.companies.isEmpty)
-                const Center(child: Padding(padding: EdgeInsets.all(20), child: Text('No companies registered.', style: TextStyle(color: Colors.white60))))
-              else
-                ...provider.companies.map((c) {
-                  final id = c['id']?.toString() ?? '';
-                  final name = c['name']?.toString() ?? 'Organization';
-                  final prefix = c['issuePrefix']?.toString() ?? '';
-                  final desc = c['description']?.toString() ?? '';
-                  final isSelected = provider.selectedCompanyId == id;
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected ? ManagerTheme.brandGold.withOpacity(0.12) : const Color(0xFF1E293B),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: isSelected ? ManagerTheme.brandGold : Colors.white12, width: isSelected ? 1.5 : 1),
-                    ),
-                    child: ListTile(
-                      dense: true,
-                      leading: CircleAvatar(
-                        backgroundColor: isSelected ? ManagerTheme.brandGold : const Color(0xFF334155),
-                        radius: 16,
-                        child: Text(
-                          prefix.isNotEmpty ? prefix.substring(0, prefix.length.clamp(1, 2)) : name[0],
-                          style: TextStyle(color: isSelected ? Colors.black : Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      title: Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                      subtitle: desc.isNotEmpty
-                          ? Text(desc, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 11))
-                          : null,
-                      trailing: isSelected
-                          ? const Icon(Icons.check_circle_rounded, color: ManagerTheme.brandGold, size: 20)
-                          : const Icon(Icons.chevron_right_rounded, color: Colors.white38),
-                      onTap: () {
-                        provider.switchCompany(id, name);
-                        Navigator.pop(ctx);
-                      },
-                    ),
-                  );
-                }),
-              const SizedBox(height: 10),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _showCreateBusinessSheet(PaperclipProvider provider) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Container(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-                left: 20,
-                right: 20,
-                top: 20,
-              ),
-              decoration: const BoxDecoration(
-                color: Color(0xFF0F172A),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                border: Border(top: BorderSide(color: ManagerTheme.brandGold, width: 2)),
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.domain_add_rounded, color: ManagerTheme.brandGold, size: 22),
-                            SizedBox(width: 8),
-                            Text(
-                              'Register New Business Organization',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                          ],
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded, color: Colors.white70),
-                          onPressed: () => Navigator.pop(ctx),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _businessNameCtrl,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        labelText: 'Business / Company Name',
-                        labelStyle: const TextStyle(color: ManagerTheme.brandGold),
-                        hintText: 'e.g. AstroGurukul.com or VedMart Hyperlocal',
-                        hintStyle: const TextStyle(color: Colors.white38),
-                        filled: true,
-                        fillColor: const Color(0xFF1E293B),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _businessDescCtrl,
-                      maxLines: 2,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        labelText: 'Business Purpose & Domain',
-                        labelStyle: const TextStyle(color: Colors.white70),
-                        hintText: 'Describe industry, target audience, and primary automation requirements...',
-                        hintStyle: const TextStyle(color: Colors.white38),
-                        filled: true,
-                        fillColor: const Color(0xFF1E293B),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: ManagerTheme.brandGold,
-                          foregroundColor: Colors.black,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        onPressed: _isCreatingBusiness
-                            ? null
-                            : () async {
-                                final name = _businessNameCtrl.text.trim();
-                                if (name.isEmpty) return;
-                                setModalState(() => _isCreatingBusiness = true);
-                                final ok = await provider.createCompany(name, _businessDescCtrl.text.trim());
-                                setModalState(() => _isCreatingBusiness = false);
-                                if (mounted) {
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(ok ? '✓ Business $name registered in Paperclip!' : 'Failed to register business.'),
-                                      backgroundColor: ok ? ManagerTheme.brandEmerald : Colors.redAccent,
-                                    ),
-                                  );
-                                  _businessNameCtrl.clear();
-                                  _businessDescCtrl.clear();
-                                }
-                              },
-                        child: _isCreatingBusiness
-                            ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                            : const Text('Provision Organization & Squad', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
   }
 
   Future<void> _showEmergencyHaltDialog(bool isCurrentlyHalted) async {
@@ -628,24 +396,25 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                             Row(
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.all(8),
+                                  padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: ManagerTheme.brandGold.withOpacity(0.15),
+                                    color: ManagerTheme.brandGold.withOpacity(0.18),
                                     shape: BoxShape.circle,
+                                    border: Border.all(color: ManagerTheme.brandGold, width: 1.5),
                                   ),
-                                  child: const Icon(Icons.business_center_rounded, color: ManagerTheme.brandGold, size: 20),
+                                  child: const Icon(Icons.temple_hindu_rounded, color: ManagerTheme.brandGold, size: 22),
                                 ),
-                                const SizedBox(width: 10),
+                                const SizedBox(width: 12),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      provider.selectedCompanyName,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16),
+                                    const Text(
+                                      'OnlinePuja.live',
+                                      style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 17),
                                     ),
                                     Text(
-                                      'Autonomous AI Squad & Operations Hub',
-                                      style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 11),
+                                      'Autonomous Vedic AI Executive Squad',
+                                      style: TextStyle(color: ManagerTheme.brandGold.withOpacity(0.85), fontSize: 11, fontWeight: FontWeight.w600),
                                     ),
                                   ],
                                 ),
@@ -656,33 +425,52 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                                 backgroundColor: ManagerTheme.brandGold,
                                 foregroundColor: Colors.black,
                                 visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
-                              icon: const Icon(Icons.swap_horiz_rounded, size: 16),
-                              label: const Text('Switch Business', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                              onPressed: () => _showBusinessSwitcherSheet(provider),
+                              icon: const Icon(Icons.refresh_rounded, size: 16),
+                              label: const Text('Refresh Squad', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                              onPressed: () {
+                                provider.fetchAll();
+                                provider.fetchActivities();
+                                provider.fetchReports();
+                              },
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
                         const Divider(color: Colors.white12, height: 1),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              '${provider.companies.length} Organizations Registered in Cluster',
-                              style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: ManagerTheme.brandEmerald,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Text(
+                                  '8 Active Vedic Agents • OmniRoute Bridge Active',
+                                  style: TextStyle(color: Colors.white70, fontSize: 11),
+                                ),
+                              ],
                             ),
-                            InkWell(
-                              onTap: () => _showCreateBusinessSheet(provider),
-                              child: const Row(
-                                children: [
-                                  Icon(Icons.add_circle_outline_rounded, color: ManagerTheme.brandGold, size: 14),
-                                  SizedBox(width: 4),
-                                  Text('+ Register Business', style: TextStyle(color: ManagerTheme.brandGold, fontSize: 11, fontWeight: FontWeight.bold)),
-                                ],
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: ManagerTheme.brandGold.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: ManagerTheme.brandGold.withOpacity(0.3)),
+                              ),
+                              child: const Text(
+                                'SACRED ECOSYSTEM',
+                                style: TextStyle(color: ManagerTheme.brandGold, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                               ),
                             ),
                           ],
@@ -1924,10 +1712,64 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
   // ==========================================
   // 💬 1-ON-1 DIRECT AGENT CHAT MODAL
   // ==========================================
+  List<String> _getAgentPrompts(PaperclipAgentModel agent) {
+    final name = agent.name.toLowerCase();
+    if (name.contains('chief')) {
+      return [
+        'What is our festival blitz strategy for the upcoming week?',
+        'Audit pending temple fulfillment & prasad dispatches across Varanasi and Ujjain.',
+        'Give me an executive briefing on today\'s platform revenue and CAC.',
+      ];
+    } else if (name.contains('marketing') || name.contains('ads')) {
+      return [
+        'Analyze current ROAS and recommend devotional video hooks for Meta Ads.',
+        'Draft 3 high-converting ad headlines for upcoming Mahashivratri Mahapuja.',
+        'How do we reduce Cost-Per-Puja-Booking (CAC) on Google Search?',
+      ];
+    } else if (name.contains('festival')) {
+      return [
+        'Compile next 30 days Hindu Panchang festival radar with campaign themes.',
+        'Draft urgent countdown broadcast for upcoming Ekadashi / Pradosh Vrat.',
+        'What are the key auspicious dates for corporate festival gifting?',
+      ];
+    } else if (name.contains('seo') || name.contains('silo')) {
+      return [
+        'Recommend 5 high-intent temple pilgrimage keyword silos for Varanasi & Ayodhya.',
+        'Audit schema markup and Perplexity AEO optimization for Rudrabhishek pujas.',
+        'Draft meta title & H1 structure for Kaal Sarp Dosh Nivaran landing page.',
+      ];
+    } else if (name.contains('crm') || name.contains('retention')) {
+      return [
+        'Draft Gotra Sankalp reminder WhatsApp sequence for repeat devotees.',
+        'Design VIP devotee re-engagement flow for devotees who haven\'t booked in 60 days.',
+        'How to automate personalized Prasad dispatch alerts on WhatsApp?',
+      ];
+    } else if (name.contains('video') || name.contains('reel')) {
+      return [
+        'Script a viral 9:16 Instagram reel on Kashi Vishwanath Mangala Aarti.',
+        'Draft audio cues and narrative hooks for Kumbh Mela tent booking teaser.',
+        'Write a 30-second devotional video script on the power of Mahamrityunjaya Mantra.',
+      ];
+    } else if (name.contains('b2b') || name.contains('partnership')) {
+      return [
+        'Draft corporate puja & festival gifting pitch for corporate HR leaders.',
+        'List priority travel agency outreach targets for VIP pilgrim packages.',
+        'How to structure a 20% margin referral program for pilgrim tour operators?',
+      ];
+    } else {
+      return [
+        'Detail authentic scriptural vidhi for Kaal Sarp Dosh Nivaran at Trimbakeshwar.',
+        'Calculate auspicious muhurats for upcoming Mahapuja and sankalp recitation.',
+        'What Vedic remedies and gemstones do you recommend for Rahu Mahadasha?',
+      ];
+    }
+  }
+
   void _openAgentChatModal(PaperclipAgentModel agent) {
     final List<Map<String, String>> messages = [];
     final TextEditingController chatCtrl = TextEditingController();
     bool isThinking = false;
+    final suggestedPrompts = _getAgentPrompts(agent);
 
     showModalBottomSheet(
       context: context,
@@ -1939,24 +1781,31 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
             return Padding(
               padding: EdgeInsets.only(bottom: MediaQuery.of(sheetContext).viewInsets.bottom),
               child: Container(
-                height: MediaQuery.of(sheetContext).size.height * 0.85,
+                height: MediaQuery.of(sheetContext).size.height * 0.88,
                 decoration: const BoxDecoration(
                   color: Color(0xFF0F172A),
                   borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                  border: Border(top: BorderSide(color: ManagerTheme.brandGold, width: 2)),
                 ),
                 child: Column(
                   children: [
                     // Header
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       decoration: const BoxDecoration(
+                        color: Color(0xFF1E293B),
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
                         border: Border(bottom: BorderSide(color: Color(0xFF334155))),
                       ),
                       child: Row(
                         children: [
                           CircleAvatar(
+                            radius: 18,
                             backgroundColor: ManagerTheme.brandGold.withOpacity(0.2),
-                            child: Text(agent.name[0], style: const TextStyle(color: ManagerTheme.brandGold, fontWeight: FontWeight.bold)),
+                            child: Text(
+                              agent.name.isNotEmpty ? agent.name[0] : 'A',
+                              style: const TextStyle(color: ManagerTheme.brandGold, fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -2013,12 +1862,7 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                                     child: Text('Suggested Strategic Directives:', style: TextStyle(color: ManagerTheme.brandGold, fontSize: 11, fontWeight: FontWeight.bold)),
                                   ),
                                   const SizedBox(height: 10),
-                                  ...[
-                                    'What is our festival blitz strategy for the upcoming week?',
-                                    'Draft 3 high-converting WhatsApp messages with Gotra Sankalp booking links.',
-                                    'Analyze our current SEO silos and recommend 5 new temple puja targets.',
-                                    'What are the priority B2B partnership outreach targets right now?',
-                                  ].map((promptText) {
+                                  ...suggestedPrompts.map((promptText) {
                                     return Container(
                                       margin: const EdgeInsets.only(bottom: 8),
                                       width: double.infinity,
@@ -2033,6 +1877,7 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                                         ),
                                         onPressed: () {
                                           chatCtrl.text = promptText;
+                                          _sendMessage(sheetContext, setModalState, agent, chatCtrl, messages, () => isThinking, (v) => isThinking = v);
                                         },
                                         child: Text(
                                           '💬  $promptText',
@@ -2050,23 +1895,79 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                               itemBuilder: (_, idx) {
                                 final m = messages[idx];
                                 final isUser = m['role'] == 'user';
+                                final content = m['content'] ?? '';
+                                final isError = content.startsWith('⚠️') || content.startsWith('Error');
+
                                 return Align(
                                   alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                                   child: Container(
-                                    margin: const EdgeInsets.only(bottom: 10),
-                                    constraints: BoxConstraints(maxWidth: MediaQuery.of(sheetContext).size.width * 0.85),
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    margin: const EdgeInsets.only(bottom: 12),
+                                    constraints: BoxConstraints(maxWidth: MediaQuery.of(sheetContext).size.width * 0.88),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                     decoration: BoxDecoration(
-                                      color: isUser ? const Color(0xFF3B82F6) : const Color(0xFF1E293B),
+                                      color: isUser
+                                          ? const Color(0xFF2563EB)
+                                          : isError
+                                              ? const Color(0xFF450A0A)
+                                              : const Color(0xFF1E293B),
                                       borderRadius: BorderRadius.circular(14),
-                                      border: isUser ? null : Border.all(color: ManagerTheme.brandGold.withOpacity(0.3)),
+                                      border: isUser
+                                          ? null
+                                          : Border.all(
+                                              color: isError
+                                                  ? Colors.redAccent.withOpacity(0.5)
+                                                  : ManagerTheme.brandGold.withOpacity(0.35),
+                                            ),
                                     ),
-                                    child: MarkdownBody(
-                                      data: m['content'] ?? '',
-                                      styleSheet: MarkdownStyleSheet(
-                                        p: const TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
-                                        strong: const TextStyle(color: ManagerTheme.brandGold, fontWeight: FontWeight.bold),
-                                      ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        if (!isUser) ...[
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  const Icon(Icons.bolt_rounded, size: 14, color: ManagerTheme.brandGold),
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    agent.name,
+                                                    style: const TextStyle(color: ManagerTheme.brandGold, fontWeight: FontWeight.bold, fontSize: 11),
+                                                  ),
+                                                ],
+                                              ),
+                                              IconButton(
+                                                icon: const Icon(Icons.copy_rounded, size: 14, color: Colors.white54),
+                                                padding: EdgeInsets.zero,
+                                                constraints: const BoxConstraints(),
+                                                tooltip: 'Copy response',
+                                                onPressed: () {
+                                                  Clipboard.setData(ClipboardData(text: content));
+                                                  ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                                    const SnackBar(
+                                                      content: Text('✓ Copied to clipboard!'),
+                                                      duration: Duration(seconds: 1),
+                                                      backgroundColor: ManagerTheme.brandGold,
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 6),
+                                        ],
+                                        MarkdownBody(
+                                          data: content,
+                                          styleSheet: MarkdownStyleSheet(
+                                            p: const TextStyle(color: Colors.white, fontSize: 13, height: 1.45),
+                                            strong: const TextStyle(color: ManagerTheme.brandGold, fontWeight: FontWeight.bold),
+                                            h1: const TextStyle(color: ManagerTheme.brandGold, fontSize: 16, fontWeight: FontWeight.bold),
+                                            h2: const TextStyle(color: Colors.amberAccent, fontSize: 14, fontWeight: FontWeight.bold),
+                                            h3: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                                            listBullet: const TextStyle(color: ManagerTheme.brandGold),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 );
@@ -2075,14 +1976,14 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                     ),
 
                     if (isThinking)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: ManagerTheme.brandGold)),
-                            SizedBox(width: 10),
-                            Text('Agent is contemplating...', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                            const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: ManagerTheme.brandGold)),
+                            const SizedBox(width: 10),
+                            Text('Analyzing Vedic telemetry & strategy...', style: TextStyle(color: ManagerTheme.brandGold.withOpacity(0.8), fontSize: 12)),
                           ],
                         ),
                       ),
@@ -2168,7 +2069,8 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
       if (res != null && res['ok'] == true && res['reply'] != null) {
         messages.add({'role': 'assistant', 'content': res['reply'] as String});
       } else {
-        messages.add({'role': 'assistant', 'content': 'Error communicating with agent: ${res?['error'] ?? "Unknown network error"}'});
+        final err = res?['error']?.toString() ?? 'Unable to connect to OmniRoute Gateway. Please check internet connection.';
+        messages.add({'role': 'assistant', 'content': '⚠️ $err'});
       }
     });
   }

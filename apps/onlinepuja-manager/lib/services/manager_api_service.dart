@@ -1350,13 +1350,22 @@ class ManagerApiService {
           'message': message,
           'history': history ?? [],
         }),
-      ).timeout(const Duration(seconds: 35));
+      ).timeout(const Duration(seconds: 45));
 
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>?;
+      } else {
+        try {
+          final errBody = jsonDecode(res.body);
+          if (errBody is Map<String, dynamic>) {
+            return errBody;
+          }
+        } catch (_) {}
+        return {'ok': false, 'error': 'Server returned HTTP ${res.statusCode}'};
       }
-    } catch (_) {}
-    return null;
+    } catch (e) {
+      return {'ok': false, 'error': 'Connection timeout or network latency. Please retry.'};
+    }
   }
 
   // 📥 34g. Sync Agent Deliverable into Live CMS / Editorial Board

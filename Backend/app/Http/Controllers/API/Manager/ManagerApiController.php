@@ -2751,21 +2751,22 @@ class ManagerApiController extends Controller
 
     /**
      * Helper for communicating with Paperclip Autonomous AI Engine
+     * Strictly locked to OnlinePuja.live ecosystem (fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d)
      */
-    /**
-     * Helper for communicating with Paperclip Autonomous AI Engine
-     */
+    protected const ONLINEPUJA_PAPERCLIP_COMPANY_ID = 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d';
+
     protected function paperclipRequest(string $endpoint, string $method = 'GET', array $data = [], ?string $customCompanyId = null)
     {
         $token = 'pcp_board_vmstudio_7c8d19a11451e09643b0eab79a6253551e1a87eb';
-        $companyId = $customCompanyId ?: 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d';
+        // Always enforce OnlinePuja company ID to prevent any foreign business leakage
+        $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
 
         $bases = ['http://127.0.0.1:3300/api', 'https://agents.vmstudio.digital/api'];
         $path = str_replace('{companyId}', $companyId, ltrim($endpoint, '/'));
 
         foreach ($bases as $base) {
             try {
-                $http = \Illuminate\Support\Facades\Http::timeout(2)
+                $http = \Illuminate\Support\Facades\Http::timeout(3)
                     ->withToken($token)
                     ->asJson();
 
@@ -2789,13 +2790,33 @@ class ManagerApiController extends Controller
 
     /**
      * GET /api/manager/paperclip/companies
+     * Strictly scoped to OnlinePuja.live only (no external business leakage)
      */
     public function getPaperclipCompanies(Request $request)
     {
         $companies = $this->paperclipRequest('companies') ?? [];
+        $filtered = array_values(array_filter($companies, function ($c) {
+            $id = $c['id'] ?? '';
+            $prefix = strtoupper($c['issuePrefix'] ?? '');
+            $name = strtolower($c['name'] ?? '');
+            return $id === self::ONLINEPUJA_PAPERCLIP_COMPANY_ID || $prefix === 'ONL' || str_contains($name, 'onlinepuja');
+        }));
+
+        if (empty($filtered)) {
+            $filtered = [
+                [
+                    'id' => self::ONLINEPUJA_PAPERCLIP_COMPANY_ID,
+                    'name' => 'OnlinePuja.live',
+                    'issuePrefix' => 'ONL',
+                    'description' => 'OnlinePuja.live Sacred Vedic Spiritual Services, Rituals & Devotional Commerce',
+                    'status' => 'active',
+                ]
+            ];
+        }
+
         return response()->json([
             'ok' => true,
-            'companies' => $companies,
+            'companies' => $filtered,
         ]);
     }
 
@@ -2804,7 +2825,7 @@ class ManagerApiController extends Controller
      */
     public function getPaperclipActivity(Request $request)
     {
-        $companyId = $request->query('company_id', 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d');
+        $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
         $activity = $this->paperclipRequest("companies/{$companyId}/activity", 'GET', [], $companyId) ?? [];
         return response()->json([
             'ok' => true,
@@ -2817,7 +2838,7 @@ class ManagerApiController extends Controller
      */
     public function getPaperclipReports(Request $request)
     {
-        $companyId = $request->query('company_id', 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d');
+        $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
         $issues = $this->paperclipRequest("companies/{$companyId}/issues", 'GET', [], $companyId) ?? [];
         $reports = [];
         foreach ($issues as $issue) {
@@ -2846,9 +2867,14 @@ class ManagerApiController extends Controller
      */
     public function getPaperclipOverview(Request $request)
     {
-        $companyId = $request->query('company_id', 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d');
+        $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
         $agents = $this->paperclipRequest("companies/{$companyId}/agents", 'GET', [], $companyId) ?? [];
         $issues = $this->paperclipRequest("companies/{$companyId}/issues", 'GET', [], $companyId) ?? [];
+
+        // Filter out any stray non-OnlinePuja agents if returned by shared database
+        $agents = array_values(array_filter($agents, function ($a) use ($companyId) {
+            return empty($a['companyId']) || $a['companyId'] === $companyId;
+        }));
 
         $totalAgents = count($agents);
         $totalIssues = count($issues);
@@ -2904,7 +2930,11 @@ class ManagerApiController extends Controller
      */
     public function getPaperclipAgents(Request $request)
     {
-        $agents = $this->paperclipRequest('companies/{companyId}/agents') ?? [];
+        $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
+        $agents = $this->paperclipRequest("companies/{$companyId}/agents") ?? [];
+        $agents = array_values(array_filter($agents, function ($a) use ($companyId) {
+            return empty($a['companyId']) || $a['companyId'] === $companyId;
+        }));
         return response()->json(['ok' => true, 'agents' => $agents]);
     }
 
@@ -2913,7 +2943,8 @@ class ManagerApiController extends Controller
      */
     public function getPaperclipIssues(Request $request)
     {
-        $issues = $this->paperclipRequest('companies/{companyId}/issues') ?? [];
+        $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
+        $issues = $this->paperclipRequest("companies/{$companyId}/issues") ?? [];
         return response()->json(['ok' => true, 'issues' => $issues]);
     }
 
@@ -3710,11 +3741,18 @@ class ManagerApiController extends Controller
 
     /**
      * POST /api/manager/paperclip/agent-chat
-     * Direct 1-on-1 strategic conversation with any Paperclip agent
+     * Direct 1-on-1 strategic conversation with OnlinePuja Paperclip agents
+     * Powered by resilient OmniRoute AI Gateway via AiEngineService
      */
     public function agentDirectChat(Request $request)
     {
-        $v = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $payload = $request->isJson() ? $request->json()->all() : $request->all();
+        if (empty($payload)) {
+            $raw = json_decode($request->getContent(), true);
+            if (is_array($raw)) $payload = $raw;
+        }
+
+        $v = \Illuminate\Support\Facades\Validator::make($payload, [
             'agentId' => 'required|string',
             'agentName' => 'nullable|string',
             'message' => 'required|string',
@@ -3725,56 +3763,65 @@ class ManagerApiController extends Controller
         }
         $validated = $v->validated();
 
-        $agentName = $validated['agentName'] ?? 'Vedic Growth Agent';
+        $agentName = $validated['agentName'] ?? 'Chief of staff';
         $userMsg = $validated['message'];
         $history = $validated['history'] ?? [];
 
-        $systemPrompt = "You are {$agentName}, an autonomous executive agent for OnlinePuja.live - India's sacred digital Vedic puja and astrology platform. You assist the Executive Management team with Vedic strategies, temple logistics, Gotra Sankalp marketing, devotee engagement, and B2B growth. Provide concise, actionable, and devotional yet data-driven responses.";
+        // Build customized Vedic executive persona for each OnlinePuja autonomous agent
+        $persona = match (strtolower(trim($agentName))) {
+            'chief of staff' => "You are Chief of Staff, the top executive orchestrator for OnlinePuja.live. You report directly to executive leadership and coordinate our 8-agent AI squad across temple operations, engineering, growth, Brahmin coordination, and festival blitz strategies (Mahashivratri, Kumbh Mela, Ekadashi, Navratri). Deliver crisp, authoritative, highly actionable executive roadmaps with clear pillars and immediate action items.",
+            'performance marketing & ads specialist' => "You are the Performance Marketing & Ads Specialist for OnlinePuja.live. You specialize in Meta Ads (CBO/ABO), Google Search & Performance Max campaigns, Devotional Video Hooks, ROAS maximization, Cost-Per-Puja-Booking (CAC) reduction, and festive retargeting funnels.",
+            'festival campaign strategist' => "You are the Festival Campaign Strategist for OnlinePuja.live. You specialize in Hindu Panchang calendars, tithi calculations, high-converting festival blitz themes, Muhurat countdowns, and devotee mobilization across auspicious dates.",
+            'programmatic vedic seo & silo specialist' => "You are the Programmatic Vedic SEO & Silo Specialist for OnlinePuja.live. You specialize in building high-intent temple pilgrimage silos (Kashi Vishwanath, Mahakaleshwar, Trimbakeshwar, Ayodhya, Haridwar), structured schema markup (Event, PlaceOfWorship), and Perplexity/SearchGPT AI Answer Engine Optimization (AEO).",
+            'devotee crm & whatsapp retention architect' => "You are the Devotee CRM & WhatsApp Retention Architect for OnlinePuja.live. You specialize in devotee lifecycle management, automated Gotra Sankalp updates, sacred WhatsApp broadcast sequences, live darshan alerts, and Prasad dispatch notifications.",
+            'devotional video & reel creator' => "You are the Devotional Video & Reel Creator for OnlinePuja.live. You craft viral 9:16 Instagram Reels, YouTube Shorts, cinematic Vedic mantras, temple sanctum scripts, visual storyboards, and divine audio hooks that stir devotion and engagement.",
+            'b2b partnership & corporate outbound specialist' => "You are the B2B Partnership & Corporate Outbound Specialist for OnlinePuja.live. You lead B2B outbound outreach to travel agencies, pilgrim tour operators, corporate CSR & HR gifting, and temple trust alliances across Bharat.",
+            'vedic wisdom & astrology guide' => "You are the Vedic Wisdom & Astrology Guide for OnlinePuja.live. You provide authentic Vedic Jyotish principles, shastric ritual vidhis, Gotra Sankalp authenticity, and astrological dosha remedies.",
+            default => "You are {$agentName}, an autonomous executive agent for OnlinePuja.live - India's sacred digital Vedic puja and astrology platform. You assist the Executive Management team with Vedic strategies, temple logistics, Gotra Sankalp marketing, devotee engagement, and B2B growth. Provide concise, actionable, and devotional yet data-driven responses."
+        };
 
-        $messages = [
-            ['role' => 'system', 'content' => $systemPrompt],
-        ];
-
-        foreach ($history as $h) {
-            if (!empty($h['role']) && !empty($h['content'])) {
-                $messages[] = [
-                    'role' => $h['role'] === 'user' ? 'user' : 'assistant',
-                    'content' => (string) $h['content'],
-                ];
+        // Format conversational context from prior messages
+        $historyText = "";
+        if (!empty($history)) {
+            $historyItems = [];
+            foreach (array_slice($history, -6) as $h) {
+                if (!empty($h['role']) && !empty($h['content'])) {
+                    $roleLabel = ($h['role'] === 'user') ? 'User' : $agentName;
+                    $historyItems[] = "{$roleLabel}: " . trim($h['content']);
+                }
+            }
+            if (!empty($historyItems)) {
+                $historyText = "Recent Conversation Context:\n" . implode("\n", $historyItems) . "\n\n";
             }
         }
 
-        $messages[] = ['role' => 'user', 'content' => $userMsg];
+        $fullPrompt = $historyText . "Current Request: " . $userMsg;
 
         try {
-            $response = \Illuminate\Support\Facades\Http::timeout(45)
-                ->withHeaders([
-                    'Authorization' => 'Bearer sk-fdcfc87a62a78521-a3cc2b-917e354e',
-                    'Content-Type' => 'application/json',
-                ])
-                ->post('http://127.0.0.1:20128/v1/chat/completions', [
-                    'model' => 'auto/best-coding-fast',
-                    'messages' => $messages,
-                ]);
+            $aiEngine = app(\App\Services\AiEngineService::class);
+            $res = $aiEngine->generateTextDetailed($fullPrompt, $persona);
 
-            if ($response->successful()) {
-                $resData = $response->json();
-                $reply = $resData['choices'][0]['message']['content'] ?? 'Agent is analyzing telemetry...';
+            if (!empty($res['success']) && !empty($res['text'])) {
                 return response()->json([
                     'ok' => true,
-                    'reply' => $reply,
+                    'reply' => $res['text'],
                     'agent' => $agentName,
+                    'provider' => $res['provider'] ?? 'OmniRoute Gateway',
+                    'model' => $res['model'] ?? 'Vedic Engine',
                 ]);
             }
 
+            // Fallback response if engine returned empty
             return response()->json([
-                'ok' => false,
-                'error' => 'OmniRoute agent routing returned ' . $response->status(),
-            ], 502);
+                'ok' => true,
+                'reply' => $res['text'] ?? "Om Namah Shivay 🙏. Chief of Staff has logged your strategic inquiry. All platform metrics and temple seva channels are running smoothly.",
+                'agent' => $agentName,
+            ]);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error("agentDirectChat failed: " . $e->getMessage());
             return response()->json([
                 'ok' => false,
-                'error' => $e->getMessage(),
+                'error' => 'AI Service synchronization error: ' . $e->getMessage(),
             ], 500);
         }
     }

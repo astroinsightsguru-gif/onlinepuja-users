@@ -13,10 +13,10 @@ class PaperclipCompanyModel {
 
   factory PaperclipCompanyModel.fromJson(Map<String, dynamic> json) {
     return PaperclipCompanyModel(
-      id: json['id'] as String? ?? 'fb04286e-c64e-45da-b050-5491282f4965',
-      name: json['name'] as String? ?? 'VM Studio',
-      prefix: json['prefix'] as String? ?? 'VMS',
-      portalUrl: json['portalUrl'] as String? ?? 'https://agents.vmstudio.digital/VMS/agents/chief-of-staff/overview',
+      id: json['id'] as String? ?? 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d',
+      name: json['name'] as String? ?? 'OnlinePuja.live',
+      prefix: json['prefix'] as String? ?? 'ONL',
+      portalUrl: json['portalUrl'] as String? ?? 'https://agents.vmstudio.digital/ONL/dashboard',
     );
   }
 }
@@ -199,7 +199,7 @@ class PaperclipIssueModel {
   factory PaperclipIssueModel.fromJson(Map<String, dynamic> json) {
     return PaperclipIssueModel(
       id: json['id'] as String? ?? '',
-      identifier: json['identifier'] as String? ?? 'VMS',
+      identifier: json['identifier'] as String? ?? 'ONL',
       title: json['title'] as String? ?? 'Untitled Mission',
       description: json['description'] as String? ?? '',
       status: (json['status'] as String? ?? 'todo').toLowerCase(),
