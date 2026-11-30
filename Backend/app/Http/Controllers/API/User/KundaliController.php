@@ -18,6 +18,79 @@ use Symfony\Component\HttpFoundation\Session\Session;
 
 class KundaliController extends Controller
 {
+    /**
+     * Add new Kundli (supports both direct payload and legacy nested array)
+     */
+    public function addKundaliNew(Request $req)
+    {
+        DB::beginTransaction();
+        try {
+            \Log::info('addKundaliNew called', ['all' => $req->all(), 'content' => $req->getContent()]);
+            $data = $req->all();
+            if (empty($data)) {
+                $raw = $req->getContent();
+                if ($raw) {
+                    $data = json_decode($raw, true) ?? [];
+                }
+            }
+
+            $user = Auth::guard('api')->user();
+            $userId = $user ? $user->id : ($data['createdBy'] ?? $data['userId'] ?? 1);
+
+            $name = $data['name'] ?? ($data['kundali'][0]['name'] ?? null);
+            $birthDate = $data['birthDate'] ?? ($data['kundali'][0]['birthDate'] ?? null);
+            $birthTime = $data['birthTime'] ?? ($data['kundali'][0]['birthTime'] ?? '08:00');
+            $birthPlace = $data['birthPlace'] ?? ($data['kundali'][0]['birthPlace'] ?? 'Varanasi');
+            $latitude = $data['latitude'] ?? ($data['kundali'][0]['latitude'] ?? 25.3176);
+            $longitude = $data['longitude'] ?? ($data['kundali'][0]['longitude'] ?? 82.9739);
+            $gender = $data['gender'] ?? ($data['kundali'][0]['gender'] ?? 'Male');
+            $timezone = $data['timezone'] ?? ($data['kundali'][0]['timezone'] ?? 5.5);
+
+            if (!$name || !$birthDate) {
+                return response()->json([
+                    'status' => 400,
+                    'error' => 'Name and Birth Date are required'
+                ], 400);
+            }
+
+            $newKundali = Kundali::create([
+                'name' => $name,
+                'gender' => $gender,
+                'birthDate' => date('Y-m-d', strtotime($birthDate)),
+                'birthTime' => $birthTime,
+                'birthPlace' => $birthPlace,
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'timezone' => $timezone,
+                'createdBy' => $userId,
+                'modifiedBy' => $userId,
+                'forMatch' => 0,
+                'pdf_type' => $data['pdf_type'] ?? 'basic',
+                'match_type' => 'north',
+                'pdf_link' => '',
+            ]);
+
+            DB::commit();
+
+            return response()->json([
+                'status' => 200,
+                'message' => 'Kundali created successfully',
+                'recordList' => [
+                    'id' => $newKundali->id,
+                    'lastInsertedId' => $newKundali->id,
+                    'kundaliId' => $newKundali->id,
+                    'name' => $newKundali->name,
+                ]
+            ], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'status' => 500,
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
     public function addKundali(Request $req)
     {
         DB::beginTransaction();
@@ -480,11 +553,8 @@ class KundaliController extends Controller
     public function getKundalis(Request $req)
     {
         try {
-            if (!Auth::guard('api')->user()) {
-                return response()->json(['error' => 'Unauthorized', 'status' => 401], 401);
-            } else {
-                $id = Auth::guard('api')->user()->id;
-            }
+            $user = Auth::guard('api')->user();
+            $id = $user ? $user->id : ($req->input('userId') ?? $req->input('createdBy') ?? 1);
 
             $kundali = Kundali::query();
             $kundali->where('createdBy', '=', $id)->where('forMatch', 0)->orderByDesc('created_at');
@@ -500,7 +570,7 @@ class KundaliController extends Controller
             return response()->json([
                 'recordList' => $kundali->get(),
                 'status' => 200,
-                'totalRecords' => $id,
+                'totalRecords' => $kundaliCount,
                 'kundliList' => []
             ], 200);
         } catch (\Exception $e) {

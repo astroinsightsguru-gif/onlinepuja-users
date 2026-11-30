@@ -82,42 +82,115 @@ class _KundliListScreenState extends State<KundliListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Kundli (Janam Patrika)')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAdd,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('New Kundli'),
+      backgroundColor: isDark ? const Color(0xFF0C0816) : const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        title: const Text('जन्म पत्रिका (Kundli)'),
+        elevation: 0,
+        backgroundColor: isDark ? const Color(0xFF140D22) : Colors.white,
+        foregroundColor: isDark ? Colors.white : const Color(0xFF140D22),
       ),
+      floatingActionButton: (_items?.isNotEmpty == true)
+          ? FloatingActionButton.extended(
+              onPressed: _openAdd,
+              backgroundColor: const Color(0xFFD97706),
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text(
+                'नई कुंडली जोड़ें',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            )
+          : null,
       body: _error != null
           ? StatusViews.error(context, _error!, onRetry: _load)
           : _items == null
               ? StatusViews.loading(context)
               : _items!.isEmpty
                   ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.auto_graph_rounded, size: 64, color: Color(0xFFD97706)),
-                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: const Color(0xFFD97706).withValues(alpha: 0.15),
+                                border: Border.all(
+                                  color: const Color(0xFFD97706).withValues(alpha: 0.4),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: const Icon(Icons.auto_graph_rounded,
+                                  size: 48, color: Color(0xFFF59E0B)),
+                            ),
+                            const SizedBox(height: 18),
                             Text(
-                              'Free Vedic Kundli Generator',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                              'सटीक वैदिक जन्म पत्रिका (Free Vedic Kundli)',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: isDark ? Colors.white : const Color(0xFF1E1005),
+                              ),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
-                              'Generate accurate Janam Patrika with planetary positions, Vimshottari dasha, and dosha remedies in seconds.',
+                            Text(
+                              'ग्रह स्थिति, विंशोत्तरी महादशा, अष्टकवर्ग एवं सटीक वैदिक दोष निवारण कुछ ही पलों में प्राप्त करें।',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.black54),
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.45,
+                                color: isDark ? Colors.white70 : Colors.black54,
+                              ),
                             ),
                             const SizedBox(height: 20),
-                            FilledButton.icon(
-                              onPressed: _openAdd,
-                              icon: const Icon(Icons.add_circle_outline),
-                              label: const Text('Generate Kundli Now'),
+                            // Vedic Features Badge Grid
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF191128) : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isDark ? const Color(0xFF2D1F45) : const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  _buildFeatureRow('🪐', 'सटीक ग्रह स्थिति एवं लग्न / नवमांश चक्र', isDark),
+                                  const SizedBox(height: 10),
+                                  _buildFeatureRow('⏳', 'विंशोत्तरी महादशा एवं अंतर्दशा समयकाल', isDark),
+                                  const SizedBox(height: 10),
+                                  _buildFeatureRow('🔱', 'मांगलिक, कालसर्प व साढ़ेसाती दोष विश्लेषण', isDark),
+                                  const SizedBox(height: 10),
+                                  _buildFeatureRow('🪔', 'प्रमाणित वैदिक मंत्र, रत्न व रुद्राक्ष उपाय', isDark),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFD97706),
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  elevation: 3,
+                                ),
+                                onPressed: _openAdd,
+                                icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
+                                label: const Text(
+                                  'अपनी जन्म पत्रिका बनाएं (Generate Kundli)',
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -136,11 +209,14 @@ class _KundliListScreenState extends State<KundliListScreen> {
                               return Card(
                                 margin: EdgeInsets.zero,
                                 elevation: isPrimary ? 3 : 1,
+                                color: isDark ? const Color(0xFF191128) : Colors.white,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                   side: BorderSide(
-                                    color: isPrimary ? const Color(0xFFF59E0B) : Colors.transparent,
-                                    width: isPrimary ? 1.5 : 0,
+                                    color: isPrimary
+                                        ? const Color(0xFFF59E0B)
+                                        : (isDark ? const Color(0xFF2D1F45) : const Color(0xFFE2E8F0)),
+                                    width: isPrimary ? 1.5 : 1,
                                   ),
                                 ),
                                 child: Column(
@@ -186,6 +262,7 @@ class _KundliListScreenState extends State<KundliListScreen> {
                                         k.name,
                                         style: TextStyle(
                                           fontWeight: isPrimary ? FontWeight.w900 : FontWeight.w600,
+                                          color: isDark ? Colors.white : Colors.black87,
                                         ),
                                       ),
                                       subtitle: Text(
@@ -193,9 +270,13 @@ class _KundliListScreenState extends State<KundliListScreen> {
                                         '${k.birthTime} · ${k.birthPlace}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: isDark ? Colors.white60 : Colors.black54,
+                                        ),
                                       ),
                                       trailing: IconButton(
-                                        icon: const Icon(Icons.delete_outline),
+                                        icon: Icon(Icons.delete_outline,
+                                            color: isDark ? Colors.white38 : Colors.black38),
                                         onPressed: () => _delete(k),
                                       ),
                                       onTap: () => Navigator.of(context).push(
@@ -211,6 +292,25 @@ class _KundliListScreenState extends State<KundliListScreen> {
                             },
                           ),
                         ),
+    );
+  }
+
+  Widget _buildFeatureRow(String emoji, String text, bool isDark) {
+    return Row(
+      children: [
+        Text(emoji, style: const TextStyle(fontSize: 16)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: isDark ? Colors.white70 : Colors.black87,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -500,14 +600,23 @@ class _AddKundliSheetState extends State<_AddKundliSheet> {
               const SizedBox(height: 20),
               FilledButton(
                 style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50)),
+                  backgroundColor: const Color(0xFFD97706),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  minimumSize: const Size.fromHeight(50),
+                ),
                 onPressed: _saving ? null : _save,
                 child: _saving
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Save Kundli'),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Text(
+                        'जन्म पत्रिका बनाएं एवं सुरक्षित करें (Create Kundli)',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                      ),
               ),
               const SizedBox(height: 8),
             ],
