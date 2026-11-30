@@ -467,87 +467,87 @@ class GrowthAiOsService extends ChangeNotifier {
   static const List<TempleFeed> defaultTempleFeeds = [
     TempleFeed(
       id: 'kashi',
-      name: 'Shri Kashi Vishwanath Jyotirlinga',
-      deity: 'Lord Shiva',
-      location: 'Varanasi, Uttar Pradesh',
-      timing: 'Mangala 3:00 AM • Bhog 11:30 AM • Sandhya 7:00 PM • Shayan 9:00 PM',
+      name: 'श्री काशी विश्वनाथ ज्योतिर्लिंग धाम',
+      deity: 'भगवान शिव (विश्वेश्वर)',
+      location: 'वाराणसी, उत्तर प्रदेश',
+      timing: 'मंगला 3:00 AM • भोग 11:30 AM • संध्या 7:00 PM • शयन 9:00 PM',
       thumbnailUrl:
-          'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1200&q=80',
-      streamUrl: 'https://www.youtube.com/@ShriKashiVishwanathTempleTrust/live',
+          'https://onlinepuja.live/public/storage/puja_images/puja_17642331041781434446.png',
+      streamUrl: 'https://www.youtube.com/@ShreeKashiVishwanathMandir/live',
       officialWebUrl: 'https://shrikashivishwanath.org/frontend/home/livedarshan',
       description:
-          'Official Live Sanctum Darshan of the first sacred Jyotirlinga on the holy banks of river Ganga. Witness daily Mangala Aarti (3:00 AM) and Vedic Abhishek directly from Kashi Vishwanath Dham.',
+          'द्वादश ज्योतिर्लिंगों में प्रमुख पावन श्री काशी विश्वनाथ ज्योतिर्लिंग धाम के गर्भगृह से अलौकिक दर्शन एवं नित्य पावन मंगला व शृंगार आरती।',
       viewerCount: 3820,
       chadhavaMinPrice: 11,
     ),
     TempleFeed(
       id: 'ganga_aarti',
-      name: 'Dashashwamedh Maha Ganga Aarti',
-      deity: 'Maa Ganga',
-      location: 'Dashashwamedh Ghat, Varanasi',
-      timing: 'Daily Sunset 6:30 PM - 7:45 PM',
+      name: 'दशाश्वमेध महा गंगा आरती',
+      deity: 'माँ गंगा',
+      location: 'दशाश्वमेध घाट, वाराणसी',
+      timing: 'दैनिक सूर्यास्त 6:30 PM - 7:45 PM',
       thumbnailUrl:
-          'https://images.unsplash.com/photo-1596402184320-417e7178b2cd?auto=format&fit=crop&w=1200&q=80',
+          'https://onlinepuja.live/public/storage/brain_media/brain_NBw7PwNZxf2gqejbRd_940x627.jpg',
       streamUrl: 'https://www.youtube.com/@GangaAartiVaranasiOfficial/live',
       officialWebUrl: 'https://www.gangasevanidhi.org/',
       description:
-          'The world-renowned Grand Sunset Aarti with sacred multi-tiered brass deepams, rhythmic shankha naad, and vedic hymns on the holy Dashashwamedh Ghat.',
+          'दशाश्वमेध घाट पर भव्य पीतल दीपों, दिव्य शंखनाद और वैदिक मंत्रोच्चार के साथ पतित पावनी माँ गंगा की विश्वप्रसिद्ध महाआरती।',
       viewerCount: 5140,
       chadhavaMinPrice: 11,
     ),
     TempleFeed(
       id: 'mahakal',
-      name: 'Shri Mahakaleshwar Jyotirlinga',
-      deity: 'Lord Mahakal',
-      location: 'Ujjain, Madhya Pradesh',
-      timing: 'Bhasma Aarti 4:00 AM • Shringar 7:30 PM',
+      name: 'श्री महाकालेश्वर ज्योतिर्लिंग धाम',
+      deity: 'भगवान महाकाल',
+      location: 'उज्जैन, मध्य प्रदेश',
+      timing: 'भस्म आरती 4:00 AM • संध्या शृंगार 7:30 PM',
       thumbnailUrl:
-          'https://images.unsplash.com/photo-1609766857041-ed402ea8069a?auto=format&fit=crop&w=1200&q=80',
+          'https://onlinepuja.live/public/storage/puja_images/puja_17642331041781434446.png',
       streamUrl: 'https://www.youtube.com/@shreemahakaleshwarmandiruj790/live',
       description:
-          'Official Live holy Darshan & sacred Bhasma Aarti of the South-facing Dakshinmukhi Swayambhu Jyotirlinga in Avantika Puri.',
+          'अवंतिका पुरी के दक्षिणमुखी स्वयंभू ज्योतिर्लिंग भगवान श्री महाकालेश्वर जी के पावन गर्भगृह दर्शन एवं प्रातःकालीन भस्म आरती।',
       viewerCount: 6200,
       chadhavaMinPrice: 51,
     ),
     TempleFeed(
       id: 'somnath',
-      name: 'Somnath Mahadev Jyotirlinga',
-      deity: 'Lord Shiva',
-      location: 'Prabhas Patan, Gujarat',
-      timing: 'Pratah 7:00 AM • Madhyahna 12:00 PM • Sandhya 7:00 PM',
+      name: 'श्री सोमनाथ महादेव ज्योतिर्लिंग धाम',
+      deity: 'भगवान शिव',
+      location: 'प्रभात पाटन, गुजरात',
+      timing: 'प्रातः 7:00 AM • मध्याह्न 12:00 PM • संध्या 7:00 PM',
       thumbnailUrl:
-          'https://images.unsplash.com/photo-1621847468516-1ed5d0df56fe?auto=format&fit=crop&w=1200&q=80',
+          'https://onlinepuja.live/public/storage/puja_images/puja_1764232697222466223.webp',
       streamUrl: 'https://www.youtube.com/@SomnathTempleOfficial/live',
       description:
-          'First of the twelve sacred Aadi Jyotirlingas situated where sacred Saraswati, Hiran, and Kapila rivers meet the Arabian Sea.',
+          'द्वादश ज्योतिर्लिंगों में प्रथम आदि ज्योतिर्लिंग श्री सोमनाथ मंदिर का पावन दर्शन। त्रिवेणी संगम तट पर स्थित अलौकिक धाम।',
       viewerCount: 2950,
       chadhavaMinPrice: 51,
     ),
     TempleFeed(
       id: 'shirdi',
-      name: 'Shirdi Sai Baba Samadhi Mandir',
-      deity: 'Shirdi Sai Baba',
-      location: 'Shirdi, Maharashtra',
-      timing: 'Kakad 4:30 AM • Dhoop 6:30 PM • Shej 10:00 PM',
+      name: 'श्री साईं बाबा समाधि मंदिर',
+      deity: 'शिरडी साईं बाबा',
+      location: 'शिरडी, महाराष्ट्र',
+      timing: 'काकड़ 4:30 AM • धूप आरती 6:30 PM • शेज 10:00 PM',
       thumbnailUrl:
-          'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80',
+          'https://onlinepuja.live/public/storage/puja_images/puja_1764232697222466223.webp',
       streamUrl: 'https://www.youtube.com/@SaiBabaSansthanTrustShirdi/live',
       description:
-          '24/7 Live Darshan & Aarti from the sacred Samadhi Mandir of Sai Baba. Receive divine blessings of Shraddha and Saburi.',
+          'श्रद्धा और सबूरी के पावन धाम शिरडी साईं बाबा समाधि मंदिर से 24/7 पावन लाइव दर्शन एवं दैनिक नित्य आरतियां।',
       viewerCount: 4180,
       chadhavaMinPrice: 51,
     ),
     TempleFeed(
       id: 'kedarnath',
-      name: 'Shri Kedarnath Dham',
-      deity: 'Lord Shiva',
-      location: 'Rudraprayag, Uttarakhand',
-      timing: 'Maha Abhishek 4:00 AM • Sandhya Aarti 6:30 PM',
+      name: 'श्री केदारनाथ ज्योतिर्लिंग धाम',
+      deity: 'भगवान सदाशिव',
+      location: 'रुद्रप्रयाग, उत्तराखंड',
+      timing: 'महा अभिषेक 4:00 AM • संध्या आरती 6:30 PM',
       thumbnailUrl:
-          'https://images.unsplash.com/photo-1626083758209-64c8dcf62678?auto=format&fit=crop&w=1200&q=80',
+          'https://onlinepuja.live/public/storage/brain_media/brain_NBw7PwNZxf2gqejbRd_940x627.jpg',
       streamUrl: 'https://www.youtube.com/@BadrinathKedarnathTemple/live',
       description:
-          'Highest of the 12 Jyotirlingas, ensconced amidst pristine snow-covered peaks in the holy Garhwal Himalayas.',
+          'हिमालय की गोद में स्थित पंच केदारों में सर्वोच्च, श्री केदारनाथ ज्योतिर्लिंग धाम से अलौकिक दर्शन व पावन संध्या महाआरती।',
       viewerCount: 4890,
       chadhavaMinPrice: 101,
     ),
@@ -568,8 +568,13 @@ class GrowthAiOsService extends ChangeNotifier {
               .toList();
         }
       }
-      if (_templeFeeds.isEmpty) {
+      if (_templeFeeds.isEmpty ||
+          _templeFeeds.any((f) =>
+              f.thumbnailUrl.contains('unsplash.com') ||
+              f.name.startsWith('Shri Kashi'))) {
         _templeFeeds = List.from(defaultTempleFeeds);
+        await sp.setString(
+            _kTempleFeeds, json.encode(_templeFeeds.map((f) => f.toJson()).toList()));
       }
 
       // Load AI Config
@@ -613,8 +618,13 @@ class GrowthAiOsService extends ChangeNotifier {
       // Hydrate with latest backend config asynchronously
       fetchRemoteConfig();
     } catch (e) {
-      if (_templeFeeds.isEmpty) {
+      if (_templeFeeds.isEmpty ||
+          _templeFeeds.any((f) =>
+              f.thumbnailUrl.contains('unsplash.com') ||
+              f.name.startsWith('Shri Kashi'))) {
         _templeFeeds = List.from(defaultTempleFeeds);
+        await sp.setString(
+            _kTempleFeeds, json.encode(_templeFeeds.map((f) => f.toJson()).toList()));
       }
       _initialized = true;
     }

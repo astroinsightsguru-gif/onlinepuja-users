@@ -64,7 +64,7 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
   Timer? _flowerCleanup;
   Timer? _tickerTimer;
   int _tickerIndex = 0;
-  String _selectedCategory = 'All';
+  String _selectedCategory = 'समस्त धाम';
 
   bool _showDiyaCelebration = false;
   String _celebrationTitle = '';
@@ -157,12 +157,12 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
   ];
 
   final List<String> _devoteeOfferings = [
-    '🪔 Rajesh Sharma (Vatsa) offered Mangala Aarti Diya ₹11 • Just now',
-    '🕉️ Amit Pandey (Kashyap) offered Kashi Vishwanath Deepam ₹11 • 14s ago',
-    '🌊 Sunita Verma (Bharadwaj) offered Ganga Aarti Diya ₹11 • 28s ago',
-    '🌺 Priya Nair (Bengaluru) offered Sacred Pushpa Mala ₹51 • 45s ago',
-    '🔔 Vikramaditya Singh (Jaipur) rang Sankalp Ghanta ₹11 • 1m ago',
-    '🥥 Ananya Deshmukh (Pune) offered Shreefal & Bhasma ₹101 • 2m ago',
+    '🪔 राजेश शर्मा (वत्स गोत्र) ने मंगला आरती में दीपदान अर्पित किया ₹11 • अभी-अभी',
+    '🕉️ अमित पांडेय (कश्यप गोत्र) ने पावन दीपदान समर्पित किया ₹11 • 14 से. पूर्व',
+    '🌊 सुनीता वर्मा (भारद्वाज गोत्र) ने गंगा आरती दीपदान अर्पित किया ₹11 • 28 से. पूर्व',
+    '🌺 प्रिया नायर (बेंगलुरु) ने पावन पुष्पमाला सेवा समर्पित की ₹51 • 45 से. पूर्व',
+    '🔔 विक्रमादित्य सिंह (जयपुर) ने संकल्प घंटी नाद किया ₹11 • 1 मि. पूर्व',
+    '🥥 अनन्य देशमुख (पुणे) ने श्रीफल व भस्म सेवा अर्पित की ₹101 • 2 मि. पूर्व',
   ];
 
   late AnimationController _pulseController;
@@ -258,19 +258,22 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
 
   List<TempleFeed> get _filteredFeeds {
     final feeds = GrowthAiOsService.instance.activeTempleFeeds;
-    if (_selectedCategory == 'All') return feeds;
-    if (_selectedCategory == 'Jyotirlinga') {
+    if (_selectedCategory == 'All' || _selectedCategory.contains('समस्त')) return feeds;
+    if (_selectedCategory == 'Jyotirlinga' || _selectedCategory.contains('ज्योतिर्लिंग')) {
       return feeds
           .where((f) =>
               f.name.toLowerCase().contains('jyotirlinga') ||
-              f.description.toLowerCase().contains('jyotirlinga'))
+              f.name.contains('ज्योतिर्लिंग') ||
+              f.description.contains('ज्योतिर्लिंग'))
           .toList();
     }
-    if (_selectedCategory == 'Ganga') {
+    if (_selectedCategory == 'Ganga' || _selectedCategory.contains('गंगा')) {
       return feeds
           .where((f) =>
               f.name.toLowerCase().contains('ganga') ||
-              f.location.toLowerCase().contains('varanasi'))
+              f.name.contains('गंगा') ||
+              f.location.toLowerCase().contains('varanasi') ||
+              f.location.contains('वाराणसी'))
           .toList();
     }
     return feeds;
@@ -1191,11 +1194,11 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
     final allFeeds = _filteredFeeds;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF090D16) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0C0816) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
-        foregroundColor: isDark ? Colors.white : const Color(0xFF0F172A),
+        backgroundColor: isDark ? const Color(0xFF140D22) : Colors.white,
+        foregroundColor: isDark ? Colors.white : const Color(0xFF140D22),
         title: Row(
           children: [
             Container(
@@ -1389,7 +1392,7 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
               imageUrl: _selectedFeed.thumbnailUrl,
               fit: BoxFit.cover,
               placeholder: (_, _) => Container(
-                color: const Color(0xFF1E293B),
+                color: const Color(0xFF191128),
                 child: const Center(
                   child: CircularProgressIndicator(
                     color: Color(0xFFD97706),
@@ -1398,7 +1401,7 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
                 ),
               ),
               errorWidget: (_, _, _) => Container(
-                color: const Color(0xFF1E293B),
+                color: const Color(0xFF191128),
                 child: const Center(
                   child: Icon(Icons.temple_hindu_rounded,
                       size: 64, color: Colors.white38),
@@ -1511,22 +1514,28 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
             ),
           ),
 
-          // Top Right Floating Action: 🪔 दीपदान ₹11 Pop-up Button
+          // Top Right Floating Action: 🕉️ नित्य आरती दर्शन
           Positioned(
             top: 14,
             right: 14,
             child: GestureDetector(
-              onTap: () => _showDiyaLightingSheet(),
+              onTap: () {
+                final aarti = _sacredAartis.firstWhere(
+                  (a) => a.feedId == _selectedFeed.id,
+                  orElse: () => _sacredAartis.first,
+                );
+                _showRealAartiExperience(aarti);
+              },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFEA580C), Color(0xFFD97706), Color(0xFFB45309)],
+                    colors: [Color(0xFFEA580C), Color(0xFFD97706)],
                   ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.6),
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
                       blurRadius: 10,
                       spreadRadius: 1,
                     ),
@@ -1538,11 +1547,11 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
                   children: [
                     FadeTransition(
                       opacity: _pulseController,
-                      child: const Text('🪔', style: TextStyle(fontSize: 14)),
+                      child: const Text('🕉️', style: TextStyle(fontSize: 12)),
                     ),
                     const SizedBox(width: 5),
                     const Text(
-                      'दीपदान ₹11',
+                      'नित्य आरती दर्शन',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 11,
@@ -1556,118 +1565,72 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
             ),
           ),
 
-          // Center CTA: In-App Live Play & 24/7 Aarti (Only shown when not streaming)
+          // Center CTA: Luxury Golden Ring Play CTA
           if (!_isInAppStreaming)
             Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () => _startInAppLiveStream(),
-                    child: Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFDC2626), Color(0xFF991B1B)],
-                        ),
-                        borderRadius: BorderRadius.circular(30),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.redAccent.withValues(alpha: 0.5),
-                            blurRadius: 18,
-                            spreadRadius: 2,
-                          ),
-                        ],
+              child: GestureDetector(
+                onTap: () {
+                  final aarti = _sacredAartis.firstWhere(
+                    (a) => a.feedId == _selectedFeed.id,
+                    orElse: () => _sacredAartis.first,
+                  );
+                  _showRealAartiExperience(aarti);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFD97706), Color(0xFF92400E)],
+                    ),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: Colors.amberAccent, width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.amber.withValues(alpha: 0.5),
+                        blurRadius: 18,
+                        spreadRadius: 2,
                       ),
-                      child: const Row(
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                        ),
+                        child: const Icon(Icons.play_arrow_rounded,
+                            color: Color(0xFF92400E), size: 20),
+                      ),
+                      const SizedBox(width: 10),
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          CircleAvatar(
-                            radius: 13,
-                            backgroundColor: Colors.white,
-                            child: Icon(Icons.play_arrow_rounded,
-                                color: Colors.red, size: 18),
-                          ),
-                          SizedBox(width: 8),
                           Text(
-                            'इन-ऐप लाइव दर्शन देखें (PLAY LIVE)',
+                            'गर्भगृह लाइव दर्शन व महाआरती',
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w900,
-                              fontSize: 11.5,
-                              letterSpacing: 0.5,
+                              fontSize: 12.5,
+                              letterSpacing: 0.3,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: () {
-                      final aarti = _sacredAartis.firstWhere(
-                        (a) => a.feedId == _selectedFeed.id,
-                        orElse: () => _sacredAartis.first,
-                      );
-                      _showRealAartiExperience(aarti);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFD97706).withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.amberAccent, width: 1),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('🕉️', style: TextStyle(fontSize: 12)),
-                          SizedBox(width: 5),
                           Text(
-                            '24/7 पावन आरती दर्शन (Lyrics & Sound)',
+                            'पावन ध्वनि, श्लोक व आरती सहित',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
+                              color: Colors.white70,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 9.5,
                             ),
                           ),
                         ],
                       ),
-                    ),
+                    ],
                   ),
-                  if (_selectedFeed.officialWebUrl != null) ...[
-                    const SizedBox(height: 6),
-                    GestureDetector(
-                      onTap: () => _openLiveStream(customUrl: _selectedFeed.officialWebUrl),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.7),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white30),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.public_rounded, color: Colors.amberAccent, size: 11),
-                            const SizedBox(width: 4),
-                            Text(
-                              _selectedFeed.id == 'kashi'
-                                  ? 'shrikashivishwanath.org पोर्टल'
-                                  : 'अधिकृत ट्रस्ट पोर्टल',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
 
@@ -1748,21 +1711,21 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
               children: [
                 _buildRitualPill(
                   icon: Icons.notifications_active_rounded,
-                  label: 'Ring Bell',
+                  label: 'घंटा नाद',
                   count: _bellChimes > 0 ? '$_bellChimes' : null,
                   onTap: _ringBell,
                 ),
                 const SizedBox(width: 8),
                 _buildRitualPill(
                   icon: Icons.local_florist_rounded,
-                  label: 'Offer Pushpa',
+                  label: 'पुष्पार्पण',
                   count: _flowerCount > 0 ? '$_flowerCount' : null,
                   onTap: _offerFlowers,
                 ),
                 const SizedBox(width: 8),
                 _buildRitualPill(
                   icon: Icons.whatshot_rounded,
-                  label: _diyaLit ? 'Diya Lit' : 'दीपदान ₹11',
+                  label: _diyaLit ? 'दीप प्रज्वलित' : 'दीपदान ₹11',
                   highlight: true,
                   onTap: () => _showDiyaLightingSheet(),
                 ),
@@ -1824,98 +1787,110 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF191128) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
+            blurRadius: 12,
             offset: const Offset(0, 4),
           ),
         ],
         border: Border.all(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+          color: isDark ? const Color(0xFF2D1F45) : const Color(0xFFE2E8F0),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Row 1: Full-width Title with Verified Shrine Badge
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Text(
+                  _selectedFeed.name,
+                  style: TextStyle(
+                    fontSize: 17.5,
+                    fontWeight: FontWeight.w900,
+                    color: isDark ? Colors.white : const Color(0xFF1E1005),
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD97706).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFFD97706).withValues(alpha: 0.4),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
+                    Icon(Icons.verified_rounded, size: 12, color: Color(0xFFF59E0B)),
+                    SizedBox(width: 4),
                     Text(
-                      _selectedFeed.name,
-                      style: const TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        const Icon(Icons.location_on_rounded,
-                            size: 13, color: CustomerTheme.brandGold),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            _selectedFeed.location,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark ? Colors.white60 : Colors.black54,
-                            ),
-                          ),
-                        ),
-                      ],
+                      'अधिकृत धाम',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFF59E0B),
+                      ),
                     ),
                   ],
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 6),
+
+          // Location & Deity Subtitle
+          Row(
+            children: [
+              const Icon(Icons.location_on_rounded,
+                  size: 13, color: CustomerTheme.brandGold),
+              const SizedBox(width: 4),
+              Text(
+                _selectedFeed.location,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? Colors.white70 : Colors.black54,
+                ),
+              ),
               const SizedBox(width: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFD97706),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    ),
-                    onPressed: () => _showDiyaLightingSheet(),
-                    icon: const Text('🪔', style: TextStyle(fontSize: 13)),
-                    label: const Text(
-                      'दीपदान ₹11',
-                      style: TextStyle(
-                          fontSize: 11.5, fontWeight: FontWeight.bold),
-                    ),
+              Container(
+                width: 3,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white38 : Colors.black26,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.temple_hindu_rounded,
+                  size: 13, color: CustomerTheme.brandGold),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  _selectedFeed.deity,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: isDark ? Colors.white70 : Colors.black54,
                   ),
-                  const SizedBox(width: 6),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: CustomerTheme.brandGold,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    ),
-                    onPressed: _showChadhavaSheet,
-                    icon: const Icon(Icons.volunteer_activism_rounded, size: 14),
-                    label: Text(
-                      'चढ़ावा ₹${_selectedFeed.chadhavaMinPrice}',
-                      style: const TextStyle(
-                          fontSize: 11.5, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
+
+          // Description
           Text(
             _selectedFeed.description,
             style: TextStyle(
@@ -1925,6 +1900,8 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
             ),
           ),
           const SizedBox(height: 12),
+
+          // Aarti Timing Bar
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
@@ -1940,7 +1917,7 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Sacred Aarti Timings: ${_selectedFeed.timing}',
+                    'आरती समय: ${_selectedFeed.timing}',
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -1951,18 +1928,62 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
               ],
             ),
           ),
+          const SizedBox(height: 12),
+
+          // Action Buttons: Deepdan & Chadhava
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFD97706),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                  onPressed: () => _showDiyaLightingSheet(),
+                  icon: const Text('🪔', style: TextStyle(fontSize: 14)),
+                  label: const Text(
+                    'दीपदान ₹11',
+                    style: TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: CustomerTheme.brandGold,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                  onPressed: _showChadhavaSheet,
+                  icon: const Icon(Icons.volunteer_activism_rounded, size: 15),
+                  label: Text(
+                    'पावन चढ़ावा ₹${_selectedFeed.chadhavaMinPrice}',
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
           if (_selectedFeed.officialWebUrl != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             InkWell(
               onTap: () => _openLiveStream(customUrl: _selectedFeed.officialWebUrl),
               borderRadius: BorderRadius.circular(10),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                  color: isDark ? const Color(0xFF140D22) : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: isDark ? Colors.white12 : Colors.black12,
+                    color: isDark ? const Color(0xFF2D1F45) : Colors.black12,
                   ),
                 ),
                 child: Row(
@@ -1997,10 +2018,11 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
   // CATEGORY FILTERS
   // =========================================================================
   Widget _buildCategoryFilters(bool isDark) {
-    const cats = ['All', 'Jyotirlinga', 'Ganga'];
+    const cats = ['समस्त धाम', 'द्वादश ज्योतिर्लिंग', 'माँ गंगा'];
     return Row(
       children: cats.map((cat) {
-        final isSel = _selectedCategory == cat;
+        final isSel = _selectedCategory == cat ||
+            (_selectedCategory == 'All' && cat == 'समस्त धाम');
         return Padding(
           padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(
@@ -2014,7 +2036,7 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
             selected: isSel,
             selectedColor: CustomerTheme.brandGold,
             backgroundColor:
-                isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                isDark ? const Color(0xFF191128) : const Color(0xFFF1F5F9),
             onSelected: (val) {
               if (val) setState(() => _selectedCategory = cat);
             },
@@ -2042,12 +2064,12 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
       child: Container(
         width: 140,
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          color: isDark ? const Color(0xFF191128) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
                 ? CustomerTheme.brandGold
-                : (isDark ? Colors.white12 : Colors.black12),
+                : (isDark ? const Color(0xFF2D1F45) : Colors.black12),
             width: isSelected ? 2 : 1,
           ),
           boxShadow: isSelected
@@ -2147,10 +2169,10 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF191128) : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+          color: isDark ? const Color(0xFF2D1F45) : const Color(0xFFE2E8F0),
         ),
       ),
       child: Column(
@@ -2162,11 +2184,11 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
                   color: CustomerTheme.brandGold, size: 18),
               const SizedBox(width: 8),
               Text(
-                'Sacred Darshan & Ritual Guidelines',
+                'पवित्र दर्शन एवं नित्य पूजन विधि',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  color: isDark ? Colors.white : const Color(0xFF1E1005),
                 ),
               ),
             ],
@@ -2174,21 +2196,21 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
           const SizedBox(height: 10),
           _buildRitualStep(
               number: '1',
-              title: 'Shauch & Sanctity',
+              title: 'शुचिता व पवित्रता',
               desc:
-                  'Perform physical cleansing or wash hands before attending virtual sanctum Aarti.',
+                  'वर्चुअल दर्शन व महाआरती श्रवण से पूर्व हाथ-मुख धोकर पवित्र भाव से एकाग्रचित्त होकर आसन ग्रहण करें।',
               isDark: isDark),
           _buildRitualStep(
               number: '2',
-              title: 'Dhyaan & Shankha Naad',
+              title: 'ध्यान व शंखनाद श्रवण',
               desc:
-                  'Keep audio turned on during Ganga Aarti or Jyotirlinga Bhasma Aarti to receive Vedic vibrational benefits.',
+                  'महाआरती व भस्म आरती के समय ऑडियो ऑन रखें, जिससे दिव्य शंखनाद व वैदिक मंत्रोच्चार से सकारात्मक ऊर्जा प्राप्त हो।',
               isDark: isDark),
           _buildRitualStep(
               number: '3',
-              title: 'Akhand Diya & Sankalp',
+              title: 'सत्य संकल्प व दीपदान',
               desc:
-                  'Ignite a virtual Akhand Diya or record your family Gotra for monthly Brahmin prayers.',
+                  'अपने व परिवार के नाम से पावन दीप प्रज्वलित कर नित्य पुण्यफल एवं देवाधिदेव का अखंड आशीर्वाद प्राप्त करें।',
               isDark: isDark),
         ],
       ),
@@ -2257,16 +2279,16 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
 
   Widget _buildDigitalChadhavaMicroBar(bool isDark) {
     final items = [
-      (icon: '🪔', title: 'पावन दीपदान', price: 11, type: 'diya_pop'),
-      (icon: '🔔', title: 'Sankalp Bell', price: 11, type: 'bell'),
-      (icon: '🌺', title: 'Pushpa Mala', price: 51, type: 'flower'),
-      (icon: '🥥', title: 'Shreefal Seva', price: 101, type: 'shreefal'),
+      (icon: '🪔', title: 'दीपदान', price: 11, type: 'diya_pop'),
+      (icon: '🔔', title: 'संकल्प घंटी', price: 11, type: 'bell'),
+      (icon: '🌺', title: 'पुष्प माला', price: 51, type: 'flower'),
+      (icon: '🥥', title: 'श्रीफल सेवा', price: 101, type: 'shreefal'),
     ];
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF151C2C) : Colors.white,
+        color: isDark ? const Color(0xFF191128) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: CustomerTheme.brandGold.withValues(alpha: 0.35),
@@ -2281,11 +2303,11 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
                   size: 14, color: CustomerTheme.brandGold),
               const SizedBox(width: 6),
               Text(
-                '1-Tap Live Aarti Digital Chadhava & Sankalp',
+                'डिजिटल चढ़ावा एवं पावन संकल्प (1-Tap Seva)',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  color: isDark ? Colors.white : const Color(0xFF1E1005),
                 ),
               ),
             ],
@@ -2308,13 +2330,13 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
                       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? const Color(0xFF1E293B)
+                            ? const Color(0xFF221735)
                             : const Color(0xFFFFFBEB),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: it.type == 'diya_pop'
                               ? const Color(0xFFD97706)
-                              : CustomerTheme.brandGold.withValues(alpha: 0.4),
+                              : (isDark ? const Color(0xFF352750) : CustomerTheme.brandGold.withValues(alpha: 0.4)),
                           width: it.type == 'diya_pop' ? 1.5 : 1,
                         ),
                       ),
@@ -2390,7 +2412,7 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFF191128) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: CustomerTheme.brandGold.withValues(alpha: 0.35),
@@ -2455,7 +2477,7 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF151C2C) : const Color(0xFFFFFBEB),
+        color: isDark ? const Color(0xFF221735) : const Color(0xFFFFFBEB),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isCurrent
