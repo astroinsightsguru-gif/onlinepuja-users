@@ -591,6 +591,7 @@ Route::get('logistics/track/{awb?}', [\App\Http\Controllers\API\User\GrowthEngin
 Route::post('logistics/webhook/awb', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'awbWebhook'])->name('api.logistics.webhook');
 
 Route::get('feed/shorts', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'getSpiritualShorts'])->name('api.feed.shorts');
+Route::get('feed/live-darshan', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'getLiveDarshanFeeds'])->name('api.feed.live_darshan');
 Route::post('feed/shorts/like', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'likeShort'])->name('api.feed.shorts.like');
 Route::post('feed/shorts/view', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'viewShort'])->name('api.feed.shorts.view');
 

@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:op_shared/op_shared.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:video_player/video_player.dart';
 import '../../theme/customer_theme.dart';
 
 /// Configuration for featured sacred aartis with dedicated ₹11 pop-up diya offering.
@@ -17,6 +18,7 @@ class SacredAartiOption {
   final String deity;
   final String temple;
   final String streamUrl;
+  final String videoUrl;
   final String? portalUrl;
   final String badge;
   final String mantra;
@@ -31,6 +33,7 @@ class SacredAartiOption {
     required this.deity,
     required this.temple,
     required this.streamUrl,
+    required this.videoUrl,
     this.portalUrl,
     required this.badge,
     required this.mantra,
@@ -78,10 +81,11 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
       feedId: 'kashi',
       title: 'Shri Kashi Vishwanath Mangala Aarti',
       hindiTitle: 'श्री काशी विश्वनाथ मंगला आरती',
-      timing: 'ब्रह्म मुहूर्त 03:00 AM – 04:00 AM',
+      timing: 'ब्रह्म मुहूर्त 03:00 AM – 04:30 AM',
       deity: 'द्वादश ज्योतिर्लिंग भगवान विश्वनाथ',
       temple: 'काशी विश्वनाथ धाम, वाराणसी',
-      streamUrl: 'https://www.youtube.com/@ShriKashiVishwanathTempleTrust/live',
+      streamUrl: 'https://www.youtube.com/@ShreeKashiVishwanathMandir/live',
+      videoUrl: 'https://onlinepuja.live/public/storage/reels/reel_5H44KUnX8XDc.mp4',
       portalUrl: 'https://shrikashivishwanath.org/frontend/home/livedarshan',
       badge: '🔱 प्रथम ज्योतिर्लिंग मंगला आरती',
       mantra: 'ॐ नमः पार्वती पतये हर हर महादेव • कर्पूरगौरं करुणावतारम्',
@@ -109,6 +113,7 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
       deity: 'पतित पावनी मां गंगा',
       temple: 'दशाश्वमेध घाट, वाराणसी',
       streamUrl: 'https://www.youtube.com/@GangaAartiVaranasiOfficial/live',
+      videoUrl: 'https://onlinepuja.live/public/storage/reels/dev_diwali_cinematic_master_reel.mp4',
       portalUrl: 'https://www.gangasevanidhi.org/',
       badge: '🌊 विश्व प्रसिद्ध गंगा आरती',
       mantra: 'ॐ जय गंगे माता, श्री गंगे माता • पतित पावनी गंगे हर हर महादेव',
@@ -123,6 +128,30 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
         'यम की त्रास मिटाकर, सुरलोक में जाता॥',
         'आरती मात तुम्हारी, जो कोई नर गावे।',
         'काशी दशाश्वमेध तट, सुख-सम्पत्ति पावे॥',
+      ],
+    ),
+    SacredAartiOption(
+      id: 'mahakal_bhasma',
+      feedId: 'mahakal',
+      title: 'Ujjain Mahakaleshwar Bhasma Aarti',
+      hindiTitle: 'उज्जैन महाकालेश्वर भस्म आरती',
+      timing: 'प्रातः काल 04:00 AM – 05:30 AM',
+      deity: 'दक्षिणमुखी स्वयंभू भगवान महाकाल',
+      temple: 'महाकालेश्वर मंदिर, उज्जैन',
+      streamUrl: 'https://www.youtube.com/@shreemahakaleshwarmandiruj790/live',
+      videoUrl: 'https://onlinepuja.live/public/storage/reels/reel_ppxajEJfU8zY.mp4',
+      portalUrl: 'https://dic.mp.gov.in/ujjain/mahakal/',
+      badge: '🕉️ 4 AM भस्म आरती व शृंगार',
+      mantra: 'ॐ त्र्यम्बकं यजामहे सुगन्धिं पुष्टिवर्धनम् • ॐ नमः शिवाय जय श्री महाकाल',
+      lyrics: [
+        'जय महाकाल कालों के काल, हे शम्भू भोले दयाल।',
+        'भस्म रमाए अंग विराजे, मुण्डमाल गल सोहे विशाल॥',
+        'डमरू बाजे बाजे करताल, जय जय महाकाल विकराल।',
+        'उज्जैन नगर में वास तिहारो, शिप्रा तट पावन जल धारो॥',
+        'जो जन शरण तिहारी आवे, कोटि जनम के पाप नशावे।',
+        'अकाल मृत्यु से वो नर छूटे, यम के दूत शीश न नवावे॥',
+        'हर हर हर महादेव शम्भो, काशी उज्जैन के रखवारे।',
+        'दीन दयाल कृपा करो अब, आन पड़े हैं द्वार तुम्हारे॥',
       ],
     ),
   ];
@@ -297,18 +326,18 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
   }
 
   String _getEmbedUrl(String streamUrl) {
-    if (_selectedFeed.id == 'kashi') {
-      return 'https://www.youtube.com/embed/ypTPyVsbV3Y?autoplay=1&mute=0&playsinline=1&controls=1&rel=0';
-    }
-    if (_selectedFeed.id == 'ganga_aarti') {
-      return 'https://www.youtube.com/embed/live_stream?channel=UCj8Y7tM70LgXm5j3jQ3_xZw&autoplay=1&mute=0&playsinline=1&controls=1&rel=0';
-    }
     if (streamUrl.contains('youtube.com') || streamUrl.contains('youtu.be')) {
       final regExp = RegExp(r'(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})');
       final match = regExp.firstMatch(streamUrl);
       if (match != null) {
-        return 'https://www.youtube.com/embed/${match.group(1)}?autoplay=1&mute=0&playsinline=1&controls=1&rel=0';
+        return 'https://www.youtube-nocookie.com/embed/${match.group(1)}?autoplay=1&mute=0&playsinline=1&controls=1&rel=0';
       }
+    }
+    if (_selectedFeed.id == 'kashi') {
+      return _selectedFeed.officialWebUrl ?? 'https://shrikashivishwanath.org/frontend/home/livedarshan';
+    }
+    if (_selectedFeed.id == 'ganga_aarti') {
+      return _selectedFeed.officialWebUrl ?? 'https://www.gangasevanidhi.org/';
     }
     return streamUrl;
   }
@@ -2684,48 +2713,10 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
                     padding: const EdgeInsets.all(20),
                     child: Column(
                       children: [
-                        // Sanctum Visual with Rotating Brass Aarti Thali
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Container(
-                              width: 200,
-                              height: 200,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  colors: [
-                                    const Color(0xFFD97706).withValues(alpha: 0.35),
-                                    Colors.transparent,
-                                  ],
-                                ),
-                              ),
-                            ),
-                            RotationTransition(
-                              turns: _pulseController,
-                              child: Container(
-                                width: 140,
-                                height: 140,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: const RadialGradient(
-                                    colors: [Color(0xFFFEF08A), Color(0xFFB45309), Color(0xFF78350F)],
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
-                                      blurRadius: 28,
-                                      spreadRadius: 6,
-                                    ),
-                                  ],
-                                  border: Border.all(color: Colors.amberAccent, width: 3),
-                                ),
-                                child: const Center(
-                                  child: Text('🪔', style: TextStyle(fontSize: 44)),
-                                ),
-                              ),
-                            ),
-                          ],
+                        // Real Consecrated Aarti HD Video Player with Live Chants
+                        _AartiVideoPlayerWidget(
+                          videoUrl: aarti.videoUrl,
+                          title: aarti.hindiTitle,
                         ),
                         const SizedBox(height: 14),
                         // Auspicious Mantra Box
@@ -2931,6 +2922,168 @@ class _LiveDarshanScreenState extends State<LiveDarshanScreen>
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Authentic Consecrated Sanctum Aarti HD Video Player with Live Chants
+class _AartiVideoPlayerWidget extends StatefulWidget {
+  final String videoUrl;
+  final String title;
+
+  const _AartiVideoPlayerWidget({
+    required this.videoUrl,
+    required this.title,
+  });
+
+  @override
+  State<_AartiVideoPlayerWidget> createState() => _AartiVideoPlayerWidgetState();
+}
+
+class _AartiVideoPlayerWidgetState extends State<_AartiVideoPlayerWidget> {
+  late VideoPlayerController _controller;
+  bool _isInitialized = false;
+  bool _isMuted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl))
+      ..initialize().then((_) {
+        if (mounted) {
+          setState(() => _isInitialized = true);
+          _controller.setLooping(true);
+          _controller.play();
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isInitialized) {
+      return Container(
+        height: 200,
+        decoration: BoxDecoration(
+          color: const Color(0xFF130E20),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.3)),
+        ),
+        child: const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFFF59E0B)),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'पावन गर्भगृह आरती दर्शन लोड हो रहा है…',
+                style: TextStyle(color: Colors.white70, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        height: 220,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFD97706), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFD97706).withValues(alpha: 0.25),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: _controller.value.size.width > 0 ? _controller.value.size.width : 1080,
+                height: _controller.value.size.height > 0 ? _controller.value.size.height : 1920,
+                child: VideoPlayer(_controller),
+              ),
+            ),
+            // Live Sanctum Badge
+            Positioned(
+              top: 10,
+              left: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.5)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('🔴', style: TextStyle(fontSize: 8)),
+                    SizedBox(width: 4),
+                    Text(
+                      'दैनिक पावन आरती दर्शन',
+                      style: TextStyle(color: Color(0xFFFDE68A), fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Play / Pause & Volume Controls
+            Positioned(
+              bottom: 8,
+              right: 8,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _isMuted = !_isMuted;
+                        _controller.setVolume(_isMuted ? 0 : 1);
+                      });
+                    },
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      _controller.value.isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
+                      color: const Color(0xFFF59E0B),
+                      size: 26,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _controller.value.isPlaying ? _controller.pause() : _controller.play();
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
