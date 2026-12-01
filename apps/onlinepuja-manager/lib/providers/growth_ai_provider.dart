@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import '../services/manager_http_client.dart' as http;
 import '../services/manager_api_service.dart';
 
 class GrowthAiProvider extends ChangeNotifier {

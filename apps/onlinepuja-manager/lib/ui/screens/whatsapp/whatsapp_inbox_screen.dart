@@ -296,6 +296,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     return AppBar(
       backgroundColor: const Color(0xFF111B21),
       elevation: 0,
+      titleSpacing: 12,
       title: Row(
         children: [
           Container(
@@ -304,31 +305,38 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
               color: const Color(0xFF25D366).withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.chat_bubble_rounded, color: Color(0xFF25D366), size: 18),
+            child: const Icon(Icons.chat_bubble_rounded, color: Color(0xFF25D366), size: 17),
           ),
-          const SizedBox(width: 10),
-          const Text(
-            'WhatsApp CRM',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Colors.white),
+          const SizedBox(width: 8),
+          const Flexible(
+            child: Text(
+              'WhatsApp CRM',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Colors.white),
+            ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           _buildGatewayStatusBadge(),
         ],
       ),
       actions: [
         Consumer<LanguageProvider>(
-          builder: (_, lang, __) => TextButton(
-            onPressed: () => lang.toggleLanguage(),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFF202C33),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: ManagerTheme.brandGold.withValues(alpha: 0.4), width: 0.8),
-              ),
-              child: Text(
-                lang.isHindi ? 'HI' : 'EN',
-                style: const TextStyle(color: ManagerTheme.brandGold, fontWeight: FontWeight.bold, fontSize: 11),
+          builder: (_, lang, __) => Center(
+            child: InkWell(
+              onTap: () => lang.toggleLanguage(),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF202C33),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: ManagerTheme.brandGold.withValues(alpha: 0.4), width: 0.8),
+                ),
+                child: Text(
+                  lang.isHindi ? 'HI' : 'EN',
+                  style: const TextStyle(color: ManagerTheme.brandGold, fontWeight: FontWeight.bold, fontSize: 11),
+                ),
               ),
             ),
           ),

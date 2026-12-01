@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/manager_auth_session.dart';
 import '../../../theme/manager_theme.dart';
-import '../manager_shell.dart';
 import 'manager_pin_screen.dart';
 
 class ManagerLoginScreen extends StatefulWidget {
@@ -35,6 +34,7 @@ class _ManagerLoginScreenState extends State<ManagerLoginScreen> {
       final savedEmail = prefs.getString('op_saved_email');
       final savedPass = prefs.getString('op_saved_pass');
       final remember = prefs.getBool('op_remember_pass') ?? true;
+      final session = mounted ? context.read<ManagerAuthSession>() : null;
       if (mounted) {
         setState(() {
           _rememberPassword = remember;
@@ -46,13 +46,23 @@ class _ManagerLoginScreenState extends State<ManagerLoginScreen> {
           }
         });
 
-        // Instant Auto-Login: If user previously opted to remember password, auto-authorize seamlessly
-        if (remember && savedPass != null && savedPass.isNotEmpty && savedEmail != null && savedEmail.isNotEmpty) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && !_isLoading && !_isGoogleLoading) {
-              _handleLogin();
-            }
-          });
+        // Instant Auto-Login only if user did not explicitly log out
+        if (session != null && !session.wasExplicitLogout) {
+          if (remember && savedPass != null && savedPass.isNotEmpty && savedEmail != null && savedEmail.isNotEmpty) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && !_isLoading && !_isGoogleLoading) {
+                _handleLogin();
+              }
+            });
+          } else if (session.authMethod == 'google') {
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              if (mounted && !_isLoading && !_isGoogleLoading) {
+                setState(() => _isGoogleLoading = true);
+                await session.trySilentGoogleSignIn();
+                if (mounted) setState(() => _isGoogleLoading = false);
+              }
+            });
+          }
         }
       }
     } catch (_) {}
@@ -74,12 +84,7 @@ class _ManagerLoginScreenState extends State<ManagerLoginScreen> {
       if (!mounted) return;
       if (result.success) {
         _showSnack(result.message, isError: false);
-        if (mounted) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const ManagerShell()),
-            (route) => false,
-          );
-        }
+        // Consumer<ManagerAuthSession> in main.dart handles transition to ManagerShell
       } else {
         _showSnack(result.message, isError: true);
       }
@@ -119,7 +124,7 @@ class _ManagerLoginScreenState extends State<ManagerLoginScreen> {
         email: email,
         password: password,
         setPin: _enableQuickPin && _pinCtrl.text.length == 4 ? _pinCtrl.text : null,
-      ).timeout(const Duration(seconds: 12));
+      );
 
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -138,12 +143,7 @@ class _ManagerLoginScreenState extends State<ManagerLoginScreen> {
         } catch (_) {}
 
         _showSnack('Superadmin session authorized 🙏', isError: false);
-        if (mounted) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const ManagerShell()),
-            (route) => false,
-          );
-        }
+        // Consumer<ManagerAuthSession> in main.dart handles transition to ManagerShell
       } else {
         _showSnack(result.message, isError: true);
       }

@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'manager_http_client.dart' as http;
 
 class ManagerApiService {
   static const String defaultBaseUrl = 'https://onlinepuja.live/api/manager';

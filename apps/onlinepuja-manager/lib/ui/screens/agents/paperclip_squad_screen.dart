@@ -330,14 +330,17 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
         label: const Text('Dispatch Mission', style: TextStyle(fontWeight: FontWeight.bold)),
         onPressed: _showDispatchMissionSheet,
       ),
-      body: provider.isLoading && provider.overview == null
-          ? const Center(child: CircularProgressIndicator(color: ManagerTheme.brandGold))
-          : RefreshIndicator(
-              color: ManagerTheme.brandGold,
-              onRefresh: () => provider.fetchAll(),
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
+      body: SafeArea(
+        top: widget.embedded,
+        bottom: false,
+        child: provider.isLoading && provider.overview == null
+            ? const Center(child: CircularProgressIndicator(color: ManagerTheme.brandGold))
+            : RefreshIndicator(
+                color: ManagerTheme.brandGold,
+                onRefresh: () => provider.fetchAll(),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
                   // 🛑 Emergency Swarm Halt Banner
                   if (isSwarmHalted)
                     Container(
@@ -393,43 +396,52 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: ManagerTheme.brandGold.withOpacity(0.18),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: ManagerTheme.brandGold, width: 1.5),
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(9),
+                                    decoration: BoxDecoration(
+                                      color: ManagerTheme.brandGold.withOpacity(0.18),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: ManagerTheme.brandGold, width: 1.5),
+                                    ),
+                                    child: const Icon(Icons.temple_hindu_rounded, color: ManagerTheme.brandGold, size: 20),
                                   ),
-                                  child: const Icon(Icons.temple_hindu_rounded, color: ManagerTheme.brandGold, size: 22),
-                                ),
-                                const SizedBox(width: 12),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'OnlinePuja.live',
-                                      style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 17),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'OnlinePuja.live',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16),
+                                        ),
+                                        Text(
+                                          'Autonomous Vedic AI Squad',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(color: ManagerTheme.brandGold.withOpacity(0.85), fontSize: 11, fontWeight: FontWeight.w600),
+                                        ),
+                                      ],
                                     ),
-                                    Text(
-                                      'Autonomous Vedic AI Executive Squad',
-                                      style: TextStyle(color: ManagerTheme.brandGold.withOpacity(0.85), fontSize: 11, fontWeight: FontWeight.w600),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: ManagerTheme.brandGold,
                                 foregroundColor: Colors.black,
                                 visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
-                              icon: const Icon(Icons.refresh_rounded, size: 16),
-                              label: const Text('Refresh Squad', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                              icon: const Icon(Icons.refresh_rounded, size: 15),
+                              label: const Text('Refresh', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
                               onPressed: () {
                                 provider.fetchAll();
                                 provider.fetchActivities();
@@ -444,23 +456,30 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: ManagerTheme.brandEmerald,
-                                    shape: BoxShape.circle,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: const BoxDecoration(
+                                      color: ManagerTheme.brandEmerald,
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  '8 Active Vedic Agents • OmniRoute Bridge Active',
-                                  style: TextStyle(color: Colors.white70, fontSize: 11),
-                                ),
-                              ],
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      '${agents.isNotEmpty ? agents.length : 8} Vedic Agents · OmniRoute Bridge',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
@@ -469,7 +488,7 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                                 border: Border.all(color: ManagerTheme.brandGold.withOpacity(0.3)),
                               ),
                               child: const Text(
-                                'SACRED ECOSYSTEM',
+                                'ONLINEPUJA',
                                 style: TextStyle(color: ManagerTheme.brandGold, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                               ),
                             ),
@@ -481,37 +500,40 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
 
                   const SizedBox(height: 16),
 
-                  // Metrics Row
-                  Row(
-                    children: [
-                      _buildMetricCard(
-                        'Total Agents',
-                        '${metrics?.totalAgents ?? agents.length}',
-                        Icons.smart_toy_rounded,
-                        const Color(0xFF60A5FA),
-                      ),
-                      const SizedBox(width: 8),
-                      _buildMetricCard(
-                        'Active Missions',
-                        '${metrics?.activeMissions ?? 0}',
-                        Icons.pending_actions_rounded,
-                        ManagerTheme.brandGold,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildMetricCard(
-                        'Agent Feed',
-                        '${provider.activities.length}',
-                        Icons.notifications_active_rounded,
-                        ManagerTheme.brandEmerald,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildMetricCard(
-                        'Reports Vault',
-                        '${provider.reports.length}',
-                        Icons.description_rounded,
-                        const Color(0xFFA78BFA),
-                      ),
-                    ],
+                  // Metrics Row (uniform height)
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildMetricCard(
+                          'Total Agents',
+                          '${metrics?.totalAgents ?? agents.length}',
+                          Icons.smart_toy_rounded,
+                          const Color(0xFF60A5FA),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildMetricCard(
+                          'Active Missions',
+                          '${metrics?.activeMissions ?? 0}',
+                          Icons.pending_actions_rounded,
+                          ManagerTheme.brandGold,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildMetricCard(
+                          'Agent Feed',
+                          '${provider.activities.length}',
+                          Icons.notifications_active_rounded,
+                          ManagerTheme.brandEmerald,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildMetricCard(
+                          'Reports Vault',
+                          '${provider.reports.length}',
+                          Icons.description_rounded,
+                          const Color(0xFFA78BFA),
+                        ),
+                      ],
+                    ),
                   ),
 
                   const SizedBox(height: 18),
@@ -636,25 +658,27 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                 ],
               ),
             ),
+      ),
     );
   }
 
   Widget _buildMetricCard(String label, String value, IconData icon, Color color) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
         decoration: BoxDecoration(
           color: const Color(0xFF1E293B),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: color.withOpacity(0.3)),
         ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: color, size: 20),
             const SizedBox(height: 4),
             Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 10, color: Colors.white60), textAlign: TextAlign.center),
+            Text(label, style: const TextStyle(fontSize: 10, color: Colors.white60), textAlign: TextAlign.center, maxLines: 2),
           ],
         ),
       ),

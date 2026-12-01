@@ -171,21 +171,31 @@ class ManagerApiController extends Controller
                 return $item;
             }, array_slice($recentOrders, 0, 10));
 
+            // Real Command Center summary counts (non-mocked)
+            $socialPostsCount = DB::getSchemaBuilder()->hasTable('social_posts') ? DB::table('social_posts')->count() : 0;
+            $b2bLeadsCount = DB::getSchemaBuilder()->hasTable('b2b_leads') ? DB::table('b2b_leads')->count() : 0;
+            $seoArticlesCount = DB::getSchemaBuilder()->hasTable('blogs') ? DB::table('blogs')->where('isActive', 1)->count() : 0;
+            $totalBookingsCount = DB::table('puja_orders')->count();
+
             return response()->json([
                 'status'  => 200,
                 'success' => true,
                 'data'    => [
-                    'todayGmv'          => (float) ($todayGmv > 0 ? $todayGmv : $totalGmv),
-                    'realTodayGmv'      => (float) $todayGmv,
-                    'totalGmv'          => (float) $totalGmv,
-                    'totalOrdersToday'  => (int) $totalOrdersToday,
-                    'activeAstrologers' => (int) $activeAstrologers,
-                    'ongoingCalls'      => (int) $ongoingCalls,
-                    'pendingSankalps'   => (int) $pendingSankalps,
-                    'prasadDispatch'    => (int) $prasadDispatch,
+                    'todayGmv'            => (float) ($todayGmv > 0 ? $todayGmv : $totalGmv),
+                    'realTodayGmv'        => (float) $todayGmv,
+                    'totalGmv'            => (float) $totalGmv,
+                    'totalOrdersToday'    => (int) $totalOrdersToday,
+                    'activeAstrologers'   => (int) $activeAstrologers,
+                    'ongoingCalls'        => (int) $ongoingCalls,
+                    'pendingSankalps'     => (int) $pendingSankalps,
+                    'prasadDispatch'      => (int) $prasadDispatch,
                     'prasadDispatchCount' => (int) $prasadDispatch,
-                    'recentOrders'      => $recentOrders,
-                    'lastRefreshedAt'   => now()->toIso8601String(),
+                    'socialPostsCount'    => (int) $socialPostsCount,
+                    'b2bLeadsCount'       => (int) $b2bLeadsCount,
+                    'seoArticlesCount'    => (int) $seoArticlesCount,
+                    'totalBookingsCount'  => (int) $totalBookingsCount,
+                    'recentOrders'        => $recentOrders,
+                    'lastRefreshedAt'     => now()->toIso8601String(),
                 ],
             ]);
         } catch (\Throwable $e) {
@@ -1683,12 +1693,17 @@ class ManagerApiController extends Controller
                 ], 401);
             }
 
-            // Generate an executive session token
+            // Generate an executive session token (support multi-device via Cache)
             $sessionToken = bin2hex(random_bytes(32));
             DB::table('users')->where('id', $user->id)->update([
                 'token' => $sessionToken,
                 'updated_at' => Carbon::now(),
             ]);
+            \Illuminate\Support\Facades\Cache::put("manager_token:{$sessionToken}", [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'role' => $user->userRoleName,
+            ], now()->addDays(90));
 
             return response()->json([
                 'status' => 200,
@@ -3224,6 +3239,11 @@ class ManagerApiController extends Controller
 
                 $sessionToken = bin2hex(random_bytes(32));
                 DB::table('users')->where('id', $user->id)->update(['token' => $sessionToken]);
+                \Illuminate\Support\Facades\Cache::put("manager_token:{$sessionToken}", [
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                    'role' => 'SUPERADMIN',
+                ], now()->addDays(90));
 
                 return response()->json([
                     'status' => 200,
@@ -3257,6 +3277,11 @@ class ManagerApiController extends Controller
                         'google_id' => $googleId,
                         'updated_at' => Carbon::now(),
                     ]);
+                    \Illuminate\Support\Facades\Cache::put("manager_token:{$sessionToken}", [
+                        'user_id' => $user->id,
+                        'email' => $user->email,
+                        'role' => $user->userRoleName,
+                    ], now()->addDays(90));
 
                     return response()->json([
                         'status' => 200,
@@ -3302,7 +3327,7 @@ class ManagerApiController extends Controller
                 $perms = ['crm', 'astrologers', 'campaigns', 'kundli'];
             }
 
-            // Issue session token
+            // Issue session token (multi-device Cache + optional users table)
             $sessionToken = bin2hex(random_bytes(32));
             if ($teamMember->userId) {
                 DB::table('users')->where('id', $teamMember->userId)->update([
@@ -3311,6 +3336,12 @@ class ManagerApiController extends Controller
                     'updated_at' => Carbon::now(),
                 ]);
             }
+            \Illuminate\Support\Facades\Cache::put("manager_token:{$sessionToken}", [
+                'team_member_id' => $teamMember->id,
+                'user_id' => $teamMember->userId,
+                'email' => $teamMember->email,
+                'role' => $roleName,
+            ], now()->addDays(90));
 
             return response()->json([
                 'status' => 200,

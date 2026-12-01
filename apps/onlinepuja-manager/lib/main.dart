@@ -16,11 +16,15 @@ import 'ui/screens/manager_shell.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const OnlinePujaManagerApp());
+  final authSession = ManagerAuthSession();
+  await authSession.initialize();
+  runApp(OnlinePujaManagerApp(authSession: authSession));
 }
 
 class OnlinePujaManagerApp extends StatelessWidget {
-  const OnlinePujaManagerApp({super.key});
+  final ManagerAuthSession? authSession;
+
+  const OnlinePujaManagerApp({super.key, this.authSession});
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +32,10 @@ class OnlinePujaManagerApp extends StatelessWidget {
 
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => ManagerAuthSession()),
+        if (authSession != null)
+          ChangeNotifierProvider<ManagerAuthSession>.value(value: authSession!)
+        else
+          ChangeNotifierProvider<ManagerAuthSession>(create: (_) => ManagerAuthSession()),
         ChangeNotifierProvider(create: (_) => CallProvider(apiService: apiService)),
         ChangeNotifierProvider(create: (_) => DevoteeLeadProvider(apiService: apiService)),
         ChangeNotifierProvider(create: (_) => QuotationProvider(apiService: apiService)),

@@ -348,6 +348,16 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
       backgroundColor: ManagerTheme.backgroundDark,
       appBar: AppBar(
         title: const Text('CRM & Lead Management'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+            tooltip: 'Refresh CRM',
+            onPressed: () {
+              _loadContacts();
+              _loadLeads();
+            },
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: ManagerTheme.brandGold,
@@ -387,7 +397,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
             children: [
               TextField(
                 decoration: InputDecoration(
-                  hintText: 'Search devotee by name, phone, city, or gotra...',
+                  hintText: 'Search name, phone, city, or gotra...',
                   hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
                   prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 20),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -423,7 +433,23 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
           child: _isLoadingContacts
               ? const Center(child: CircularProgressIndicator(color: ManagerTheme.brandGold))
               : _contacts.isEmpty
-                  ? const Center(child: Text('No contacts found matching criteria.', style: TextStyle(color: Colors.white54)))
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.people_outline_rounded, size: 42, color: Colors.white24),
+                          const SizedBox(height: 10),
+                          const Text('No contacts found matching criteria.', style: TextStyle(color: Colors.white54)),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: _loadContacts,
+                            icon: const Icon(Icons.refresh_rounded, size: 16, color: ManagerTheme.brandGold),
+                            label: const Text('Sync Contacts', style: TextStyle(color: ManagerTheme.brandGold)),
+                            style: OutlinedButton.styleFrom(side: BorderSide(color: ManagerTheme.brandGold.withValues(alpha: 0.4))),
+                          ),
+                        ],
+                      ),
+                    )
                   : RefreshIndicator(
                       onRefresh: _loadContacts,
                       color: ManagerTheme.brandGold,

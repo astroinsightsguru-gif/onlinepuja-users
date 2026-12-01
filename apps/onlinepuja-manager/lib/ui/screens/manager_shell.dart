@@ -27,6 +27,7 @@ import 'studio/banner_puja_studio_screen.dart';
 import 'team/team_management_screen.dart';
 import 'whatsapp/whatsapp_inbox_screen.dart';
 import '../widgets/active_call_hud.dart';
+import '../widgets/logout_confirm_dialog.dart';
 import '../widgets/post_call_action_sheet.dart';
 
 class ManagerShell extends StatefulWidget {
@@ -255,7 +256,7 @@ class _ManagerShellState extends State<ManagerShell> {
               ElevatedButton.icon(
                 onPressed: () async {
                   Navigator.pop(ctx);
-                  await session.logout();
+                  await confirmAndLogoutManager(context);
                 },
                 icon: const Icon(Icons.logout_rounded, size: 18),
                 label: const Text('Log Out'),
@@ -463,7 +464,7 @@ class _ManagerShellState extends State<ManagerShell> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                     IconButton(
                       icon: const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 18),
                       tooltip: 'Log Out',
@@ -471,7 +472,7 @@ class _ManagerShellState extends State<ManagerShell> {
                       constraints: const BoxConstraints(),
                       onPressed: () async {
                         Navigator.pop(ctx);
-                        await session.logout();
+                        await confirmAndLogoutManager(context);
                       },
                     ),
                   ],

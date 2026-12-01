@@ -428,30 +428,40 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
           // 1. In-Screen Header Bar (Zero overlap!)
           Container(
             color: const Color(0xFF0F172A),
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
-                  children: [
-                    Icon(Icons.auto_awesome_rounded, color: ManagerTheme.brandGold, size: 20),
-                    SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Social Media & Reels Studio',
-                          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900),
+                const Expanded(
+                  child: Row(
+                    children: [
+                      Icon(Icons.auto_awesome_rounded, color: ManagerTheme.brandGold, size: 19),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Social Media & Reels Studio',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w900),
+                            ),
+                            Text(
+                              'YouTube Shorts · Reels · Facebook · FLUX',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: Colors.white54, fontSize: 10),
+                            ),
+                          ],
                         ),
-                        Text(
-                          'YouTube Shorts • Instagram Reels • Facebook • FLUX',
-                          style: TextStyle(color: Colors.white54, fontSize: 10),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     // Autonomous Agent Trigger Button
                     InkWell(
@@ -476,7 +486,7 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
@@ -534,6 +544,7 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
                 labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
                 unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
                 dividerColor: Colors.transparent,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 10),
                 tabs: const [
                   Tab(
                     height: 36,
@@ -542,7 +553,7 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
                       children: [
                         Icon(Icons.queue_rounded, size: 14),
                         SizedBox(width: 5),
-                        Text('Queue & Feed'),
+                        Text('Queue'),
                       ],
                     ),
                   ),
@@ -553,7 +564,7 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
                       children: [
                         Icon(Icons.movie_creation_rounded, size: 14),
                         SizedBox(width: 5),
-                        Text('9:16 Sacred Reels'),
+                        Text('9:16 Reels'),
                       ],
                     ),
                   ),
@@ -564,7 +575,7 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
                       children: [
                         Icon(Icons.play_circle_filled_rounded, size: 14),
                         SizedBox(width: 5),
-                        Text('16:9 Master Video'),
+                        Text('16:9 Video'),
                       ],
                     ),
                   ),
@@ -586,7 +597,7 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
                       children: [
                         Icon(Icons.hub_rounded, size: 14),
                         SizedBox(width: 5),
-                        Text('Engine & Radars'),
+                        Text('Engine'),
                       ],
                     ),
                   ),

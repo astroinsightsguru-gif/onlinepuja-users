@@ -12,6 +12,7 @@ import '../bookings/master_bookings_screen.dart';
 import '../b2b/b2b_partner_hub_screen.dart';
 import '../campaigns/campaign_automation_screen.dart';
 import '../agents/master_ai_assistant_sheet.dart';
+import '../../widgets/logout_confirm_dialog.dart';
 
 class LiveRadarScreen extends StatefulWidget {
   const LiveRadarScreen({super.key});
@@ -25,11 +26,16 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
 
   bool _isLoading = false;
   double _todayGmv = 0.0;
+  double _realTodayGmv = 0.0;
   int _activeAstrologers = 0;
   int _ongoingCalls = 0;
   int _pendingSankalps = 0;
   int _prasadDispatch = 0;
   int _totalOrdersToday = 0;
+  int _socialPostsCount = 0;
+  int _b2bLeadsCount = 0;
+  int _seoArticlesCount = 0;
+  int _totalBookingsCount = 0;
 
   List<Map<String, dynamic>> _recentOrders = [];
 
@@ -48,6 +54,9 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
           _todayGmv = (data['todayGmv'] is num)
               ? (data['todayGmv'] as num).toDouble()
               : (double.tryParse(data['todayGmv']?.toString() ?? '') ?? 0.0);
+          _realTodayGmv = (data['realTodayGmv'] is num)
+              ? (data['realTodayGmv'] as num).toDouble()
+              : (double.tryParse(data['realTodayGmv']?.toString() ?? '') ?? 0.0);
           _totalOrdersToday = (data['totalOrdersToday'] is num)
               ? (data['totalOrdersToday'] as num).toInt()
               : (int.tryParse(data['totalOrdersToday']?.toString() ?? '') ?? 0);
@@ -61,6 +70,10 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
               ? (data['pendingSankalps'] as num).toInt()
               : (int.tryParse(data['pendingSankalps']?.toString() ?? '') ?? 0);
           _prasadDispatch = int.tryParse(data['prasadDispatchCount']?.toString() ?? data['prasadDispatch']?.toString() ?? '') ?? 0;
+          _socialPostsCount = int.tryParse(data['socialPostsCount']?.toString() ?? '') ?? 0;
+          _b2bLeadsCount = int.tryParse(data['b2bLeadsCount']?.toString() ?? '') ?? 0;
+          _seoArticlesCount = int.tryParse(data['seoArticlesCount']?.toString() ?? '') ?? 0;
+          _totalBookingsCount = int.tryParse(data['totalBookingsCount']?.toString() ?? '') ?? 0;
           _recentOrders = data['recentOrders'] is List
               ? List<Map<String, dynamic>>.from(data['recentOrders'])
               : [];
@@ -112,12 +125,12 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
             tooltip: 'Executive Security',
             color: const Color(0xFF1E293B),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            onSelected: (val) {
+            onSelected: (val) async {
               final session = context.read<ManagerAuthSession>();
               if (val == 'lock') {
                 session.lockApp();
               } else if (val == 'logout') {
-                session.logout();
+                await confirmAndLogoutManager(context);
               }
             },
             itemBuilder: (ctx) => [
@@ -243,9 +256,10 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
   }
 
   Widget _buildGmvHeroCard() {
+    final isShowingTotal = _realTodayGmv <= 0 && _todayGmv > 0;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: ManagerTheme.darkCardGradient,
         borderRadius: BorderRadius.circular(20),
@@ -264,30 +278,40 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: ManagerTheme.brandGold.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: ManagerTheme.brandGold.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.currency_rupee_rounded, color: ManagerTheme.brandGold, size: 16),
                     ),
-                    child: const Icon(Icons.currency_rupee_rounded, color: ManagerTheme.brandGold, size: 18),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    "TODAY'S ESTIMATED GMV",
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: Colors.white70),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        isShowingTotal ? "TOTAL PLATFORM GMV" : "TODAY'S LIVE GMV",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.7, color: Colors.white70),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: ManagerTheme.brandEmerald.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text('+18.4% vs yday', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ManagerTheme.brandEmerald)),
+                child: Text(
+                  '$_totalOrdersToday today',
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: ManagerTheme.brandEmerald),
+                ),
               ),
             ],
           ),
@@ -399,7 +423,7 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
             Expanded(
               child: _buildControlCard(
                 title: 'Vedic SEO & AEO',
-                subtitle: 'AEO 87% · 5 Silos',
+                subtitle: _seoArticlesCount > 0 ? '$_seoArticlesCount Live Blogs' : 'SEO & AI Search',
                 icon: Icons.auto_stories_rounded,
                 color: const Color(0xFFF59E0B),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VedicSeoAeoScreen())),
@@ -409,7 +433,7 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
             Expanded(
               child: _buildControlCard(
                 title: 'Social Hub',
-                subtitle: '71 Active Posts',
+                subtitle: _socialPostsCount > 0 ? '$_socialPostsCount Social Posts' : 'Reels & Posts',
                 icon: Icons.share_rounded,
                 color: const Color(0xFFE11D48),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SocialManagementScreen())),
@@ -423,7 +447,7 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
             Expanded(
               child: _buildControlCard(
                 title: 'Bookings Ledger',
-                subtitle: 'Pujas & Consults',
+                subtitle: _totalBookingsCount > 0 ? '$_totalBookingsCount Puja Orders' : 'Pujas & Consults',
                 icon: Icons.receipt_long_rounded,
                 color: const Color(0xFF10B981),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MasterBookingsScreen())),
@@ -433,7 +457,7 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
             Expanded(
               child: _buildControlCard(
                 title: 'B2B Partners',
-                subtitle: '10+ Travel Hubs',
+                subtitle: _b2bLeadsCount > 0 ? '$_b2bLeadsCount B2B Leads' : 'Travel & Corp B2B',
                 icon: Icons.handshake_rounded,
                 color: const Color(0xFF6366F1),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const B2bPartnerHubScreen())),
@@ -463,7 +487,7 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 12),
         decoration: BoxDecoration(
           color: ManagerTheme.surfaceDark,
           borderRadius: BorderRadius.circular(14),
@@ -472,14 +496,14 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: color, size: 20),
+              child: Icon(icon, color: color, size: 17),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -487,14 +511,16 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white, height: 1.15),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 10.5, color: Colors.white60),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10, color: Colors.white60),
                   ),
                 ],
               ),
