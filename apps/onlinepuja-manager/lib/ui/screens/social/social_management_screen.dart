@@ -19,9 +19,12 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
 
   // Global State
   bool _isLoading = true;
+  bool _isRetryingFailed = false;
   List<Map<String, dynamic>> _posts = [];
   Map<String, dynamic>? _analytics;
   String _selectedPlatform = 'all';
+  String _selectedStatusFilter = 'all';
+  String _feedSearch = '';
 
   // -------------------------------------------------------------
   // TAB 1: 9:16 SACRED REEL STUDIO & FANOUT
@@ -627,7 +630,83 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
   // =============================================================
   // TAB 0: QUEUE & LIVE FEED
   // =============================================================
+  Future<void> _retryAllFailed() async {
+    final failedIds = _posts
+        .where((p) => p['status']?.toString() == 'failed')
+        .map((p) => (p['id'] as num?)?.toInt() ?? 0)
+        .where((id) => id > 0)
+        .take(5)
+        .toList();
+    if (failedIds.isEmpty) return;
+
+    setState(() => _isRetryingFailed = true);
+    int okCount = 0;
+    for (final id in failedIds) {
+      if (await _api.retrySocialPost(id)) okCount++;
+    }
+    if (!mounted) return;
+    setState(() => _isRetryingFailed = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('✓ Re-queued $okCount/${failedIds.length} failed posts for auto-dispatch!'),
+        backgroundColor: okCount > 0 ? ManagerTheme.brandEmerald : Colors.redAccent,
+      ),
+    );
+    _loadAll();
+  }
+
+  Widget _buildStatusFilterChip(String key, String label, Color accent) {
+    final active = _selectedStatusFilter == key;
+    return InkWell(
+      onTap: () => setState(() => _selectedStatusFilter = key),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: active ? accent.withValues(alpha: 0.2) : const Color(0xFF1E293B),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: active ? accent : Colors.white12),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: active ? FontWeight.bold : FontWeight.w500,
+            color: active ? accent : Colors.white70,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildFeedTab() {
+    final connectedAccounts = (_analytics?['connected_accounts'] is List
+            ? List<Map<String, dynamic>>.from(
+                (_analytics!['connected_accounts'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+              )
+            : <Map<String, dynamic>>[])
+        .where((acc) => !(acc['label']?.toString().toLowerCase().contains('tripcraft') ?? false))
+        .toList();
+
+    final filteredPosts = _posts.where((post) {
+      final status = (post['status']?.toString() ?? 'queued').toLowerCase();
+      if (_selectedStatusFilter != 'all' && status != _selectedStatusFilter) {
+        return false;
+      }
+      if (_feedSearch.isNotEmpty) {
+        final q = _feedSearch.toLowerCase();
+        final cap = (post['full_caption'] ?? post['caption'] ?? '').toString().toLowerCase();
+        final tags = (post['hashtags'] ?? '').toString().toLowerCase();
+        final plat = (post['platform'] ?? '').toString().toLowerCase();
+        if (!cap.contains(q) && !tags.contains(q) && !plat.contains(q)) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+
+    final failedInQueue = _posts.where((p) => p['status']?.toString() == 'failed').length;
+
     return _isLoading
         ? const Center(child: CircularProgressIndicator(color: ManagerTheme.brandGold))
         : RefreshIndicator(
@@ -639,7 +718,126 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Filter Chips
+                  // 0. Connected Channels Live Health Strip
+                  if (connectedAccounts.isNotEmpty) ...[
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: connectedAccounts.map((acc) {
+                          final accId = (acc['id'] as num?)?.toInt() ?? 0;
+                          final plat = acc['platform']?.toString() ?? 'social';
+                          final label = acc['label']?.toString() ?? plat;
+                          final status = (acc['status']?.toString() ?? 'offline').toLowerCase();
+                          final ok = status == 'connected';
+                          final badgeColor = ok ? ManagerTheme.brandEmerald : (status == 'expired' ? ManagerTheme.brandGold : Colors.redAccent);
+                          return Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            child: InkWell(
+                              onTap: accId > 0 ? () => _testChannelConnection(accId) : null,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1E293B),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: badgeColor.withValues(alpha: 0.4)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(_getPlatformIcon(plat), color: _getPlatformColor(plat), size: 14),
+                                    const SizedBox(width: 6),
+                                    Text(label, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: badgeColor.withValues(alpha: 0.16),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        status.toUpperCase(),
+                                        style: TextStyle(color: badgeColor, fontSize: 8.5, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // 1. Search + Quick Studio Actions
+                  TextField(
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: 'Search posts, captions, or #hashtags...',
+                      hintStyle: const TextStyle(color: Colors.white38, fontSize: 12.5),
+                      prefixIcon: const Icon(Icons.search_rounded, color: Colors.white38, size: 19),
+                      filled: true,
+                      fillColor: const Color(0xFF1E293B),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                    onChanged: (val) => setState(() => _feedSearch = val.trim()),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Quick Action Bar
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _tabController.animateTo(1),
+                          icon: const Icon(Icons.movie_creation_rounded, size: 15, color: ManagerTheme.brandGold),
+                          label: const Text('New 9:16 Reel', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1E293B),
+                            side: BorderSide(color: ManagerTheme.brandGold.withValues(alpha: 0.4)),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _tabController.animateTo(3),
+                          icon: const Icon(Icons.palette_rounded, size: 15, color: Color(0xFFA78BFA)),
+                          label: const Text('FLUX Poster', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1E293B),
+                            side: BorderSide(color: const Color(0xFFA78BFA).withValues(alpha: 0.4)),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                      if (failedInQueue > 0) ...[
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          onPressed: _isRetryingFailed ? null : _retryAllFailed,
+                          icon: _isRetryingFailed
+                              ? const SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : const Icon(Icons.replay_rounded, size: 15),
+                          label: Text('Retry ($failedInQueue)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.redAccent.withValues(alpha: 0.85),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // 2. Channel Filter Chips
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -654,17 +852,68 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
                       ],
                     ),
                   ),
+                  const SizedBox(height: 8),
+
+                  // 3. Status Filter Pills
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _buildStatusFilterChip('all', 'All Status (${_posts.length})', ManagerTheme.brandGold),
+                        const SizedBox(width: 6),
+                        _buildStatusFilterChip('published', 'Published', ManagerTheme.brandEmerald),
+                        const SizedBox(width: 6),
+                        _buildStatusFilterChip('queued', 'Queued', ManagerTheme.brandGold),
+                        const SizedBox(width: 6),
+                        _buildStatusFilterChip('failed', 'Attention', Colors.redAccent),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 16),
 
-                  if (_posts.isEmpty)
+                  if (filteredPosts.isEmpty)
                     Container(
-                      padding: const EdgeInsets.all(32),
+                      padding: const EdgeInsets.all(28),
                       alignment: Alignment.center,
-                      child: const Column(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E293B),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: Column(
                         children: [
-                          Icon(Icons.inbox_rounded, color: Colors.white30, size: 48),
-                          SizedBox(height: 12),
-                          Text('No posts found in queue.', style: TextStyle(color: Colors.white54, fontSize: 13)),
+                          const Icon(Icons.inbox_rounded, color: Colors.white30, size: 44),
+                          const SizedBox(height: 10),
+                          const Text('No posts match this filter.', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 14),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  setState(() {
+                                    _selectedPlatform = 'all';
+                                    _selectedStatusFilter = 'all';
+                                    _feedSearch = '';
+                                  });
+                                  _loadAll();
+                                },
+                                icon: const Icon(Icons.refresh_rounded, size: 16, color: ManagerTheme.brandGold),
+                                label: const Text('Sync Queue', style: TextStyle(color: ManagerTheme.brandGold, fontSize: 12)),
+                                style: OutlinedButton.styleFrom(side: BorderSide(color: ManagerTheme.brandGold.withValues(alpha: 0.4))),
+                              ),
+                              const SizedBox(width: 10),
+                              ElevatedButton.icon(
+                                onPressed: () => _tabController.animateTo(1),
+                                icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                                label: const Text('Create Reel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: ManagerTheme.brandGold,
+                                  foregroundColor: Colors.black,
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     )
@@ -672,9 +921,9 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
                     ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _posts.length,
+                      itemCount: filteredPosts.length,
                       itemBuilder: (ctx, idx) {
-                        final post = _posts[idx];
+                        final post = filteredPosts[idx];
                         final id = (post['id'] as num?)?.toInt() ?? 0;
                         final platform = post['platform']?.toString() ?? 'facebook';
                         final caption = post['caption']?.toString() ?? '';
