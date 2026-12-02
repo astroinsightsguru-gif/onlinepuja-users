@@ -888,7 +888,14 @@ class ManagerApiService {
           if (mediaType != null) 'media_type': mediaType,
         }),
       ).timeout(const Duration(seconds: 12));
-      return res.statusCode == 200;
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map) {
+          return decoded['dispatched'] == true && decoded['success'] != false;
+        }
+        return true;
+      }
+      return false;
     } catch (_) {
       return false;
     }

@@ -191,6 +191,14 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     final phone = _selectedThread!['phone']?.toString() ?? '';
     final wasAiHandling = _selectedThread!['is_ai_handling'] == true;
 
+    final optimisticMsg = <String, dynamic>{
+      'direction': 'outbound',
+      'message': text,
+      'status': 'sending',
+      'is_ai_generated': false,
+      'created_at': DateTime.now().toIso8601String(),
+    };
+
     setState(() {
       _isSending = true;
       _replyingTo = null;
@@ -198,13 +206,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
         // Automatically activate Human Takeover when manager manually speaks
         _selectedThread!['is_ai_handling'] = false;
       }
-      _messages.add({
-        'direction': 'outbound',
-        'message': text,
-        'status': 'sent',
-        'is_ai_generated': false,
-        'created_at': DateTime.now().toIso8601String(),
-      });
+      _messages.add(optimisticMsg);
     });
     if (presetText == null) {
       _messageController.clear();
@@ -223,12 +225,16 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     );
 
     if (mounted) {
-      setState(() => _isSending = false);
+      setState(() {
+        _isSending = false;
+        optimisticMsg['status'] = success ? 'sent' : 'failed';
+      });
       if (!success) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Failed to dispatch via Evolution API. Message saved locally.'),
-            duration: Duration(seconds: 2),
+            content: Text('WhatsApp dispatch failed — message not delivered.'),
+            backgroundColor: Colors.redAccent,
+            duration: Duration(seconds: 3),
           ),
         );
       }
@@ -969,7 +975,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                                     ),
                                     if (isOutbound) ...[
                                       const SizedBox(width: 4),
-                                      const Icon(Icons.done_all, size: 13, color: Color(0xFF53BDEB)),
+                                      _buildOutboundStatusIcon(msg['status']?.toString() ?? 'sent'),
                                     ],
                                   ],
                                 ),
@@ -1134,6 +1140,29 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildOutboundStatusIcon(String status) {
+    switch (status.toLowerCase()) {
+      case 'sending':
+        return const Icon(Icons.access_time_rounded, size: 12, color: Colors.white54);
+      case 'failed':
+        return const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline_rounded, size: 13, color: Colors.redAccent),
+            SizedBox(width: 2),
+            Text('Failed', style: TextStyle(fontSize: 9, color: Colors.redAccent, fontWeight: FontWeight.bold)),
+          ],
+        );
+      case 'delivered':
+        return const Icon(Icons.done_all, size: 13, color: Colors.white60);
+      case 'read':
+        return const Icon(Icons.done_all, size: 13, color: Color(0xFF53BDEB));
+      case 'sent':
+      default:
+        return const Icon(Icons.done, size: 13, color: Colors.white60);
+    }
   }
 
   bool _isMediaPlaceholderText(String text) {
@@ -1687,7 +1716,10 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     final hasGotra = gotra.isNotEmpty && gotra.toLowerCase() != 'unknown';
     final pujaName = t['puja_name']?.toString() ?? '';
     final hasPuja = pujaName.isNotEmpty;
-    final stage = t['stage']?.toString() ?? (isGroup ? 'Group Community' : 'Gotra Verified');
+    final rawStage = t['stage']?.toString().trim() ?? '';
+    final stage = rawStage.isNotEmpty
+        ? rawStage
+        : (isGroup ? 'Group Community' : (hasGotra ? 'Gotra Verified' : 'Inquiry / First Touch'));
     final isAi = t['is_ai_handling'] == true;
 
     return Container(
