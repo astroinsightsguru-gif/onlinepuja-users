@@ -2,13 +2,15 @@ name: onlinepuja_manager
 description: "OnlinePuja Manager - Executive pocket command center for banners, live revenue, pujas, AI brain and push broadcasts."
 publish_to: 'none'
 
-version: 1.0.9+25
+version: 1.0.9+26
 
 environment:
   sdk: ^3.5.0
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   cupertino_icons: ^1.0.8
   http: ^1.2.0

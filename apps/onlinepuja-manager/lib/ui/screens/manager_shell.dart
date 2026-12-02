@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/call_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../services/manager_auth_session.dart';
+import '../../services/update_service.dart';
 import '../../theme/manager_theme.dart';
 import 'astrologers/astrologers_hub_screen.dart';
 import 'b2b/b2b_partner_hub_screen.dart';
@@ -41,6 +42,16 @@ class _ManagerShellState extends State<ManagerShell> {
   int _currentIndex = 0;
   bool _isPostCallSheetOpen = false;
   bool _hideBottomBarForChat = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        UpdateService.checkOnStartup(context);
+      }
+    });
+  }
 
   final List<Map<String, dynamic>> _rawDestinations = [
     {
@@ -467,7 +478,35 @@ class _ManagerShellState extends State<ManagerShell> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.system_update_rounded, color: Color(0xFF38BDF8), size: 18),
+                      tooltip: lang.bi('Check for Updates', 'अपडेट जांचें'),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final info = await UpdateService.checkForUpdate();
+                        if (!mounted) return;
+                        if (info != null && info.hasUpdate) {
+                          Navigator.pop(ctx);
+                          UpdateService.showUpdateDialog(context, info);
+                        } else {
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                lang.bi(
+                                  '✓ You are on the latest v${UpdateService.currentVersion}+${UpdateService.currentBuildNumber}',
+                                  '✓ आप नवीनतम वर्ज़न v${UpdateService.currentVersion}+${UpdateService.currentBuildNumber} पर हैं',
+                                ),
+                              ),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 10),
                     IconButton(
                       icon: const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 18),
                       tooltip: 'Log Out',

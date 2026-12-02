@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'providers/call_provider.dart';
 import 'providers/devotee_lead_provider.dart';
@@ -44,11 +45,19 @@ class OnlinePujaManagerApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => WebsiteRadarProvider(apiService: apiService)),
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
       ],
-      child: MaterialApp(
-        title: 'OnlinePuja Manager',
-        debugShowCheckedModeBanner: false,
-        theme: ManagerTheme.darkTheme,
-        home: Consumer<ManagerAuthSession>(
+      child: Consumer<LanguageProvider>(
+        builder: (context, lang, _) => MaterialApp(
+          title: 'OnlinePuja Manager',
+          debugShowCheckedModeBanner: false,
+          locale: Locale(lang.currentLanguageCode),
+          supportedLocales: const [Locale('en'), Locale('hi')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: ManagerTheme.darkTheme,
+          home: Consumer<ManagerAuthSession>(
           builder: (context, session, _) {
             // 1. Storage Loading Splash
             if (!session.isInitialized) {
@@ -94,6 +103,7 @@ class OnlinePujaManagerApp extends StatelessWidget {
             // 4. Authenticated & Unlocked -> Executive Command Shell
             return const ManagerShell();
           },
+        ),
         ),
       ),
     );
