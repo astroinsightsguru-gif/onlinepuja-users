@@ -88,8 +88,9 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
     }
   }
 
-    Future<void> _assignPanditDialog(Map<String, dynamic> lead) async {
-    final leadId = lead['id'] as int;
+  Future<void> _assignPanditDialog(Map<String, dynamic> lead) async {
+    final leadId = int.tryParse(lead['id']?.toString() ?? '') ?? 0;
+    if (leadId == 0) return;
     final pandits = _contacts.where((c) => c['role'] == 'astrologer').toList();
 
     if (pandits.isEmpty) {
@@ -99,7 +100,8 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
       return;
     }
 
-    int? selectedPanditId = pandits.first['id'] as int?;
+    int? selectedPanditId = int.tryParse(pandits.first['id']?.toString() ?? '');
+    final messenger = ScaffoldMessenger.of(context);
 
     await showDialog(
       context: context,
@@ -124,12 +126,12 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Select a verified temple pandit for :',
+                    'Select a verified temple pandit for ${lead['name'] ?? 'this devotee'}:',
                     style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13),
                   ),
                   const SizedBox(height: 14),
                   DropdownButtonFormField<int>(
-                    value: selectedPanditId,
+                    initialValue: selectedPanditId,
                     dropdownColor: const Color(0xFF13181E),
                     style: const TextStyle(color: Colors.white, fontSize: 13),
                     decoration: InputDecoration(
@@ -140,8 +142,9 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                     items: pandits.map((p) {
                       final pName = p['name']?.toString() ?? 'Vedic Pandit';
                       final pPhone = p['phone']?.toString() ?? '';
+                      final pId = int.tryParse(p['id']?.toString() ?? '') ?? 0;
                       return DropdownMenuItem<int>(
-                        value: p['id'] as int,
+                        value: pId,
                         child: Text('$pName ($pPhone)'),
                       );
                     }).toList(),
@@ -165,11 +168,11 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                   ),
                   child: const Text('Confirm Assignment', style: TextStyle(fontWeight: FontWeight.bold)),
                   onPressed: () async {
-                    if (selectedPanditId != null) {
+                    if (selectedPanditId != null && selectedPanditId != 0) {
                       Navigator.pop(ctx);
                       final ok = await _api.assignPanditToLead(leadId, selectedPanditId!);
                       if (ok && mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           const SnackBar(
                             content: Text('🚩 Pandit assigned and lead moved to PANDIT ASSIGNED!'),
                             backgroundColor: Colors.green,

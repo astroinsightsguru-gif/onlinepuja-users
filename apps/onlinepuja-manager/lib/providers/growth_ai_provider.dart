@@ -61,36 +61,7 @@ class GrowthAiProvider extends ChangeNotifier {
       }
     } catch (_) {}
 
-    // Sample fallback
-    _blogs = [
-      {
-        'id': 1,
-        'title': 'Significance of Reciting Rudri Path in Kashi During Shravan',
-        'keyword': 'Rudrabhishek in Kashi Vishwanath',
-        'status': 'draft',
-        'word_count': 1420,
-        'score': 94,
-        'excerpt': 'Explore the timeless Vedic vibration of Kashi Vishwanath and how Rudri Path pacifies Rahu-Ketu dosha...',
-      },
-      {
-        'id': 2,
-        'title': 'Somvati Amavasya Pitru Shanti Vidhi: Mantras and Rituals',
-        'keyword': 'Somvati Amavasya Pitru Tarpan',
-        'status': 'published',
-        'word_count': 1850,
-        'score': 98,
-        'excerpt': 'A detailed scriptural guide to offering black sesame, kusha grass and barley at sacred river confluences...',
-      },
-      {
-        'id': 3,
-        'title': 'Maha Mrityunjaya Jaap: Planetary Remedies for Health & Longevity',
-        'keyword': 'Mahamrityunjaya Jaap benefits',
-        'status': 'draft',
-        'word_count': 1600,
-        'score': 91,
-        'excerpt': 'The Rigvedic hymn that overcomes untimely demise and grants vitality through Shiva consciousness...',
-      },
-    ];
+    _blogs = [];
     notifyListeners();
   }
 

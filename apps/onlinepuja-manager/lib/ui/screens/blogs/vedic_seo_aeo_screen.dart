@@ -410,7 +410,7 @@ class _VedicSeoAeoScreenState extends State<VedicSeoAeoScreen> with SingleTicker
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final a = list[index];
-                    final score = a['aeo_score'] as int? ?? 85;
+                    final score = (a['aeo_score'] as num?)?.toInt() ?? int.tryParse(a['aeo_score']?.toString() ?? '') ?? 85;
                     final scoreColor = _getScoreColor(score);
                     final hasDirect = a['has_direct_answer'] == true;
                     final issues = a['issues'] is List ? List<String>.from(a['issues']) : <String>[];
@@ -566,8 +566,8 @@ class _VedicSeoAeoScreenState extends State<VedicSeoAeoScreen> with SingleTicker
         final silo = _silos[index];
         final health = silo['health']?.toString() ?? 'Healthy';
         final isHealthy = health == 'Healthy';
-        final links = silo['pillar_links'] as int? ?? 0;
-        final articles = silo['articles_count'] as int? ?? 0;
+        final links = (silo['pillar_links'] as num?)?.toInt() ?? int.tryParse(silo['pillar_links']?.toString() ?? '') ?? 0;
+        final articles = (silo['articles_count'] as num?)?.toInt() ?? int.tryParse(silo['articles_count']?.toString() ?? '') ?? 0;
 
         return Container(
           padding: const EdgeInsets.all(16),

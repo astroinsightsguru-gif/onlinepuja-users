@@ -48,8 +48,8 @@ class _BannerPujaStudioScreenState extends State<BannerPujaStudioScreen> {
   }
 
   void _showAddBannerDialog() {
-    final titleCtrl = TextEditingController(text: 'Shri Kashi Vishwanath Somwar Rudrabhishek');
-    final imgCtrl = TextEditingController(text: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80');
+    final titleCtrl = TextEditingController();
+    final imgCtrl = TextEditingController();
 
     showModalBottomSheet(
       context: context,
@@ -68,6 +68,7 @@ class _BannerPujaStudioScreenState extends State<BannerPujaStudioScreen> {
               controller: titleCtrl,
               decoration: InputDecoration(
                 labelText: 'Banner Title / Campaign Name',
+                hintText: 'e.g. Shri Kashi Vishwanath Somwar Rudrabhishek',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
@@ -76,17 +77,8 @@ class _BannerPujaStudioScreenState extends State<BannerPujaStudioScreen> {
               controller: imgCtrl,
               decoration: InputDecoration(
                 labelText: 'Image URL or Cloud Asset',
+                hintText: 'https://onlinepuja.live/storage/banners/...',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.photo_library_rounded, color: ManagerTheme.brandGold),
-                  tooltip: 'Load Dev Deepawali Preset',
-                  onPressed: () {
-                    imgCtrl.text = 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1200&q=80';
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('✓ Sacred Dev Deepawali high-res preset loaded!')),
-                    );
-                  },
-                ),
               ),
             ),
             const SizedBox(height: 16),

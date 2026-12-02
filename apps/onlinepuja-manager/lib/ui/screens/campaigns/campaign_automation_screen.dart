@@ -334,12 +334,13 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, i) {
                 final c = _campaigns[i];
-                final title = c['title'] as String;
-                final subtitle = c['subtitle'] as String;
-                final channels = c['channels'] as String;
-                final cadence = c['cadence'] as String;
-                final converted = c['converted'] as String;
-                final isActive = c['is_active'] as bool;
+                final title = c['title']?.toString() ?? 'Campaign';
+                final subtitle = c['subtitle']?.toString() ?? '';
+                final channels = c['channels']?.toString() ?? '';
+                final cadence = c['cadence']?.toString() ?? '';
+                final converted = c['converted']?.toString() ?? '0';
+                final rawActive = c['is_active'];
+                final isActive = rawActive == true || rawActive == 1 || rawActive?.toString() == '1' || rawActive?.toString().toLowerCase() == 'true';
 
                 return Container(
                   padding: const EdgeInsets.all(16),

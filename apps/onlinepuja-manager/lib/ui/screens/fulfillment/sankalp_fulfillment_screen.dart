@@ -388,7 +388,6 @@ ${video}
   @override
   Widget build(BuildContext context) {
     final filtered = _fulfillmentList.where((item) {
-      final status = (item['status'] ?? '').toString().toLowerCase();
       final hasVid = (item['videoUrl']?.toString() ?? '').trim().isNotEmpty;
       final hasAwb = (item['awb']?.toString() ?? '').trim().isNotEmpty;
 

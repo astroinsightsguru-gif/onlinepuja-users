@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/call_log_model.dart';
 import '../services/manager_api_service.dart';
+import '../services/manager_http_client.dart';
 
 enum CallState { idle, ringing, dialing, connected, ended }
 
@@ -29,7 +30,7 @@ class CallProvider extends ChangeNotifier {
 
   Timer? _durationTimer;
 
-  List<CallLogModel> _callLogs = [];
+  final List<CallLogModel> _callLogs = [];
   List<CallLogModel> get callLogs => _callLogs;
 
   List<Map<String, dynamic>> _pendingQueue = [];
@@ -52,6 +53,9 @@ class CallProvider extends ChangeNotifier {
 
   Future<void> fetchPendingQueue() async {
     try {
+      final token = await ManagerHttpAuth.getToken();
+      if (token == null || token.isEmpty) return;
+
       final res = await apiService.fetchContacts();
       final contacts = res['contacts'];
       if (contacts is List && contacts.isNotEmpty) {
@@ -61,9 +65,9 @@ class CallProvider extends ChangeNotifier {
             'id': m['id']?.toString() ?? '',
             'name': m['name']?.toString() ?? 'Devotee',
             'phone': m['contact_no']?.toString() ?? m['phone']?.toString() ?? '',
-            'gotra': m['gotra']?.toString() ?? 'Kashyap',
-            'puja_interest': m['puja_name']?.toString() ?? 'Kashi Vishwanath Sankalp',
-            'dakshina': m['amount'] ?? 2100,
+            'gotra': m['gotra']?.toString() ?? '',
+            'puja_interest': m['puja_name']?.toString() ?? 'Puja Consultation',
+            'dakshina': m['amount'] ?? 0,
             'source': m['source']?.toString() ?? 'Devotee Lead Desk',
           };
         }).toList();
