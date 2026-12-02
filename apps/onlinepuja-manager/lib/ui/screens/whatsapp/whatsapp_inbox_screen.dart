@@ -33,6 +33,10 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
   String _activeFilter = 'all'; // 'all', 'unread', 'gotra', 'ai'
   bool _isSending = false;
   Timer? _pollingTimer;
+  Map<String, dynamic>? _replyingTo;
+  bool _showInChatSearch = false;
+  String _inChatSearchQuery = '';
+  final TextEditingController _inChatSearchController = TextEditingController();
 
   @override
   void initState() {
@@ -46,6 +50,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
   void dispose() {
     _pollingTimer?.cancel();
     _messageController.dispose();
+    _inChatSearchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -119,6 +124,10 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     setState(() {
       _selectedThread = thread;
       _isLoadingMessages = true;
+      _replyingTo = null;
+      _showInChatSearch = false;
+      _inChatSearchQuery = '';
+      _inChatSearchController.clear();
     });
 
     final jid = thread['remote_jid']?.toString() ?? '';
@@ -163,8 +172,13 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
   }
 
   Future<void> _sendMessage([String? presetText]) async {
-    final text = (presetText ?? _messageController.text).trim();
-    if (text.isEmpty || _selectedThread == null || _isSending) return;
+    final rawText = (presetText ?? _messageController.text).trim();
+    if (rawText.isEmpty || _selectedThread == null || _isSending) return;
+
+    final replyQuote = _replyingTo?['message']?.toString().trim() ?? '';
+    final text = (presetText == null && replyQuote.isNotEmpty)
+        ? '> ${replyQuote.replaceAll('\n', ' ')}\n\n$rawText'
+        : rawText;
 
     HapticFeedback.lightImpact();
     final jid = _selectedThread!['remote_jid']?.toString() ?? '';
@@ -173,6 +187,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
 
     setState(() {
       _isSending = true;
+      _replyingTo = null;
       if (wasAiHandling) {
         // Automatically activate Human Takeover when manager manually speaks
         _selectedThread!['is_ai_handling'] = false;
@@ -829,6 +844,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
           // Premium Single Unified Chat Header
           _buildSingleChatHeader(isMobile: isMobile),
           _buildChatSubHeaderBar(t),
+          if (_showInChatSearch) _buildInChatSearchBar(),
           const Divider(height: 1, color: Color(0xFF222D34)),
 
         // 🛑 Emergency AI Kill-Switch / Human Takeover Alert Banner
@@ -895,69 +911,96 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                         ],
                       ),
                     )
-                  : ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      itemCount: _messages.length,
-                      itemBuilder: (ctx, i) {
-                        final msg = _messages[i];
-                        final isOutbound = msg['direction'] == 'outbound';
-                        final isAi = msg['is_ai_generated'] == true;
+                  : Builder(
+                      builder: (ctx) {
+                        final q = _inChatSearchQuery.trim().toLowerCase();
+                        final visibleMessages = q.isEmpty
+                            ? _messages
+                            : _messages.where((m) {
+                                final body = m['message']?.toString().toLowerCase() ?? '';
+                                return body.contains(q);
+                              }).toList();
 
-                        return Align(
-                          alignment: isOutbound ? Alignment.centerRight : Alignment.centerLeft,
-                          child: Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            constraints: BoxConstraints(
-                              maxWidth: MediaQuery.of(context).size.width * (isMobile ? 0.78 : 0.65),
+                        if (visibleMessages.isEmpty) {
+                          return Center(
+                            child: Text(
+                              'No messages matching "$_inChatSearchQuery"',
+                              style: const TextStyle(color: Colors.white54, fontSize: 13),
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isOutbound ? const Color(0xFF005C4B) : const Color(0xFF202C33),
-                              borderRadius: BorderRadius.only(
-                                topLeft: const Radius.circular(10),
-                                topRight: const Radius.circular(10),
-                                bottomLeft: isOutbound ? const Radius.circular(10) : Radius.zero,
-                                bottomRight: isOutbound ? Radius.zero : const Radius.circular(10),
-                              ),
-                              border: Border.all(
-                                color: isOutbound ? const Color(0xFF0B6E59) : const Color(0xFF2A3942),
-                                width: 0.6,
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: isOutbound ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                              children: [
-                                if (isAi) ...[
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
+                          );
+                        }
+
+                        return ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          itemCount: visibleMessages.length,
+                          itemBuilder: (ctx, i) {
+                            final msg = visibleMessages[i];
+                            final isOutbound = msg['direction'] == 'outbound';
+                            final isAi = msg['is_ai_generated'] == true;
+                            final msgText = msg['message']?.toString() ?? '';
+                            final hasMediaUrl = msg['media_url'] != null && msg['media_url'].toString().isNotEmpty;
+                            final isMissingMediaPlaceholder = !hasMediaUrl && _isMediaPlaceholderText(msgText);
+
+                            return Align(
+                              alignment: isOutbound ? Alignment.centerRight : Alignment.centerLeft,
+                              child: GestureDetector(
+                                onLongPress: () => _showMessageActionsSheet(msg, isOutbound),
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  constraints: BoxConstraints(
+                                    maxWidth: MediaQuery.of(context).size.width * (isMobile ? 0.78 : 0.65),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: isOutbound ? const Color(0xFF005C4B) : const Color(0xFF202C33),
+                                    borderRadius: BorderRadius.only(
+                                      topLeft: const Radius.circular(10),
+                                      topRight: const Radius.circular(10),
+                                      bottomLeft: isOutbound ? const Radius.circular(10) : Radius.zero,
+                                      bottomRight: isOutbound ? Radius.zero : const Radius.circular(10),
+                                    ),
+                                    border: Border.all(
+                                      color: isOutbound ? const Color(0xFF0B6E59) : const Color(0xFF2A3942),
+                                      width: 0.6,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: isOutbound ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                                     children: [
-                                      const Icon(Icons.smart_toy_rounded, size: 10, color: Color(0xFF5EEAD4)),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'AI Auto-Response',
-                                        style: TextStyle(fontSize: 9.5, color: Colors.teal.shade200, fontWeight: FontWeight.bold),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 3),
-                                ],
+                                      if (isAi) ...[
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(Icons.smart_toy_rounded, size: 10, color: Color(0xFF5EEAD4)),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'AI Auto-Response',
+                                              style: TextStyle(fontSize: 9.5, color: Colors.teal.shade200, fontWeight: FontWeight.bold),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 3),
+                                      ],
 
-                                // Multi-Modal Media Rendering (Image / Video / Audio / Document)
-                                if (msg['media_url'] != null && msg['media_url'].toString().isNotEmpty) ...[
-                                  _buildMediaAttachmentCard(
-                                    mediaUrl: msg['media_url'].toString(),
-                                    mediaType: msg['media_type']?.toString() ?? 'image',
-                                    isOutbound: isOutbound,
-                                  ),
-                                  const SizedBox(height: 6),
-                                ],
+                                      // Multi-Modal Media Rendering (Image / Video / Audio / Document)
+                                      if (hasMediaUrl) ...[
+                                        _buildMediaAttachmentCard(
+                                          mediaUrl: msg['media_url'].toString(),
+                                          mediaType: msg['media_type']?.toString() ?? 'image',
+                                          isOutbound: isOutbound,
+                                        ),
+                                        const SizedBox(height: 6),
+                                      ] else if (isMissingMediaPlaceholder) ...[
+                                        _buildMissingMediaPlaceholderCard(msg, isOutbound),
+                                        const SizedBox(height: 4),
+                                      ],
 
-                                if (msg['message'] != null && msg['message'].toString().isNotEmpty)
-                                  SelectableText(
-                                    msg['message'].toString(),
-                                    style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.3),
-                                  ),
+                                      if (msgText.isNotEmpty && !isMissingMediaPlaceholder)
+                                        SelectableText(
+                                          msgText,
+                                          style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.3),
+                                        ),
                                 const SizedBox(height: 3),
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -975,7 +1018,10 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                               ],
                             ),
                           ),
+                          ),
                         );
+                      },
+                    );
                       },
                     ),
         ),
@@ -999,10 +1045,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
 
     if (cleanType == 'image') {
       return InkWell(
-        onTap: () async {
-          final uri = Uri.parse(mediaUrl);
-          if (await canLaunchUrl(uri)) launchUrl(uri);
-        },
+        onTap: () => _showImagePreviewDialog(mediaUrl),
         borderRadius: BorderRadius.circular(8),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
@@ -1135,6 +1178,412 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     );
   }
 
+  bool _isMediaPlaceholderText(String text) {
+    final clean = text.trim().toLowerCase();
+    return clean == '📎 media message' ||
+        clean == 'media message' ||
+        clean == '[media]' ||
+        clean == '[image]' ||
+        clean == '[video]' ||
+        clean == '[audio]' ||
+        clean == '[document]';
+  }
+
+  Widget _buildMissingMediaPlaceholderCard(Map<String, dynamic> msg, bool isOutbound) {
+    final rawType = (msg['media_type']?.toString() ?? '').toLowerCase();
+    final IconData icon = rawType == 'video'
+        ? Icons.videocam_rounded
+        : rawType == 'audio'
+            ? Icons.audiotrack_rounded
+            : rawType == 'document'
+                ? Icons.description_rounded
+                : Icons.perm_media_rounded;
+    final String label = rawType.isNotEmpty
+        ? 'WhatsApp ${rawType[0].toUpperCase()}${rawType.substring(1)}'
+        : 'WhatsApp Media Attachment';
+
+    return Container(
+      width: 230,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: ManagerTheme.brandGold.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, color: ManagerTheme.brandGold, size: 18),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Gateway did not cache file preview',
+                      style: TextStyle(color: Colors.white54, fontSize: 10),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (!isOutbound) ...[
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: () {
+                _messageController.text =
+                    '🕉️ *ॐ नमः शिवाय* 🙏\n\nकृपया यह फ़ोटो/मीडिया एक बार पुनः भेज दें ताकि हम तुरंत देख सकें। धन्यवाद! 🔱';
+                HapticFeedback.lightImpact();
+              },
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF25D366).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFF25D366).withValues(alpha: 0.4)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.refresh_rounded, size: 13, color: Color(0xFF25D366)),
+                    SizedBox(width: 5),
+                    Text(
+                      'Request Resend',
+                      style: TextStyle(color: Color(0xFF25D366), fontSize: 10.5, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _showImagePreviewDialog(String mediaUrl) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: Center(
+                child: Image.network(
+                  mediaUrl,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text('Unable to load image preview', style: TextStyle(color: Colors.white70)),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.open_in_new_rounded, color: Colors.white),
+                    tooltip: 'Open in Browser',
+                    onPressed: () async {
+                      final uri = Uri.parse(mediaUrl);
+                      if (await canLaunchUrl(uri)) launchUrl(uri);
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInChatSearchBar() {
+    final q = _inChatSearchQuery.trim().toLowerCase();
+    final matches = q.isEmpty
+        ? _messages.length
+        : _messages.where((m) => (m['message']?.toString().toLowerCase() ?? '').contains(q)).length;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      color: const Color(0xFF182229),
+      child: Row(
+        children: [
+          const Icon(Icons.search_rounded, color: ManagerTheme.brandGold, size: 17),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _inChatSearchController,
+              autofocus: true,
+              style: const TextStyle(color: Colors.white, fontSize: 13),
+              decoration: const InputDecoration(
+                hintText: 'Search messages in this conversation...',
+                hintStyle: TextStyle(color: Colors.white38, fontSize: 12.5),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(vertical: 6),
+              ),
+              onChanged: (val) => setState(() => _inChatSearchQuery = val),
+            ),
+          ),
+          if (q.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              margin: const EdgeInsets.only(right: 6),
+              decoration: BoxDecoration(
+                color: ManagerTheme.brandGold.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$matches',
+                style: const TextStyle(color: ManagerTheme.brandGold, fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+            ),
+          IconButton(
+            icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 18),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
+            onPressed: () {
+              setState(() {
+                _showInChatSearch = false;
+                _inChatSearchQuery = '';
+                _inChatSearchController.clear();
+              });
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showMessageActionsSheet(Map<String, dynamic> msg, bool isOutbound) {
+    final text = msg['message']?.toString().trim() ?? '';
+    HapticFeedback.mediumImpact();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF1E293B),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(width: 38, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.reply_rounded, color: ManagerTheme.brandGold),
+              title: const Text('Reply / Quote Message', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+              onTap: () {
+                Navigator.pop(ctx);
+                setState(() => _replyingTo = msg);
+              },
+            ),
+            if (text.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.copy_rounded, color: Colors.white70),
+                title: const Text('Copy Text', style: TextStyle(color: Colors.white, fontSize: 13.5)),
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: text));
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Message copied'), duration: Duration(seconds: 1)),
+                  );
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.auto_awesome, color: Color(0xFF25D366)),
+              title: const Text('AI Draft Reply to This', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showAiSmartReplySheet(focusMessage: text);
+              },
+            ),
+            if (!isOutbound)
+              ListTile(
+                leading: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF38BDF8)),
+                title: const Text('Save as Devotee Lead', style: TextStyle(color: Colors.white, fontSize: 13.5)),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final t = _selectedThread;
+                  if (t == null) return;
+                  final ok = await _api.createLead({
+                    'name': t['name']?.toString() ?? 'WhatsApp Devotee',
+                    'phone': t['phone']?.toString() ?? '',
+                    'gotra': t['gotra']?.toString() ?? '',
+                    'source': 'whatsapp',
+                    'notes': text.isNotEmpty ? text : 'Saved from WhatsApp chat',
+                  });
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(ok ? '✓ Saved to Devotee Leads' : 'Could not save lead'),
+                      backgroundColor: ok ? const Color(0xFF0F766E) : Colors.redAccent,
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _handleAiCopilotTap() {
+    if (_messageController.text.trim().isNotEmpty) {
+      _polishMessage();
+      return;
+    }
+    _showAiSmartReplySheet();
+  }
+
+  void _showAiSmartReplySheet({String? focusMessage}) {
+    final t = _selectedThread;
+    if (t == null) return;
+    final name = t['name']?.toString() ?? 'Devotee';
+    final gotra = t['gotra']?.toString() ?? '';
+    final stage = t['stage']?.toString() ?? 'Inquiry';
+
+    final recentContext = _messages.length > 6 ? _messages.sublist(_messages.length - 6) : _messages;
+    final transcript = recentContext
+        .map((m) => '${m['direction'] == 'outbound' ? 'Manager' : 'Devotee'}: ${m['message'] ?? ''}')
+        .join('\n');
+
+    final List<String> fallbackSuggestions = [
+      '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, कृपया बताएं आप किस विशेष पूजा या संकल्प (जैसे रुद्राभिषेक / महामृत्युंजय / दीपदान) के लिए जानकारी चाहते हैं? 🔱',
+      '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, काशी विश्वनाथ धाम में आपके नाम व गोत्र से वैदिक संकल्प हेतु कृपया अपना गोत्र और परिवार के सदस्यों के नाम साझा करें। 🪔',
+      '🕉️ *ॐ नमः शिवाय* 🙏\n\nधन्यवाद $name जी! हमारी वैदिक टीम शीघ्र ही आपसे संपर्क करेगी। आप सभी पूजा पैकेज यहाँ भी देख सकते हैं: https://onlinepuja.live/puja/category/list 🚩',
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF1E293B),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) {
+        bool isLoading = true;
+        List<String> suggestions = List.from(fallbackSuggestions);
+        bool started = false;
+
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            if (!started) {
+              started = true;
+              final prompt = 'Draft 3 short, warm WhatsApp replies for OnlinePuja.live manager.\n'
+                  'Devotee: $name | Gotra: ${gotra.isEmpty ? "Unknown" : gotra} | Stage: $stage\n'
+                  '${focusMessage != null && focusMessage.isNotEmpty ? "Focus message: $focusMessage\n" : ""}'
+                  'Recent chat:\n$transcript\n\n'
+                  'Return ONLY 3 numbered options separated by ---.';
+              _api.chatWithMasterAi(prompt).then((res) {
+                if (!sheetCtx.mounted) return;
+                final raw = (res?['reply'] ?? res?['message'] ?? res?['response'] ?? '').toString().trim();
+                final parsed = raw
+                    .split('---')
+                    .map((s) => s.replaceFirst(RegExp(r'^\s*\d+[\.\)]\s*'), '').trim())
+                    .where((s) => s.length > 8)
+                    .take(3)
+                    .toList();
+                setSheetState(() {
+                  isLoading = false;
+                  if (parsed.isNotEmpty) {
+                    suggestions = parsed;
+                  }
+                });
+              });
+            }
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.auto_awesome, color: ManagerTheme.brandGold, size: 18),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'AI Smart Reply Copilot',
+                            style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        if (isLoading)
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: ManagerTheme.brandGold),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    ...suggestions.map((text) {
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: InkWell(
+                          onTap: () {
+                            _messageController.text = text;
+                            Navigator.pop(ctx);
+                            HapticFeedback.lightImpact();
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF111B21),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFF2A3942)),
+                            ),
+                            child: Text(
+                              text,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.35),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildSingleChatHeader({required bool isMobile}) {
     final t = _selectedThread!;
     final jid = t['remote_jid']?.toString() ?? '';
@@ -1230,6 +1679,25 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                   ],
                 ),
               ),
+            ),
+
+            // In-Chat Search Toggle
+            IconButton(
+              icon: Icon(
+                _showInChatSearch ? Icons.search_off_rounded : Icons.search_rounded,
+                color: _showInChatSearch ? ManagerTheme.brandGold : Colors.white70,
+                size: 20,
+              ),
+              tooltip: 'Search in chat',
+              onPressed: () {
+                setState(() {
+                  _showInChatSearch = !_showInChatSearch;
+                  if (!_showInChatSearch) {
+                    _inChatSearchQuery = '';
+                    _inChatSearchController.clear();
+                  }
+                });
+              },
             ),
 
             // Call Devotee Button (Only for direct individual devotee with valid phone number)
@@ -1576,15 +2044,59 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
 
   Widget _buildComposerBar() {
     final devoteeName = _selectedThread?['name']?.toString() ?? 'Devotee';
+    final replyMsg = _replyingTo?['message']?.toString().trim() ?? '';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
       color: const Color(0xFF111B21),
       child: SafeArea(
         top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
+            if (_replyingTo != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 6, left: 6, right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1F2C34),
+                  borderRadius: BorderRadius.circular(10),
+                  border: const Border(
+                    left: BorderSide(color: ManagerTheme.brandGold, width: 3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _replyingTo!['direction'] == 'outbound' ? 'Replying to You' : 'Replying to $devoteeName',
+                            style: const TextStyle(color: ManagerTheme.brandGold, fontSize: 10.5, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            replyMsg.isEmpty ? 'Media attachment' : replyMsg,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 16),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      onPressed: () => setState(() => _replyingTo = null),
+                    ),
+                  ],
+                ),
+              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
             // Quick Attachment / Actions Menu
             IconButton(
               icon: const Icon(Icons.add_circle_outline_rounded, color: Colors.white70, size: 22),
@@ -1621,10 +2133,10 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.auto_awesome, color: ManagerTheme.brandGold, size: 16),
-                      tooltip: 'Vedic Tone Polish',
+                      tooltip: 'AI Smart Reply & Vedic Polish',
                       padding: const EdgeInsets.all(8),
                       constraints: const BoxConstraints(),
-                      onPressed: _polishMessage,
+                      onPressed: _handleAiCopilotTap,
                     ),
                     const SizedBox(width: 4),
                   ],
@@ -1645,6 +2157,8 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                 onPressed: _isSending ? null : () => _sendMessage(),
               ),
             ),
+          ],
+        ),
           ],
         ),
       ),
