@@ -1765,4 +1765,34 @@ class ManagerApiService {
     }
     return {'ok': false, 'error': 'Server communication error'};
   }
+
+  // 💬 54. Send Single Imported Contact with Anti-Ban Pacing & CRM Upsert
+  Future<Map<String, dynamic>> sendImportedWhatsappContact({
+    required String phone,
+    String name = '',
+    required String message,
+    String? mediaUrl,
+    bool saveToCrm = true,
+  }) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/growth/whatsapp-import-send'),
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        body: jsonEncode({
+          'phone': phone,
+          if (name.isNotEmpty) 'name': name,
+          'message': message,
+          if (mediaUrl != null && mediaUrl.isNotEmpty) 'media_url': mediaUrl,
+          'save_to_crm': saveToCrm,
+        }),
+      ).timeout(const Duration(seconds: 20));
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    } catch (e) {
+      return {'dispatched': false, 'error': e.toString()};
+    }
+    return {'dispatched': false, 'error': 'Network error'};
+  }
 }

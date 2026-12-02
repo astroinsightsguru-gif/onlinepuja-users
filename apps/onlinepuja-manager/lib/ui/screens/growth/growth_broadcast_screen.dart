@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:onlinepuja_manager/services/manager_api_service.dart';
 import 'package:onlinepuja_manager/theme/manager_theme.dart';
 import '../b2b/b2b_partner_hub_screen.dart';
@@ -31,6 +33,19 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
   );
   bool _isWaSending = false;
 
+  // Imported Contacts Safe Broadcast Studio
+  final TextEditingController _importRawCtrl = TextEditingController();
+  List<Map<String, String>> _parsedContacts = [];
+  int _duplicateCount = 0;
+  int _delaySeconds = 8;
+  int _batchLimit = 50;
+  bool _saveImportedToCrm = true;
+  bool _isImportBroadcasting = false;
+  bool _stopRequested = false;
+  int _importSentCount = 0;
+  int _importFailedCount = 0;
+  int _importProcessedCount = 0;
+
   bool _isBrainExecuting = false;
   String _brainResponse = 'Autonomous Master Brain running in self-growth mode. Daily video reels at 06:45 AM; automated SEO blog drafts at 05:00 AM.';
 
@@ -42,11 +57,13 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
 
   @override
   void dispose() {
+    _stopRequested = true;
     _tabController.dispose();
     _notifTitleCtrl.dispose();
     _notifBodyCtrl.dispose();
     _waMessageCtrl.dispose();
     _waMediaUrlCtrl.dispose();
+    _importRawCtrl.dispose();
     super.dispose();
   }
 
@@ -309,7 +326,357 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
             ),
           ),
           const SizedBox(height: 18),
+          _buildImportedContactBroadcastCard(),
+          const SizedBox(height: 18),
           _buildAutonomousTriggers(),
+        ],
+      ),
+    );
+  }
+
+  void _parseImportedContacts(String raw) {
+    final seen = <String>{};
+    final parsed = <Map<String, String>>[];
+    int dupes = 0;
+
+    // Support both vCard (.vcf) blocks and CSV / line-by-line numbers
+    if (raw.contains('BEGIN:VCARD')) {
+      final blocks = raw.split('BEGIN:VCARD');
+      for (final block in blocks) {
+        String name = '';
+        final fnMatch = RegExp(r'^FN(?:;[^:]*)?:(.+)$', multiLine: true).firstMatch(block);
+        if (fnMatch != null) {
+          name = fnMatch.group(1)?.trim() ?? '';
+        }
+        final telMatches = RegExp(r'^TEL(?:;[^:]*)?:(.+)$', multiLine: true).allMatches(block);
+        for (final tm in telMatches) {
+          final normalized = _normalizeIndianPhone(tm.group(1) ?? '');
+          if (normalized == null) continue;
+          if (seen.add(normalized)) {
+            parsed.add({'name': name, 'phone': normalized});
+          } else {
+            dupes++;
+          }
+        }
+      }
+    } else {
+      for (final line in raw.split(RegExp(r'[\r\n]+'))) {
+        final trimmed = line.trim();
+        if (trimmed.isEmpty) continue;
+        final phoneMatch = RegExp(r'(\+?\d[\d\s\-()]{8,16}\d)').firstMatch(trimmed);
+        if (phoneMatch == null) continue;
+        final normalized = _normalizeIndianPhone(phoneMatch.group(1) ?? '');
+        if (normalized == null) continue;
+        String name = trimmed
+            .replaceAll(phoneMatch.group(0) ?? '', '')
+            .replaceAll(RegExp(r'[,;\t|]+'), ' ')
+            .trim();
+        if (name.length > 40) name = name.substring(0, 40).trim();
+        if (seen.add(normalized)) {
+          parsed.add({'name': name, 'phone': normalized});
+        } else {
+          dupes++;
+        }
+      }
+    }
+
+    setState(() {
+      _parsedContacts = parsed;
+      _duplicateCount = dupes;
+    });
+  }
+
+  String? _normalizeIndianPhone(String raw) {
+    var digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('0') && digits.length == 11) {
+      digits = '91${digits.substring(1)}';
+    } else if (digits.length == 10) {
+      digits = '91$digits';
+    }
+    if (digits.length < 10 || digits.length > 15) return null;
+    return digits;
+  }
+
+  Future<void> _startImportedBroadcast() async {
+    if (_parsedContacts.isEmpty || _isImportBroadcasting) return;
+    final msg = _waMessageCtrl.text.trim();
+    final mediaUrl = _waMediaUrlCtrl.text.trim();
+    if (msg.isEmpty && mediaUrl.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a message template or media URL above.')),
+      );
+      return;
+    }
+
+    final targets = _parsedContacts.take(_batchLimit).toList();
+    setState(() {
+      _isImportBroadcasting = true;
+      _stopRequested = false;
+      _importSentCount = 0;
+      _importFailedCount = 0;
+      _importProcessedCount = 0;
+    });
+
+    for (var i = 0; i < targets.length; i++) {
+      if (_stopRequested || !mounted) break;
+      final c = targets[i];
+      final res = await _apiService.sendImportedWhatsappContact(
+        phone: c['phone'] ?? '',
+        name: c['name'] ?? '',
+        message: msg,
+        mediaUrl: mediaUrl.isNotEmpty ? mediaUrl : null,
+        saveToCrm: _saveImportedToCrm,
+      );
+      if (!mounted) break;
+      setState(() {
+        _importProcessedCount = i + 1;
+        if (res['dispatched'] == true) {
+          _importSentCount++;
+        } else {
+          _importFailedCount++;
+        }
+      });
+
+      if (i < targets.length - 1 && !_stopRequested) {
+        await Future.delayed(Duration(seconds: _delaySeconds));
+      }
+    }
+
+    if (mounted) {
+      setState(() => _isImportBroadcasting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _stopRequested
+                ? 'Paused: Sent $_importSentCount / $_importProcessedCount'
+                : '✓ Campaign Complete: $_importSentCount sent, $_importFailedCount failed',
+          ),
+          backgroundColor: _importFailedCount == 0 ? ManagerTheme.brandEmerald : Colors.amber.shade800,
+        ),
+      );
+    }
+  }
+
+  Widget _buildImportedContactBroadcastCard() {
+    final presets = <Map<String, String>>[
+      {
+        'label': '🪔 Free Kashi Darshan',
+        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n{name} जी, काशी विश्वनाथ धाम से पावन मंगलकामनाएं! क्या आप अपने व परिवार के नाम-गोत्र से आज की संध्या महाआरती में निःशुल्क संकल्प जुड़वाना चाहेंगे?\n\nअपना नाम व गोत्र लिखकर REPLY करें 🔱\n\n(यदि अपडेट नहीं चाहते तो STOP लिखें)',
+      },
+      {
+        'label': '🔱 Rudrabhishek',
+        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n{name} जी, श्री काशी विश्वनाथ धाम में विद्वान ब्राह्मणों द्वारा *विशेष रुद्राभिषेक एवं महाआरती संकल्प* (लाइव वीडियो + महाप्रसाद सहित) बुक करें।\n\n🔗 विवरण देखें: https://onlinepuja.live/puja/category/list',
+      },
+      {
+        'label': '🪐 Free Kundli Check',
+        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n{name} जी, क्या आपकी कुंडली में कालसर्प, पितृ या मंगल दोष है? हमारे काशी ज्योतिषाचार्यों से *निःशुल्क प्राथमिक कुंडली परामर्श* प्राप्त करने हेतु अपनी जन्मतिथि व समय भेजें। 🔱',
+      },
+      {
+        'label': '🚩 For Pandits (B2B)',
+        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\nआदरणीय {name} जी, OnlinePuja.live से जुड़कर अपनी डिजिटल पहचान बनाएं — *निःशुल्क वेबसाइट प्रोफ़ाइल + त्योहार पोस्ट/रील्स + यजमान बुकिंग*। अधिक जानकारी के लिए YES लिखें! 🚩',
+      },
+    ];
+
+    final targetCount = _parsedContacts.length > _batchLimit ? _batchLimit : _parsedContacts.length;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ManagerTheme.surfaceDark,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ManagerTheme.brandGold.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.contact_phone_rounded, color: ManagerTheme.brandGold, size: 22),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Import Phone Contacts & Broadcast',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: ManagerTheme.brandGold.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  'CSV / VCF / Paste',
+                  style: TextStyle(fontSize: 10, color: ManagerTheme.brandGold, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Export contacts from your other phone (CSV or .vcf text), paste below, pick a promo template, and broadcast safely with anti-ban pacing.',
+            style: TextStyle(fontSize: 11, color: Colors.white60, height: 1.35),
+          ),
+          const SizedBox(height: 10),
+
+          // Promo Presets
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: presets.map((p) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ActionChip(
+                    backgroundColor: const Color(0xFF1E293B),
+                    side: BorderSide(color: ManagerTheme.brandGold.withValues(alpha: 0.35)),
+                    label: Text(p['label']!, style: const TextStyle(color: Colors.white, fontSize: 11)),
+                    onPressed: () {
+                      _waMessageCtrl.text = p['text']!;
+                      HapticFeedback.lightImpact();
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          TextField(
+            controller: _importRawCtrl,
+            maxLines: 4,
+            style: const TextStyle(color: Colors.white, fontSize: 12),
+            onChanged: _parseImportedContacts,
+            decoration: InputDecoration(
+              hintText: 'Paste CSV (Name, 9876543210), raw numbers (1 per line), or vCard (.vcf) content...',
+              hintStyle: const TextStyle(color: Colors.white38, fontSize: 11.5),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              filled: true,
+              fillColor: Colors.black26,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: ManagerTheme.brandGold,
+                  side: BorderSide(color: ManagerTheme.brandGold.withValues(alpha: 0.5)),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                ),
+                icon: const Icon(Icons.content_paste_rounded, size: 15),
+                label: const Text('Paste Clipboard', style: TextStyle(fontSize: 11.5)),
+                onPressed: () async {
+                  final data = await Clipboard.getData('text/plain');
+                  final txt = data?.text ?? '';
+                  if (txt.isNotEmpty) {
+                    _importRawCtrl.text = txt;
+                    _parseImportedContacts(txt);
+                  }
+                },
+              ),
+              const SizedBox(width: 8),
+              if (_parsedContacts.isNotEmpty)
+                Expanded(
+                  child: Text(
+                    '✓ ${_parsedContacts.length} valid${_duplicateCount > 0 ? " ($_duplicateCount dupes skipped)" : ""}',
+                    style: const TextStyle(color: ManagerTheme.brandEmerald, fontSize: 11.5, fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Safety Pacing & Batch Controls
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  value: _delaySeconds,
+                  dropdownColor: const Color(0xFF1E293B),
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    labelText: 'Anti-Ban Delay',
+                    labelStyle: const TextStyle(color: Colors.white60, fontSize: 11),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    isDense: true,
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 5, child: Text('5s (Warm List)')),
+                    DropdownMenuItem(value: 8, child: Text('8s (Recommended)')),
+                    DropdownMenuItem(value: 15, child: Text('15s (Cold Safe)')),
+                  ],
+                  onChanged: _isImportBroadcasting ? null : (v) => setState(() => _delaySeconds = v ?? 8),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  value: _batchLimit,
+                  dropdownColor: const Color(0xFF1E293B),
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    labelText: 'Max Batch Wave',
+                    labelStyle: const TextStyle(color: Colors.white60, fontSize: 11),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    isDense: true,
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 25, child: Text('25 Contacts')),
+                    DropdownMenuItem(value: 50, child: Text('50 Contacts')),
+                    DropdownMenuItem(value: 100, child: Text('100 Contacts')),
+                  ],
+                  onChanged: _isImportBroadcasting ? null : (v) => setState(() => _batchLimit = v ?? 50),
+                ),
+              ),
+            ],
+          ),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            activeColor: ManagerTheme.brandEmerald,
+            title: const Text('Save imported contacts to CRM Leads & Inbox', style: TextStyle(color: Colors.white70, fontSize: 12)),
+            value: _saveImportedToCrm,
+            onChanged: _isImportBroadcasting ? null : (v) => setState(() => _saveImportedToCrm = v),
+          ),
+
+          if (_isImportBroadcasting || _importProcessedCount > 0) ...[
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: targetCount > 0 ? (_importProcessedCount / targetCount).clamp(0.0, 1.0) : 0,
+              backgroundColor: Colors.white12,
+              color: ManagerTheme.brandEmerald,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Progress: $_importProcessedCount / $targetCount · Sent: $_importSentCount · Failed: $_importFailedCount',
+              style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ],
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _isImportBroadcasting ? Colors.redAccent : ManagerTheme.brandGold,
+                foregroundColor: _isImportBroadcasting ? Colors.white : Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              icon: Icon(_isImportBroadcasting ? Icons.stop_rounded : Icons.rocket_launch_rounded, size: 18),
+              label: Text(
+                _isImportBroadcasting
+                    ? 'Stop Campaign ($_importProcessedCount / $targetCount)'
+                    : 'Start Safe Broadcast ($targetCount Contacts)',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              onPressed: _isImportBroadcasting
+                  ? () => setState(() => _stopRequested = true)
+                  : (_parsedContacts.isEmpty ? null : _startImportedBroadcast),
+            ),
+          ),
         ],
       ),
     );
@@ -382,6 +749,8 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
               ],
             ),
           ),
+          const SizedBox(height: 18),
+          _buildImportedContactBroadcastCard(),
           const SizedBox(height: 18),
           _buildAutonomousTriggers(),
         ],
