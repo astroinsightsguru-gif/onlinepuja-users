@@ -621,25 +621,32 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
+            Expanded(
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.radar_rounded, color: Color(0xFF10B981), size: 18),
                   ),
-                  child: const Icon(Icons.radar_rounded, color: Color(0xFF10B981), size: 18),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'Live Devotee Radar',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  const Flexible(
+                    child: Text(
+                      'Live Devotee Radar',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
                 color: const Color(0xFF10B981).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
@@ -649,10 +656,10 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const CircleAvatar(radius: 3.5, backgroundColor: Color(0xFF10B981)),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
                   Text(
-                    '${radar.activeCount} Online · ${radar.hotCount} High Intent',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
+                    '${radar.activeCount} Online · ${radar.hotCount} Hot',
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
                   ),
                 ],
               ),
@@ -710,44 +717,54 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Text(visitor.flag, style: const TextStyle(fontSize: 16)),
-                  const SizedBox(width: 6),
-                  Text(
-                    visitor.city,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4),
+              Expanded(
+                child: Row(
+                  children: [
+                    Text(visitor.flag, style: const TextStyle(fontSize: 16)),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        visitor.city,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
+                      ),
                     ),
-                    child: Text(
-                      '${minutes}m ${seconds}s',
-                      style: const TextStyle(fontSize: 10, color: Colors.white70),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        '${minutes}m ${seconds}s',
+                        style: const TextStyle(fontSize: 10, color: Colors.white70),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: isHot
-                      ? ManagerTheme.brandGold.withValues(alpha: 0.15)
-                      : ManagerTheme.brandEmerald.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
+                  ],
                 ),
-                child: Text(
-                  '${visitor.intentScore}% ${visitor.intentLabel}',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: isHot ? ManagerTheme.brandGold : ManagerTheme.brandEmerald,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isHot
+                        ? ManagerTheme.brandGold.withValues(alpha: 0.15)
+                        : ManagerTheme.brandEmerald.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    '${visitor.intentScore}% ${visitor.intentLabel}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: isHot ? ManagerTheme.brandGold : ManagerTheme.brandEmerald,
+                    ),
                   ),
                 ),
               ),

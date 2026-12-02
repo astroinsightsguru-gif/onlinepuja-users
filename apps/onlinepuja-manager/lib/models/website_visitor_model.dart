@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class WebsiteVisitor {
   final String id;
   final String ip;
@@ -46,28 +48,65 @@ class WebsiteVisitor {
     return fallback;
   }
 
+  static String _fixMojibake(String input) {
+    if (input.isEmpty) return input;
+    if (!input.contains('ðŸ') && !input.contains('Ã') && !input.contains('â€')) {
+      return input;
+    }
+    try {
+      final bytes = latin1.encode(input);
+      final repaired = utf8.decode(bytes, allowMalformed: true);
+      if (!repaired.contains('\uFFFD') && !repaired.contains('ðŸ')) {
+        return repaired;
+      }
+    } catch (_) {}
+    return input;
+  }
+
+  static String _normalizeFlag(dynamic rawFlag, String country) {
+    final fixed = _fixMojibake(rawFlag?.toString().trim() ?? '');
+    if (fixed.isNotEmpty &&
+        !fixed.contains('ð') &&
+        !fixed.contains('Ÿ') &&
+        !fixed.contains('\uFFFD')) {
+      return fixed;
+    }
+    final c = country.toLowerCase();
+    if (c.contains('india') || c.isEmpty) return '🇮🇳';
+    if (c.contains('united states') || c.contains('usa')) return '🇺🇸';
+    if (c.contains('united kingdom') || c.contains('uk')) return '🇬🇧';
+    if (c.contains('uae') || c.contains('emirates')) return '🇦🇪';
+    if (c.contains('canada')) return '🇨🇦';
+    if (c.contains('australia')) return '🇦🇺';
+    if (c.contains('singapore')) return '🇸🇬';
+    return '🌐';
+  }
+
   factory WebsiteVisitor.fromJson(Map<String, dynamic> json) {
+    final country = _fixMojibake(json['country']?.toString() ?? 'India');
     return WebsiteVisitor(
       id: json['id']?.toString() ?? 'visitor_${DateTime.now().millisecondsSinceEpoch}',
       ip: json['ip']?.toString() ?? '200.234.41.x',
-      city: json['city']?.toString() ?? 'Varanasi',
-      country: json['country']?.toString() ?? 'India',
-      flag: json['flag']?.toString() ?? '🇮🇳',
+      city: _fixMojibake(json['city']?.toString() ?? 'Varanasi'),
+      country: country,
+      flag: _normalizeFlag(json['flag'], country),
       currentPage: json['current_page']?.toString() ?? json['currentPage']?.toString() ?? '/puja',
-      pageTitle: json['page_title']?.toString() ?? json['pageTitle']?.toString() ?? 'Varanasi Temple Pujas',
-      referrer: json['referrer']?.toString() ?? 'Google Search / Direct',
+      pageTitle: _fixMojibake(json['page_title']?.toString() ?? json['pageTitle']?.toString() ?? 'Varanasi Temple Pujas'),
+      referrer: _fixMojibake(json['referrer']?.toString() ?? 'Google Search / Direct'),
       durationSeconds: _parseInt(json['duration_seconds'] ?? json['durationSeconds'], 120),
       scrollDepth: _parseInt(json['scroll_depth'] ?? json['scrollDepth'], 75),
       intentScore: _parseInt(json['intent_score'] ?? json['intentScore'], 80),
-      intentLabel: json['intent_label']?.toString() ?? json['intentLabel']?.toString() ?? 'High Intent',
+      intentLabel: _fixMojibake(json['intent_label']?.toString() ?? json['intentLabel']?.toString() ?? 'High Intent'),
       device: json['device']?.toString() ?? 'Mobile Web',
       isOnline: json['is_online'] == true || json['isOnline'] == true,
       lastActive: json['last_active'] != null
           ? DateTime.tryParse(json['last_active'].toString()) ?? DateTime.now()
           : DateTime.now(),
-      devoteeName: json['devotee_name']?.toString() ?? json['devoteeName']?.toString(),
+      devoteeName: json['devotee_name'] != null || json['devoteeName'] != null
+          ? _fixMojibake((json['devotee_name'] ?? json['devoteeName']).toString())
+          : null,
       devoteePhone: json['devotee_phone']?.toString() ?? json['devoteePhone']?.toString(),
-      gotra: json['gotra']?.toString(),
+      gotra: json['gotra'] != null ? _fixMojibake(json['gotra'].toString()) : null,
     );
   }
 
