@@ -66,12 +66,12 @@ class DevoteeLeadModel {
       parsedNotes = [json['notes'].toString()];
     }
 
-    final rawStage = (json['stage'] ?? json['status'] ?? 'inquiry').toString().trim().toLowerCase();
+    final rawStage = (json['stage'] ?? json['status'] ?? 'new').toString().trim().toLowerCase();
     final normalizedStage = () {
-      if (rawStage == 'new' || rawStage.isEmpty) return 'inquiry';
-      if (rawStage == 'contacted' || rawStage == 'calling') return 'consultation';
-      if (rawStage == 'quote_sent') return 'proposal_sent';
-      if (rawStage == 'won' || rawStage == 'paid') return 'sankalp_booked';
+      if (rawStage == 'inquiry' || rawStage.isEmpty) return 'new';
+      if (rawStage == 'calling' || rawStage == 'consultation') return 'qualified';
+      if (rawStage == 'quote_sent' || rawStage == 'proposal_sent') return 'proposal';
+      if (rawStage == 'sankalp_booked' || rawStage == 'paid' || rawStage == 'completed') return 'won';
       return rawStage;
     }();
 
@@ -83,7 +83,7 @@ class DevoteeLeadModel {
       city: (json['city'] ?? 'Varanasi').toString(),
       gotra: (json['gotra'] ?? 'Kashyap').toString(),
       rashi: (json['rashi'] ?? '').toString(),
-      pujaInterest: (json['puja_interest'] ?? json['puja_name'] ?? 'Vedic Puja').toString(),
+      pujaInterest: (json['interested_puja'] ?? json['puja_interest'] ?? json['puja_name'] ?? 'Vedic Puja').toString(),
       dakshinaValue: double.tryParse((json['dakshina_value'] ?? json['deal_value'] ?? json['amount'] ?? '2100').toString()) ?? 2100.0,
       stage: normalizedStage,
       source: (json['source'] ?? json['source_channel'] ?? 'whatsapp').toString(),

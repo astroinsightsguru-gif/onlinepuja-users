@@ -21,6 +21,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
   bool _isLoadingContacts = true;
   List<Map<String, dynamic>> _contacts = [];
   Map<String, dynamic> _contactSummary = {};
+  String? _contactsError;
   String _contactFilter = 'all'; // 'all', 'devotee', 'astrologer'
   String _contactSearch = '';
 
@@ -28,6 +29,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
   bool _isLoadingLeads = true;
   List<Map<String, dynamic>> _leads = [];
   Map<String, dynamic> _leadSummary = {};
+  String? _leadsError;
   String _selectedStage = 'all';
   String _leadSearch = '';
 
@@ -53,24 +55,36 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
   }
 
   Future<void> _loadContacts() async {
-    setState(() => _isLoadingContacts = true);
+    setState(() {
+      _isLoadingContacts = true;
+      _contactsError = null;
+    });
     final res = await _api.fetchContacts(type: _contactFilter, search: _contactSearch);
     if (mounted) {
       setState(() {
         _contacts = List<Map<String, dynamic>>.from(res['contacts'] ?? []);
         _contactSummary = Map<String, dynamic>.from(res['summary'] ?? {});
+        if (res['success'] == false) {
+          _contactsError = res['error']?.toString() ?? 'Could not sync contacts. Please retry.';
+        }
         _isLoadingContacts = false;
       });
     }
   }
 
   Future<void> _loadLeads() async {
-    setState(() => _isLoadingLeads = true);
+    setState(() {
+      _isLoadingLeads = true;
+      _leadsError = null;
+    });
     final res = await _api.fetchLeads(stage: _selectedStage, search: _leadSearch);
     if (mounted) {
       setState(() {
         _leads = List<Map<String, dynamic>>.from(res['leads'] ?? []);
         _leadSummary = Map<String, dynamic>.from(res['summary'] ?? {});
+        if (res['success'] == false) {
+          _leadsError = res['error']?.toString() ?? 'Could not sync leads. Please retry.';
+        }
         _isLoadingLeads = false;
       });
     }
@@ -91,16 +105,27 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
   Future<void> _assignPanditDialog(Map<String, dynamic> lead) async {
     final leadId = int.tryParse(lead['id']?.toString() ?? '') ?? 0;
     if (leadId == 0) return;
-    final pandits = _contacts.where((c) => c['role'] == 'astrologer').toList();
+    var pandits = _contacts.where((c) => c['role'] == 'astrologer').toList();
 
     if (pandits.isEmpty) {
+      final astroRes = await _api.fetchContacts(type: 'astrologer');
+      pandits = List<Map<String, dynamic>>.from(astroRes['contacts'] ?? []);
+    }
+
+    if (!mounted) return;
+    if (pandits.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No pandits or astrologers loaded. Please refresh directory.')),
+        const SnackBar(content: Text('No verified pandits or astrologers found.')),
       );
       return;
     }
 
-    int? selectedPanditId = int.tryParse(pandits.first['id']?.toString() ?? '');
+    int _extractPanditId(Map<String, dynamic> p) {
+      final raw = (p['raw_id'] ?? p['id'] ?? '').toString().replaceFirst('astrologer_', '');
+      return int.tryParse(raw) ?? 0;
+    }
+
+    int? selectedPanditId = _extractPanditId(pandits.first);
     final messenger = ScaffoldMessenger.of(context);
 
     await showDialog(
@@ -142,7 +167,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                     items: pandits.map((p) {
                       final pName = p['name']?.toString() ?? 'Vedic Pandit';
                       final pPhone = p['phone']?.toString() ?? '';
-                      final pId = int.tryParse(p['id']?.toString() ?? '') ?? 0;
+                      final pId = _extractPanditId(p);
                       return DropdownMenuItem<int>(
                         value: pId,
                         child: Text('$pName ($pPhone)'),
@@ -442,7 +467,11 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                         children: [
                           const Icon(Icons.people_outline_rounded, size: 42, color: Colors.white24),
                           const SizedBox(height: 10),
-                          const Text('No contacts found matching criteria.', style: TextStyle(color: Colors.white54)),
+                          Text(
+                            _contactsError ?? 'No contacts found matching criteria.',
+                            style: TextStyle(color: _contactsError != null ? Colors.redAccent : Colors.white54),
+                            textAlign: TextAlign.center,
+                          ),
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
                             onPressed: _loadContacts,

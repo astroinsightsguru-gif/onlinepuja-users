@@ -16,10 +16,12 @@ class LeadsPipelineScreen extends StatefulWidget {
 class _LeadsPipelineScreenState extends State<LeadsPipelineScreen> {
   final List<Map<String, String>> _stages = [
     {'id': 'all', 'label': 'All Devotees'},
-    {'id': 'inquiry', 'label': 'New Inquiries'},
-    {'id': 'consultation', 'label': 'Pandit Call'},
-    {'id': 'proposal_sent', 'label': 'Quote Sent'},
-    {'id': 'sankalp_booked', 'label': 'Sankalp Booked'},
+    {'id': 'new', 'label': 'New Inquiries'},
+    {'id': 'contacted', 'label': 'Contacted'},
+    {'id': 'qualified', 'label': 'Pandit Call'},
+    {'id': 'proposal', 'label': 'Quote Sent'},
+    {'id': 'won', 'label': 'Sankalp Booked'},
+    {'id': 'lost', 'label': 'Lost'},
   ];
 
   void _showAddNoteDialog(BuildContext context, DevoteeLeadModel lead, DevoteeLeadProvider provider) {
@@ -72,11 +74,12 @@ class _LeadsPipelineScreenState extends State<LeadsPipelineScreen> {
             Text('Update Pipeline Stage for ${lead.name}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
             const SizedBox(height: 14),
             ...[
-              {'stage': 'inquiry', 'label': '1. New Inquiry (Inbound Lead)'},
-              {'stage': 'consultation', 'label': '2. Pandit Consultation Scheduled'},
-              {'stage': 'proposal_sent', 'label': '3. Custom Dakshina Proposal Sent'},
-              {'stage': 'sankalp_booked', 'label': '4. Sankalp Confirmed & Paid'},
-              {'stage': 'completed', 'label': '5. Puja Performed & Prasad Sent'},
+              {'stage': 'new', 'label': '1. New Inquiry (Inbound Lead)'},
+              {'stage': 'contacted', 'label': '2. Contacted on Call / WhatsApp'},
+              {'stage': 'qualified', 'label': '3. Pandit Consultation / Qualified'},
+              {'stage': 'proposal', 'label': '4. Custom Dakshina Proposal Sent'},
+              {'stage': 'won', 'label': '5. Sankalp Confirmed & Paid'},
+              {'stage': 'lost', 'label': '6. Closed / Lost'},
             ].map((s) => ListTile(
               leading: Icon(
                 lead.stage == s['stage'] ? Icons.radio_button_checked : Icons.radio_button_off,
@@ -160,6 +163,22 @@ class _LeadsPipelineScreenState extends State<LeadsPipelineScreen> {
               }).toList(),
             ),
           ),
+
+          if (leadProvider.errorMessage != null)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.redAccent.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
+              ),
+              child: Text(
+                leadProvider.errorMessage!,
+                style: const TextStyle(color: Colors.redAccent, fontSize: 11.5),
+              ),
+            ),
 
           // Devotees List
           Expanded(

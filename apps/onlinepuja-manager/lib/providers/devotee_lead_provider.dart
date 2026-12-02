@@ -28,13 +28,13 @@ class DevoteeLeadProvider extends ChangeNotifier {
     return _leads.where((l) => l.stage == _selectedStage).toList();
   }
 
-  int get totalInquiries => _leads.where((l) => l.stage == 'inquiry').length;
-  int get totalConsultations => _leads.where((l) => l.stage == 'consultation').length;
-  int get totalProposals => _leads.where((l) => l.stage == 'proposal_sent').length;
-  int get totalBooked => _leads.where((l) => l.stage == 'sankalp_booked').length;
+  int get totalInquiries => _leads.where((l) => l.stage == 'new').length;
+  int get totalConsultations => _leads.where((l) => l.stage == 'qualified' || l.stage == 'contacted').length;
+  int get totalProposals => _leads.where((l) => l.stage == 'proposal').length;
+  int get totalBooked => _leads.where((l) => l.stage == 'won').length;
 
   double get totalBookedValue => _leads
-      .where((l) => l.stage == 'sankalp_booked')
+      .where((l) => l.stage == 'won')
       .fold(0.0, (sum, l) => sum + l.dakshinaValue);
 
   void setFilterStage(String stage) {
@@ -54,6 +54,8 @@ class DevoteeLeadProvider extends ChangeNotifier {
         if (decoded['leads'] is List) {
           _leads = (decoded['leads'] as List).map((i) => DevoteeLeadModel.fromJson(Map<String, dynamic>.from(i))).toList();
         }
+      } else {
+        _errorMessage = 'Failed to sync leads (HTTP ${res.statusCode})';
       }
     } catch (e) {
       _errorMessage = 'Could not sync leads from server ($e)';
@@ -91,13 +93,22 @@ class DevoteeLeadProvider extends ChangeNotifier {
       notifyListeners();
 
       try {
-        await http.post(
+        final res = await http.post(
           Uri.parse('${apiService.baseUrl}/leads/$leadId/stage'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode({'stage': newStage}),
         ).timeout(const Duration(seconds: 6));
-        return true;
-      } catch (_) {
+        if (res.statusCode == 200) {
+          return true;
+        }
+        _leads[idx] = old;
+        _errorMessage = 'Stage update rejected (HTTP ${res.statusCode})';
+        notifyListeners();
+        return false;
+      } catch (e) {
+        _leads[idx] = old;
+        _errorMessage = 'Could not update stage: $e';
+        notifyListeners();
         return false;
       }
     }
@@ -133,13 +144,22 @@ class DevoteeLeadProvider extends ChangeNotifier {
       notifyListeners();
 
       try {
-        await http.post(
+        final res = await http.post(
           Uri.parse('${apiService.baseUrl}/leads/$leadId/note'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode({'note': note}),
         ).timeout(const Duration(seconds: 6));
-        return true;
-      } catch (_) {
+        if (res.statusCode == 200) {
+          return true;
+        }
+        _leads[idx] = old;
+        _errorMessage = 'Failed to save note (HTTP ${res.statusCode})';
+        notifyListeners();
+        return false;
+      } catch (e) {
+        _leads[idx] = old;
+        _errorMessage = 'Could not save note: $e';
+        notifyListeners();
         return false;
       }
     }
