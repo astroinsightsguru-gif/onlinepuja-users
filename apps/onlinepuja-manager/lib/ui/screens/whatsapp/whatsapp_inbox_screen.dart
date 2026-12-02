@@ -10,7 +10,9 @@ import '../../../services/manager_api_service.dart';
 import '../../../theme/manager_theme.dart';
 
 class WhatsAppInboxScreen extends StatefulWidget {
-  const WhatsAppInboxScreen({super.key});
+  final ValueChanged<bool>? onChatFocusChanged;
+
+  const WhatsAppInboxScreen({super.key, this.onChatFocusChanged});
 
   @override
   State<WhatsAppInboxScreen> createState() => _WhatsAppInboxScreenState();
@@ -35,6 +37,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
   Timer? _pollingTimer;
   Map<String, dynamic>? _replyingTo;
   bool _showInChatSearch = false;
+  bool _showQuickTemplates = false;
   String _inChatSearchQuery = '';
   final TextEditingController _inChatSearchController = TextEditingController();
 
@@ -129,6 +132,9 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
       _inChatSearchQuery = '';
       _inChatSearchController.clear();
     });
+    if (MediaQuery.of(context).size.width < 900) {
+      widget.onChatFocusChanged?.call(true);
+    }
 
     final jid = thread['remote_jid']?.toString() ?? '';
     final msgs = await _api.fetchWhatsappMessages(jid);
@@ -834,7 +840,6 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
 
   Widget _buildChatPane({required bool isMobile}) {
     final t = _selectedThread!;
-    final isAi = t['is_ai_handling'] == true;
 
     return SafeArea(
       top: isMobile,
@@ -846,53 +851,6 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
           _buildChatSubHeaderBar(t),
           if (_showInChatSearch) _buildInChatSearchBar(),
           const Divider(height: 1, color: Color(0xFF222D34)),
-
-        // 🛑 Emergency AI Kill-Switch / Human Takeover Alert Banner
-        if (!isAi)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFF451A03), Color(0xFF1E1B4B)],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              ),
-              border: Border(bottom: BorderSide(color: Color(0xFFF59E0B), width: 0.8)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.shield_rounded, color: Color(0xFFFBBF24), size: 16),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    '🛡️ Human Takeover Active: AI bot auto-replies muted for this devotee.',
-                    style: TextStyle(color: Color(0xFFFDE68A), fontSize: 11.5, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                InkWell(
-                  onTap: () => _toggleAi(true),
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F766E),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFF2DD4BF), width: 0.8),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.smart_toy_rounded, size: 12, color: Colors.white),
-                        SizedBox(width: 4),
-                        Text('Resume AI', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
 
         // Message Canvas
         Expanded(
@@ -1026,8 +984,8 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                     ),
         ),
 
-        // Intelligent Vedic Suggestion Pill Strip
-        _buildIntelligentPillStrip(),
+        // Intelligent Vedic Suggestion Pill Strip (Collapsible to maximize chat height)
+        if (_showQuickTemplates) _buildIntelligentPillStrip(),
 
         // Clean Modern Message Input Bar
         _buildComposerBar(),
@@ -1203,47 +1161,44 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
         : 'WhatsApp Media Attachment';
 
     return Container(
-      width: 230,
-      padding: const EdgeInsets.all(10),
+      width: 220,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.25),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: ManagerTheme.brandGold.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(8),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: ManagerTheme.brandGold.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Icon(icon, color: ManagerTheme.brandGold, size: 16),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
                 ),
-                child: Icon(icon, color: ManagerTheme.brandGold, size: 18),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Gateway did not cache file preview',
-                      style: TextStyle(color: Colors.white54, fontSize: 10),
-                    ),
-                  ],
+                const Text(
+                  'No cached preview',
+                  style: TextStyle(color: Colors.white54, fontSize: 9.5),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (!isOutbound) ...[
-            const SizedBox(height: 8),
+            const SizedBox(width: 6),
             InkWell(
               onTap: () {
                 _messageController.text =
@@ -1252,22 +1207,15 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
               },
               borderRadius: BorderRadius.circular(6),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF25D366).withValues(alpha: 0.14),
+                  color: const Color(0xFF25D366).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: const Color(0xFF25D366).withValues(alpha: 0.4)),
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.refresh_rounded, size: 13, color: Color(0xFF25D366)),
-                    SizedBox(width: 5),
-                    Text(
-                      'Request Resend',
-                      style: TextStyle(color: Color(0xFF25D366), fontSize: 10.5, fontWeight: FontWeight.bold),
-                    ),
-                  ],
+                child: const Text(
+                  'Resend',
+                  style: TextStyle(color: Color(0xFF25D366), fontSize: 10, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
@@ -1607,7 +1555,10 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                 icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
-                onPressed: () => setState(() => _selectedThread = null),
+                onPressed: () {
+                  setState(() => _selectedThread = null);
+                  widget.onChatFocusChanged?.call(false);
+                },
               ),
             if (isMobile) const SizedBox(width: 8),
 
@@ -1950,7 +1901,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
             ),
             const SizedBox(width: 4),
             Text(
-              isAi ? 'Kill AI' : 'Human Mode',
+              isAi ? 'Kill AI' : 'Human · Resume AI',
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.bold,
@@ -2047,7 +1998,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     final replyMsg = _replyingTo?['message']?.toString().trim() ?? '';
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
       color: const Color(0xFF111B21),
       child: SafeArea(
         top: false,
@@ -2099,10 +2050,24 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
               children: [
             // Quick Attachment / Actions Menu
             IconButton(
-              icon: const Icon(Icons.add_circle_outline_rounded, color: Colors.white70, size: 22),
+              icon: const Icon(Icons.add_circle_outline_rounded, color: Colors.white70, size: 21),
               tooltip: 'Attach Puja / Payment Link',
+              padding: const EdgeInsets.all(6),
+              constraints: const BoxConstraints(),
               onPressed: _showQuickAttachmentsSheet,
             ),
+            IconButton(
+              icon: Icon(
+                Icons.bolt_rounded,
+                color: _showQuickTemplates ? ManagerTheme.brandGold : Colors.white54,
+                size: 20,
+              ),
+              tooltip: 'Quick Vedic Templates',
+              padding: const EdgeInsets.all(6),
+              constraints: const BoxConstraints(),
+              onPressed: () => setState(() => _showQuickTemplates = !_showQuickTemplates),
+            ),
+            const SizedBox(width: 2),
 
             // Message TextField with Polish Icon
             Expanded(
@@ -2119,11 +2084,11 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                       child: TextField(
                         controller: _messageController,
                         minLines: 1,
-                        maxLines: 4,
+                        maxLines: 3,
                         decoration: InputDecoration(
                           hintText: 'Message $devoteeName...',
                           hintStyle: const TextStyle(color: Colors.white38, fontSize: 13.5),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           border: InputBorder.none,
                           isDense: true,
                         ),

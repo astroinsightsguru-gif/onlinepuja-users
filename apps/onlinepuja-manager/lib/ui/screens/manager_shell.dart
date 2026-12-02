@@ -40,6 +40,7 @@ class ManagerShell extends StatefulWidget {
 class _ManagerShellState extends State<ManagerShell> {
   int _currentIndex = 0;
   bool _isPostCallSheetOpen = false;
+  bool _hideBottomBarForChat = false;
 
   final List<Map<String, dynamic>> _rawDestinations = [
     {
@@ -610,7 +611,18 @@ class _ManagerShellState extends State<ManagerShell> {
       _currentIndex = 0;
     }
 
-    final screens = allowedDestinations.map((d) => d['screen'] as Widget).toList();
+    final screens = allowedDestinations.map((d) {
+      if (d['key'] == 'whatsapp') {
+        return WhatsAppInboxScreen(
+          onChatFocusChanged: (focused) {
+            if (_hideBottomBarForChat != focused && mounted) {
+              setState(() => _hideBottomBarForChat = focused);
+            }
+          },
+        );
+      }
+      return d['screen'] as Widget;
+    }).toList();
 
     // Auto-trigger post call action sheet when call completes
     if (callProvider.lastCompletedCall != null && !_isPostCallSheetOpen) {
@@ -646,8 +658,10 @@ class _ManagerShellState extends State<ManagerShell> {
         ],
       ),
 
-      // World-Class 5-Tab Bottom Navigation Dock
-      bottomNavigationBar: Container(
+      // World-Class 5-Tab Bottom Navigation Dock (hidden when in focused WhatsApp mobile chat)
+      bottomNavigationBar: (_hideBottomBarForChat && _currentIndex == 2)
+          ? null
+          : Container(
         decoration: BoxDecoration(
           color: const Color(0xFF0F172A),
           border: const Border(
