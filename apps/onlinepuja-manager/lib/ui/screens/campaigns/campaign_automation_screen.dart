@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:onlinepuja_manager/providers/language_provider.dart';
 import 'package:onlinepuja_manager/services/manager_api_service.dart';
 import 'package:onlinepuja_manager/theme/manager_theme.dart';
 
@@ -18,6 +21,18 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
 
   List<Map<String, dynamic>> _channels = [];
   List<Map<String, dynamic>> _campaigns = [];
+
+  static String _fixMojibake(String input) {
+    if (input.isEmpty) return input;
+    if (!input.contains('ðŸ') && !input.contains('â‚¹') && !input.contains('â˜€') && !input.contains('Ã')) {
+      return input;
+    }
+    try {
+      final repaired = utf8.decode(latin1.encode(input), allowMalformed: true);
+      if (!repaired.contains('\uFFFD')) return repaired;
+    } catch (_) {}
+    return input;
+  }
 
   @override
   void initState() {
@@ -192,12 +207,14 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
                       channel: selectedChannel,
                     );
                     if (mounted) {
+                      final ok = res['success'] == true || res['status'] == 200;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(res['message']?.toString() ?? 'Campaign dispatched successfully!'),
-                          backgroundColor: ManagerTheme.brandEmerald,
+                          content: Text(res['message']?.toString() ?? (ok ? 'Campaign dispatched successfully!' : 'Broadcast failed.')),
+                          backgroundColor: ok ? ManagerTheme.brandEmerald : Colors.redAccent,
                         ),
                       );
+                      if (ok) _loadTelemetry();
                     }
                   },
                 ),
@@ -214,12 +231,18 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<LanguageProvider>();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Campaign Automation Control'),
+        title: Text(lang.bi('Campaign Automation Control', 'अभियान ऑटोमेशन नियंत्रण')),
         actions: [
           IconButton(
-            tooltip: 'Compose Blast',
+            tooltip: lang.bi('Refresh', 'रीफ़्रेश करें'),
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+            onPressed: _loadTelemetry,
+          ),
+          IconButton(
+            tooltip: lang.bi('Compose Blast', 'नया अभियान भेजें'),
             icon: const Icon(Icons.add_circle_outline_rounded, color: ManagerTheme.brandGold),
             onPressed: _showComposeBroadcastModal,
           ),
@@ -229,18 +252,39 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
         backgroundColor: ManagerTheme.brandGold,
         foregroundColor: Colors.black,
         icon: const Icon(Icons.campaign_rounded),
-        label: const Text('New Omnichannel Blast', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(lang.bi('New Omnichannel Blast', 'नया मल्टी-चैनल ब्लास्ट'), style: const TextStyle(fontWeight: FontWeight.bold)),
         onPressed: _showComposeBroadcastModal,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: ManagerTheme.brandGold))
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+          : (_channels.isEmpty && _campaigns.isEmpty)
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.campaign_outlined, size: 42, color: Colors.white24),
+                      const SizedBox(height: 10),
+                      Text(lang.bi('Could not load campaign telemetry.', 'अभियान डेटा लोड नहीं हो सका।'), style: const TextStyle(color: Colors.white54)),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _loadTelemetry,
+                        icon: const Icon(Icons.refresh_rounded, size: 16, color: ManagerTheme.brandGold),
+                        label: Text(lang.bi('Retry', 'पुनः प्रयास करें'), style: const TextStyle(color: ManagerTheme.brandGold)),
+                      ),
+                    ],
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _loadTelemetry,
+                  color: ManagerTheme.brandGold,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. Channel Connectivity Health Cards
-            const Text('Connected Marketing Engines', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+            Text(lang.bi('Connected Marketing Engines', 'जुड़े मार्केटिंग इंजन'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
             const SizedBox(height: 12),
             ListView.separated(
               shrinkWrap: true,
@@ -334,11 +378,11 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, i) {
                 final c = _campaigns[i];
-                final title = c['title']?.toString() ?? 'Campaign';
-                final subtitle = c['subtitle']?.toString() ?? '';
-                final channels = c['channels']?.toString() ?? '';
-                final cadence = c['cadence']?.toString() ?? '';
-                final converted = c['converted']?.toString() ?? '0';
+                final title = _fixMojibake(c['title']?.toString() ?? 'Campaign');
+                final subtitle = _fixMojibake(c['subtitle']?.toString() ?? '');
+                final channels = _fixMojibake(c['channels']?.toString() ?? '');
+                final cadence = _fixMojibake(c['cadence']?.toString() ?? '');
+                final converted = _fixMojibake(c['converted']?.toString() ?? '0');
                 final rawActive = c['is_active'];
                 final isActive = rawActive == true || rawActive == 1 || rawActive?.toString() == '1' || rawActive?.toString().toLowerCase() == 'true';
 
@@ -384,7 +428,14 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
                             child: Text(channels, style: const TextStyle(fontSize: 10, color: Colors.indigoAccent, fontWeight: FontWeight.bold)),
                           ),
                           const SizedBox(width: 8),
-                          Text('Cadence: $cadence', style: const TextStyle(fontSize: 11, color: Colors.white54)),
+                          Expanded(
+                            child: Text(
+                              'Cadence: $cadence',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: Colors.white54),
+                            ),
+                          ),
                         ],
                       ),
                       const Divider(color: Colors.white10, height: 20),
@@ -417,9 +468,10 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
                 );
               },
             ),
-            const SizedBox(height: 60),
+            const SizedBox(height: 92),
           ],
         ),
+      ),
       ),
     );
   }
