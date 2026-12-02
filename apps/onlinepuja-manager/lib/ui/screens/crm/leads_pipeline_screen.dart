@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../models/devotee_lead_model.dart';
 import '../../../providers/call_provider.dart';
 import '../../../providers/devotee_lead_provider.dart';
+import '../../../providers/language_provider.dart';
 import '../../../theme/manager_theme.dart';
 
 class LeadsPipelineScreen extends StatefulWidget {
@@ -14,16 +15,6 @@ class LeadsPipelineScreen extends StatefulWidget {
 }
 
 class _LeadsPipelineScreenState extends State<LeadsPipelineScreen> {
-  final List<Map<String, String>> _stages = [
-    {'id': 'all', 'label': 'All Devotees'},
-    {'id': 'new', 'label': 'New Inquiries'},
-    {'id': 'contacted', 'label': 'Contacted'},
-    {'id': 'qualified', 'label': 'Pandit Call'},
-    {'id': 'proposal', 'label': 'Quote Sent'},
-    {'id': 'won', 'label': 'Sankalp Booked'},
-    {'id': 'lost', 'label': 'Lost'},
-  ];
-
   void _showAddNoteDialog(BuildContext context, DevoteeLeadModel lead, DevoteeLeadProvider provider) {
     final noteCtrl = TextEditingController();
     showDialog(
@@ -101,17 +92,31 @@ class _LeadsPipelineScreenState extends State<LeadsPipelineScreen> {
   Widget build(BuildContext context) {
     final leadProvider = Provider.of<DevoteeLeadProvider>(context);
     final callProvider = Provider.of<CallProvider>(context);
+    final lang = Provider.of<LanguageProvider>(context);
+
+    final stagesLocalized = [
+      {'id': 'all', 'label': lang.bi('All Devotees', 'सभी भक्तजन')},
+      {'id': 'new', 'label': lang.bi('New Inquiries', 'नई पूछताछ')},
+      {'id': 'contacted', 'label': lang.bi('Contacted', 'संपर्क किया')},
+      {'id': 'qualified', 'label': lang.bi('Pandit Call', 'पंडित कॉल')},
+      {'id': 'proposal', 'label': lang.bi('Quote Sent', 'प्रस्ताव भेजा')},
+      {'id': 'won', 'label': lang.bi('Sankalp Booked', 'संकल्प बुक')},
+      {'id': 'lost', 'label': lang.bi('Lost', 'बंद')},
+    ];
 
     return Scaffold(
       backgroundColor: ManagerTheme.backgroundDark,
       appBar: AppBar(
         backgroundColor: ManagerTheme.surfaceDark,
         elevation: 0,
-        title: const Row(
+        title: Row(
           children: [
-            Text('🙏', style: TextStyle(fontSize: 18)),
-            SizedBox(width: 8),
-            Text('Devotee Life-Cycle CRM', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            const Text('🙏', style: TextStyle(fontSize: 18)),
+            const SizedBox(width: 8),
+            Text(
+              lang.bi('Devotee Life-Cycle CRM', 'भक्त जीवनचक्र CRM'),
+              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
         actions: [
@@ -130,10 +135,10 @@ class _LeadsPipelineScreenState extends State<LeadsPipelineScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _metricItem('Total Devotees', '${leadProvider.leads.length}', Colors.white),
-                _metricItem('Inquiries', '${leadProvider.totalInquiries}', Colors.amber),
-                _metricItem('Consultations', '${leadProvider.totalConsultations}', const Color(0xFF60A5FA)),
-                _metricItem('Booked', '₹${leadProvider.totalBookedValue.toStringAsFixed(0)}', ManagerTheme.brandGold),
+                _metricItem(lang.bi('Total Devotees', 'कुल भक्त'), '${leadProvider.leads.length}', Colors.white),
+                _metricItem(lang.bi('Inquiries', 'पूछताछ'), '${leadProvider.totalInquiries}', Colors.amber),
+                _metricItem(lang.bi('Consultations', 'परामर्श'), '${leadProvider.totalConsultations}', const Color(0xFF60A5FA)),
+                _metricItem(lang.bi('Booked', 'बुकिंग'), '₹${leadProvider.totalBookedValue.toStringAsFixed(0)}', ManagerTheme.brandGold),
               ],
             ),
           ),
@@ -143,7 +148,7 @@ class _LeadsPipelineScreenState extends State<LeadsPipelineScreen> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
-              children: _stages.map((st) {
+              children: stagesLocalized.map((st) {
                 final isSelected = leadProvider.selectedStage == st['id'];
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),

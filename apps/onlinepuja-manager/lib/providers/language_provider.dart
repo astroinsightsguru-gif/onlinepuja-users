@@ -1,19 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LanguageProvider extends ChangeNotifier {
+  static const String _prefKey = 'manager_is_hindi';
   bool _isHindi = false;
+
+  LanguageProvider() {
+    _loadSavedLanguage();
+  }
 
   bool get isHindi => _isHindi;
   String get currentLanguageCode => _isHindi ? 'hi' : 'en';
 
+  String bi(String en, String hi) => _isHindi ? hi : en;
+
+  Future<void> _loadSavedLanguage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getBool(_prefKey);
+      if (saved != null && saved != _isHindi) {
+        _isHindi = saved;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _persistLanguage(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefKey, value);
+    } catch (_) {}
+  }
+
   void toggleLanguage() {
     _isHindi = !_isHindi;
+    _persistLanguage(_isHindi);
     notifyListeners();
   }
 
   void setHindi(bool value) {
     if (_isHindi != value) {
       _isHindi = value;
+      _persistLanguage(_isHindi);
       notifyListeners();
     }
   }

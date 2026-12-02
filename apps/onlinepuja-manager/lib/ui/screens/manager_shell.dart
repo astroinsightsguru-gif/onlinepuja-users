@@ -275,59 +275,6 @@ class _ManagerShellState extends State<ManagerShell> {
   }
 
   void _showMasterHubLauncher(BuildContext context, ManagerAuthSession session) {
-    final clusters = [
-      {
-        'title': 'Sales & Devotee CRM',
-        'icon': Icons.point_of_sale_rounded,
-        'color': ManagerTheme.brandGold,
-        'items': [
-          {'name': 'Live Radar', 'icon': Icons.radar_rounded, 'color': ManagerTheme.brandGold, 'module': null, 'target': const LiveRadarScreen()},
-          {'name': 'Devotees & Gotra Vault', 'icon': Icons.people_alt_rounded, 'color': const Color(0xFFF59E0B), 'module': 'crm', 'target': const CrmHubScreen()},
-          {'name': 'Devotee Leads Pipeline', 'icon': Icons.view_kanban_rounded, 'color': const Color(0xFFFBBF24), 'module': 'crm', 'target': const LeadsPipelineScreen()},
-          {'name': 'Smart Dialer', 'icon': Icons.phone_in_talk_rounded, 'color': const Color(0xFF25D366), 'module': 'crm', 'target': const DialerScreen()},
-          {'name': 'Master Bookings & Revenue', 'icon': Icons.account_balance_wallet_rounded, 'color': const Color(0xFF34D399), 'module': 'finance', 'target': const MasterBookingsScreen()},
-          {'name': 'Dynamic Quotations Desk', 'icon': Icons.description_rounded, 'color': const Color(0xFF60A5FA), 'module': 'finance', 'target': const QuotationDeskScreen()},
-          {'name': 'WhatsApp Devotee Inbox', 'icon': Icons.chat_bubble_rounded, 'color': const Color(0xFF25D366), 'module': 'campaigns', 'target': const WhatsAppInboxScreen()},
-        ],
-      },
-      {
-        'title': 'Sacred Puja Operations',
-        'icon': Icons.temple_hindu_rounded,
-        'color': const Color(0xFFF59E0B),
-        'items': [
-          {'name': 'Sankalp Fulfillment & Video', 'icon': Icons.local_shipping_rounded, 'color': const Color(0xFF60A5FA), 'module': 'crm', 'target': const SankalpFulfillmentScreen()},
-          {'name': 'Astrologers & Pandits Hub', 'icon': Icons.self_improvement_rounded, 'color': const Color(0xFFF59E0B), 'module': 'astrologers', 'target': const AstrologersHubScreen()},
-          {'name': 'Vedic Janampatri PDF Studio', 'icon': Icons.picture_as_pdf_rounded, 'color': const Color(0xFFFBBF24), 'module': 'kundli', 'target': const KundliStudioScreen()},
-          {'name': 'Puja Pricing & Banners Studio', 'icon': Icons.storefront_rounded, 'color': const Color(0xFFEC4899), 'module': 'crm', 'target': const BannerPujaStudioScreen()},
-        ],
-      },
-      {
-        'title': 'Autonomous Growth AI',
-        'icon': Icons.auto_awesome_rounded,
-        'color': const Color(0xFFA78BFA),
-        'items': [
-          {'name': 'Paperclip 8-Agent Squad', 'icon': Icons.hub_rounded, 'color': const Color(0xFFA78BFA), 'module': 'paperclip', 'target': const PaperclipSquadScreen(embedded: true)},
-          {'name': 'Growth AI Cockpit', 'icon': Icons.rocket_launch_rounded, 'color': ManagerTheme.brandGold, 'module': 'campaigns', 'target': const GrowthAiCockpitScreen()},
-          {'name': 'Social Autopilot & Publisher', 'icon': Icons.share_rounded, 'color': const Color(0xFFF43F5E), 'module': 'campaigns', 'target': const SocialManagementScreen()},
-          {'name': 'Vedic Blogs Studio & Publishing', 'icon': Icons.menu_book_rounded, 'color': const Color(0xFF34D399), 'module': 'seo', 'target': const BlogsManagementScreen()},
-          {'name': 'B2B Partner & Corporate Radar', 'icon': Icons.business_center_rounded, 'color': const Color(0xFF38BDF8), 'module': 'b2b', 'target': const B2bPartnerHubScreen()},
-          {'name': 'Vedic SEO & AEO Studio', 'icon': Icons.manage_search_rounded, 'color': const Color(0xFF34D399), 'module': 'seo', 'target': const VedicSeoAeoScreen()},
-          {'name': 'Social Studio & Reel Creator', 'icon': Icons.video_camera_back_rounded, 'color': const Color(0xFFF43F5E), 'module': 'campaigns', 'target': const SocialStudioScreen()},
-          {'name': 'Brevo Email Campaign Engine', 'icon': Icons.mail_rounded, 'color': const Color(0xFFFB923C), 'module': 'campaigns', 'target': const EmailCampaignHubScreen()},
-          {'name': 'Festival & Muhurat Automations', 'icon': Icons.celebration_rounded, 'color': const Color(0xFFE879F9), 'module': 'campaigns', 'target': const CampaignAutomationScreen()},
-        ],
-      },
-      {
-        'title': 'Platform & Team Governance',
-        'icon': Icons.admin_panel_settings_rounded,
-        'color': const Color(0xFFEC4899),
-        'items': [
-          {'name': 'Financial Ledger & Margins', 'icon': Icons.account_balance_wallet_rounded, 'color': const Color(0xFF10B981), 'module': 'finance', 'target': const FinanceHubScreen()},
-          {'name': 'Team Members & Role Access', 'icon': Icons.admin_panel_settings_rounded, 'color': const Color(0xFFEC4899), 'module': 'team', 'target': const TeamManagementScreen()},
-        ],
-      },
-    ];
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -335,57 +282,112 @@ class _ManagerShellState extends State<ManagerShell> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.85,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        expand: false,
-        builder: (_, scrollController) => Column(
-          children: [
-            Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 8),
-              width: 44,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white24,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: ManagerTheme.brandGold.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.dashboard_customize_rounded, color: ManagerTheme.brandGold, size: 20),
+      builder: (ctx) => Consumer<LanguageProvider>(
+        builder: (_, lang, __) {
+          final clusters = [
+            {
+              'title': lang.bi('Sales & Devotee CRM', 'बिक्री और भक्तजन CRM'),
+              'icon': Icons.point_of_sale_rounded,
+              'color': ManagerTheme.brandGold,
+              'items': [
+                {'name': lang.bi('Live Radar', 'लाइव रडार'), 'icon': Icons.radar_rounded, 'color': ManagerTheme.brandGold, 'module': null, 'target': const LiveRadarScreen()},
+                {'name': lang.bi('Devotees & Gotra Vault', 'भक्त और गोत्र वॉल्ट'), 'icon': Icons.people_alt_rounded, 'color': const Color(0xFFF59E0B), 'module': 'crm', 'target': const CrmHubScreen()},
+                {'name': lang.bi('Devotee Leads Pipeline', 'भक्त लीड पाइपलाइन'), 'icon': Icons.view_kanban_rounded, 'color': const Color(0xFFFBBF24), 'module': 'crm', 'target': const LeadsPipelineScreen()},
+                {'name': lang.bi('Smart Dialer', 'स्मार्ट डायलर'), 'icon': Icons.phone_in_talk_rounded, 'color': const Color(0xFF25D366), 'module': 'crm', 'target': const DialerScreen()},
+                {'name': lang.bi('Master Bookings & Revenue', 'मास्टर बुकिंग और आय'), 'icon': Icons.account_balance_wallet_rounded, 'color': const Color(0xFF34D399), 'module': 'finance', 'target': const MasterBookingsScreen()},
+                {'name': lang.bi('Dynamic Quotations Desk', 'दक्षिणा प्रस्ताव डेस्क'), 'icon': Icons.description_rounded, 'color': const Color(0xFF60A5FA), 'module': 'finance', 'target': const QuotationDeskScreen()},
+                {'name': lang.bi('WhatsApp Devotee Inbox', 'व्हाट्सएप भक्त इनबॉक्स'), 'icon': Icons.chat_bubble_rounded, 'color': const Color(0xFF25D366), 'module': 'campaigns', 'target': const WhatsAppInboxScreen()},
+              ],
+            },
+            {
+              'title': lang.bi('Sacred Puja Operations', 'पावन पूजा संचालन'),
+              'icon': Icons.temple_hindu_rounded,
+              'color': const Color(0xFFF59E0B),
+              'items': [
+                {'name': lang.bi('Sankalp Fulfillment & Video', 'संकल्प पूर्ति और वीडियो'), 'icon': Icons.local_shipping_rounded, 'color': const Color(0xFF60A5FA), 'module': 'crm', 'target': const SankalpFulfillmentScreen()},
+                {'name': lang.bi('Astrologers & Pandits Hub', 'ज्योतिषी एवं पंडित हब'), 'icon': Icons.self_improvement_rounded, 'color': const Color(0xFFF59E0B), 'module': 'astrologers', 'target': const AstrologersHubScreen()},
+                {'name': lang.bi('Vedic Janampatri PDF Studio', 'वैदिक जन्मपत्री PDF स्टूडियो'), 'icon': Icons.picture_as_pdf_rounded, 'color': const Color(0xFFFBBF24), 'module': 'kundli', 'target': const KundliStudioScreen()},
+                {'name': lang.bi('Puja Pricing & Banners Studio', 'पूजा मूल्य और बैनर स्टूडियो'), 'icon': Icons.storefront_rounded, 'color': const Color(0xFFEC4899), 'module': 'crm', 'target': const BannerPujaStudioScreen()},
+              ],
+            },
+            {
+              'title': lang.bi('Autonomous Growth AI', 'स्वायत्त ग्रोथ AI'),
+              'icon': Icons.auto_awesome_rounded,
+              'color': const Color(0xFFA78BFA),
+              'items': [
+                {'name': lang.bi('Paperclip 8-Agent Squad', 'पेपरक्लिप 8-एजेंट स्क्वाड'), 'icon': Icons.hub_rounded, 'color': const Color(0xFFA78BFA), 'module': 'paperclip', 'target': const PaperclipSquadScreen(embedded: true)},
+                {'name': lang.bi('Growth AI Cockpit', 'ग्रोथ AI कॉकपिट'), 'icon': Icons.rocket_launch_rounded, 'color': ManagerTheme.brandGold, 'module': 'campaigns', 'target': const GrowthAiCockpitScreen()},
+                {'name': lang.bi('Social Autopilot & Publisher', 'सोशल ऑटोपायलट व पब्लिशर'), 'icon': Icons.share_rounded, 'color': const Color(0xFFF43F5E), 'module': 'campaigns', 'target': const SocialManagementScreen()},
+                {'name': lang.bi('Vedic Blogs Studio & Publishing', 'वैदिक ब्लॉग्स स्टूडियो'), 'icon': Icons.menu_book_rounded, 'color': const Color(0xFF34D399), 'module': 'seo', 'target': const BlogsManagementScreen()},
+                {'name': lang.bi('B2B Partner & Corporate Radar', 'B2B पार्टनर व कॉर्पोरेट रडार'), 'icon': Icons.business_center_rounded, 'color': const Color(0xFF38BDF8), 'module': 'b2b', 'target': const B2bPartnerHubScreen()},
+                {'name': lang.bi('Vedic SEO & AEO Studio', 'वैदिक SEO और AEO स्टूडियो'), 'icon': Icons.manage_search_rounded, 'color': const Color(0xFF34D399), 'module': 'seo', 'target': const VedicSeoAeoScreen()},
+                {'name': lang.bi('Social Studio & Reel Creator', 'सोशल और रील क्रिएटर'), 'icon': Icons.video_camera_back_rounded, 'color': const Color(0xFFF43F5E), 'module': 'campaigns', 'target': const SocialStudioScreen()},
+                {'name': lang.bi('Brevo Email Campaign Engine', 'ब्रेवो ईमेल अभियान इंजन'), 'icon': Icons.mail_rounded, 'color': const Color(0xFFFB923C), 'module': 'campaigns', 'target': const EmailCampaignHubScreen()},
+                {'name': lang.bi('Festival & Muhurat Automations', 'त्योहार व मुहूर्त ऑटोमेशन'), 'icon': Icons.celebration_rounded, 'color': const Color(0xFFE879F9), 'module': 'campaigns', 'target': const CampaignAutomationScreen()},
+              ],
+            },
+            {
+              'title': lang.bi('Platform & Team Governance', 'प्लेटफॉर्म व टीम प्रबंधन'),
+              'icon': Icons.admin_panel_settings_rounded,
+              'color': const Color(0xFFEC4899),
+              'items': [
+                {'name': lang.bi('Financial Ledger & Margins', 'वित्तीय लेजर और मार्जिन'), 'icon': Icons.account_balance_wallet_rounded, 'color': const Color(0xFF10B981), 'module': 'finance', 'target': const FinanceHubScreen()},
+                {'name': lang.bi('Team Members & Role Access', 'टीम सदस्य और भूमिका एक्सेस'), 'icon': Icons.admin_panel_settings_rounded, 'color': const Color(0xFFEC4899), 'module': 'team', 'target': const TeamManagementScreen()},
+              ],
+            },
+          ];
+
+          return DraggableScrollableSheet(
+            initialChildSize: 0.85,
+            minChildSize: 0.5,
+            maxChildSize: 0.95,
+            expand: false,
+            builder: (_, scrollController) => Column(
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 8),
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'OnlinePuja Command Hubs',
-                          style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: ManagerTheme.brandGold.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        Text(
-                          'Unified 4-Cluster Access to all 31 Sacred Operations',
-                          style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                        child: const Icon(Icons.dashboard_customize_rounded, color: ManagerTheme.brandGold, size: 20),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              lang.bi('OnlinePuja Command Hubs', 'ऑनलाइनपूजा कमांड हब्स'),
+                              style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              lang.bi('Unified 4-Cluster Access to all 31 Sacred Operations', 'सभी 31 पावन सेवाओं का एकीकृत केंद्र'),
+                              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded, color: Colors.white60),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white60),
-                  ),
-                ],
-              ),
-            ),
+                ),
 
             // Executive Header Toolbar: Profile + Language Switch + Logout
             Padding(
@@ -590,6 +592,8 @@ class _ManagerShellState extends State<ManagerShell> {
             ),
           ],
         ),
+      );
+      },
       ),
     );
   }

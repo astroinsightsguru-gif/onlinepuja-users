@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:onlinepuja_manager/models/website_visitor_model.dart';
+import 'package:onlinepuja_manager/providers/language_provider.dart';
 import 'package:onlinepuja_manager/providers/website_radar_provider.dart';
 import 'package:onlinepuja_manager/services/manager_api_service.dart';
 import 'package:onlinepuja_manager/services/manager_auth_session.dart';
@@ -87,6 +88,7 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<LanguageProvider>();
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -100,16 +102,45 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
               child: const Text('ॐ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black)),
             ),
             const SizedBox(width: 10),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('OnlinePuja Manager', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-                Text('Varanasi Live Operations Hub', style: TextStyle(fontSize: 10, color: Colors.white70)),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    lang.bi('OnlinePuja Manager', 'ऑनलाइनपूजा प्रबंधक'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                  ),
+                  Text(
+                    lang.bi('Varanasi Live Operations Hub', 'काशी लाइव संचालन केंद्र'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10, color: Colors.white70),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
         actions: [
+          InkWell(
+            onTap: () => lang.toggleLanguage(),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              margin: const EdgeInsets.symmetric(vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: ManagerTheme.brandGold.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: ManagerTheme.brandGold.withValues(alpha: 0.45), width: 0.8),
+              ),
+              child: Text(
+                lang.isHindi ? 'EN' : 'हिं',
+                style: const TextStyle(color: ManagerTheme.brandGold, fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.auto_awesome, color: ManagerTheme.brandGold, size: 20),
             tooltip: 'AI Ops Copilot',
@@ -256,6 +287,7 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
   }
 
   Widget _buildGmvHeroCard() {
+    final lang = context.watch<LanguageProvider>();
     final isShowingTotal = _realTodayGmv <= 0 && _todayGmv > 0;
     return Container(
       width: double.infinity,
@@ -292,7 +324,9 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        isShowingTotal ? "TOTAL PLATFORM GMV" : "TODAY'S LIVE GMV",
+                        isShowingTotal
+                            ? lang.bi('TOTAL PLATFORM GMV', 'कुल प्लेटफॉर्म आय (GMV)')
+                            : lang.bi("TODAY'S LIVE GMV", 'आज की लाइव आय (GMV)'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.7, color: Colors.white70),
@@ -633,12 +667,12 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
                     child: const Icon(Icons.radar_rounded, color: Color(0xFF10B981), size: 18),
                   ),
                   const SizedBox(width: 8),
-                  const Flexible(
+                  Flexible(
                     child: Text(
-                      'Live Devotee Radar',
+                      context.watch<LanguageProvider>().bi('Live Devotee Radar', 'लाइव भक्त रडार'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Colors.white),
+                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                   ),
                 ],

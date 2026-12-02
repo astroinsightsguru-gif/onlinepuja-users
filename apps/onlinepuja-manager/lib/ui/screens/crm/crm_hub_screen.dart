@@ -1,6 +1,8 @@
 import 'devotee_profile_detail_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../../../providers/language_provider.dart';
 import '../../../services/manager_api_service.dart';
 import '../../../theme/manager_theme.dart';
 
@@ -372,14 +374,15 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<LanguageProvider>();
     return Scaffold(
       backgroundColor: ManagerTheme.backgroundDark,
       appBar: AppBar(
-        title: const Text('CRM & Lead Management'),
+        title: Text(lang.bi('CRM & Lead Management', 'CRM व लीड प्रबंधन')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
-            tooltip: 'Refresh CRM',
+            tooltip: lang.bi('Refresh CRM', 'CRM रीफ़्रेश करें'),
             onPressed: () {
               _loadContacts();
               _loadLeads();
@@ -391,9 +394,9 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
           indicatorColor: ManagerTheme.brandGold,
           labelColor: ManagerTheme.brandGold,
           unselectedLabelColor: Colors.white60,
-          tabs: const [
-            Tab(icon: Icon(Icons.contacts_rounded, size: 20), text: 'Contacts Directory'),
-            Tab(icon: Icon(Icons.view_kanban_rounded, size: 20), text: 'Lead Pipeline'),
+          tabs: [
+            Tab(icon: const Icon(Icons.contacts_rounded, size: 20), text: lang.bi('Contacts Directory', 'संपर्क निर्देशिका')),
+            Tab(icon: const Icon(Icons.view_kanban_rounded, size: 20), text: lang.bi('Lead Pipeline', 'लीड पाइपलाइन')),
           ],
         ),
       ),
@@ -408,13 +411,14 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
         backgroundColor: ManagerTheme.brandGold,
         foregroundColor: Colors.black,
         icon: const Icon(Icons.person_add_rounded),
-        label: const Text('Add Lead', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(lang.bi('Add Lead', 'नई लीड'), style: const TextStyle(fontWeight: FontWeight.bold)),
         onPressed: _showAddLeadDialog,
       ),
     );
   }
 
   Widget _buildContactsDirectoryTab() {
+    final lang = context.watch<LanguageProvider>();
     return Column(
       children: [
         // Filter bar & Search
@@ -425,7 +429,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
             children: [
               TextField(
                 decoration: InputDecoration(
-                  hintText: 'Search name, phone, city, or gotra...',
+                  hintText: lang.bi('Search name, phone, city, or gotra...', 'नाम, फोन, शहर या गोत्र से खोजें...'),
                   hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
                   prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 20),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -444,11 +448,11 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    _buildFilterChip('All Contacts', 'all', _contactSummary['total_devotees'] != null ? (_contactSummary['total_devotees'] + (_contactSummary['total_astrologers'] ?? 0)) : null),
+                    _buildFilterChip(lang.bi('All Contacts', 'सभी संपर्क'), 'all', _contactSummary['total_devotees'] != null ? (_contactSummary['total_devotees'] + (_contactSummary['total_astrologers'] ?? 0)) : null),
                     const SizedBox(width: 8),
-                    _buildFilterChip('Devotees', 'devotee', _contactSummary['total_devotees']),
+                    _buildFilterChip(lang.bi('Devotees', 'भक्तजन'), 'devotee', _contactSummary['total_devotees']),
                     const SizedBox(width: 8),
-                    _buildFilterChip('Astrologers', 'astrologer', _contactSummary['total_astrologers']),
+                    _buildFilterChip(lang.bi('Astrologers', 'ज्योतिषी'), 'astrologer', _contactSummary['total_astrologers']),
                   ],
                 ),
               ),
