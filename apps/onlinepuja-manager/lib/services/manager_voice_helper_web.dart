@@ -6,6 +6,7 @@ class ManagerVoiceHelper {
   static void init({
     required Function(String text) onResult,
     required VoidCallback onEnd,
+    String localeId = 'en_IN',
   }) {
     if (kIsWeb) {
       js.context['onManagerSpeechResult'] = (dynamic text) {
@@ -48,4 +49,6 @@ class ManagerVoiceHelper {
       }
     }
   }
+
+  static void stopSpeaking() {}
 }

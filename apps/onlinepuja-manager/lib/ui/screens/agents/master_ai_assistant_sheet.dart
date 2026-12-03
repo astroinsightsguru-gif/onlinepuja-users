@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../providers/language_provider.dart';
 import '../../../services/manager_api_service.dart';
 import '../../../services/manager_voice_helper.dart';
 import '../../../theme/manager_theme.dart';
@@ -32,7 +34,9 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
   @override
   void initState() {
     super.initState();
+    final isHindi = Provider.of<LanguageProvider>(context, listen: false).isHindi;
     ManagerVoiceHelper.init(
+      localeId: isHindi ? 'hi_IN' : 'en_IN',
       onResult: (text) {
         if (mounted) {
           setState(() {
@@ -80,6 +84,8 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
 
   @override
   void dispose() {
+    ManagerVoiceHelper.stopListening();
+    ManagerVoiceHelper.stopSpeaking();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
