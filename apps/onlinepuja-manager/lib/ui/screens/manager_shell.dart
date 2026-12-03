@@ -19,6 +19,7 @@ import 'email/email_campaign_hub_screen.dart';
 import 'finance/finance_hub_screen.dart';
 import 'fulfillment/sankalp_fulfillment_screen.dart';
 import 'growth/growth_ai_cockpit_screen.dart';
+import 'growth/growth_broadcast_screen.dart';
 import 'kundli/kundli_studio_screen.dart';
 import 'agents/paperclip_squad_screen.dart';
 import 'quotes/quotation_desk_screen.dart';
@@ -334,6 +335,7 @@ class _ManagerShellState extends State<ManagerShell> {
                 {'name': lang.bi('Vedic SEO & AEO Studio', 'वैदिक SEO और AEO स्टूडियो'), 'icon': Icons.manage_search_rounded, 'color': const Color(0xFF34D399), 'module': 'seo', 'target': const VedicSeoAeoScreen()},
                 {'name': lang.bi('Social Studio & Reel Creator', 'सोशल और रील क्रिएटर'), 'icon': Icons.video_camera_back_rounded, 'color': const Color(0xFFF43F5E), 'module': 'campaigns', 'target': const SocialStudioScreen()},
                 {'name': lang.bi('Brevo Email Campaign Engine', 'ब्रेवो ईमेल अभियान इंजन'), 'icon': Icons.mail_rounded, 'color': const Color(0xFFFB923C), 'module': 'campaigns', 'target': const EmailCampaignHubScreen()},
+                {'name': lang.bi('WhatsApp Import & Broadcast', 'व्हाट्सएप संपर्क आयात व प्रसारण'), 'icon': Icons.contact_phone_rounded, 'color': const Color(0xFF25D366), 'module': 'campaigns', 'target': const GrowthBroadcastScreen()},
                 {'name': lang.bi('Festival & Muhurat Automations', 'त्योहार व मुहूर्त ऑटोमेशन'), 'icon': Icons.celebration_rounded, 'color': const Color(0xFFE879F9), 'module': 'campaigns', 'target': const CampaignAutomationScreen()},
               ],
             },
