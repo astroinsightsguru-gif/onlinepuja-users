@@ -2223,7 +2223,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                   subtitle: const Text('Send India Post Speed Post consignment tracking', style: TextStyle(color: Colors.white54, fontSize: 11)),
                   onTap: () {
                     Navigator.pop(ctx);
-                    _messageController.text = '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, आपका सिद्ध महाप्रसाद भारतीय डाक (Speed Post) द्वारा प्रेषित कर दिया गया है। Consignment AWB: IN847291038IN। ट्रैकिंग: https://www.indiapost.gov.in';
+                    _messageController.text = '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, आपका सिद्ध महाप्रसाद भारतीय डाक (Speed Post) द्वारा प्रेषित कर दिया गया है। Consignment AWB: <ENTER_AWB_NUMBER>। ट्रैकिंग: https://www.indiapost.gov.in';
                   },
                 ),
               ],
@@ -2378,7 +2378,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
       defaultUrl = 'https://onlinepuja.live/storage/images/onlinepuja-logo-web.png';
       defaultCaption = '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, काशी विश्वनाथ धाम से पावन दर्शन एवं बिल्वपत्र अर्पण। 🔱';
     } else if (mediaType == 'document') {
-      defaultUrl = 'https://onlinepuja.live/storage/docs/sample_kundli_report.pdf';
+      defaultUrl = '';
       defaultCaption = '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, आपके परिवार की वैदिक जन्मपत्री एवं अनुष्ठान प्रमाण पत्र संलग्न है। 📜';
     }
 

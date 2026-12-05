@@ -19,11 +19,11 @@ class GrowthAiProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get festivals => _festivals;
 
   final Map<String, dynamic> _trackingTelemetry = {
-    'meta_pixel': {'status': 'active', 'id': '1738490804042986', 'events_today': 1420},
-    'meta_capi': {'status': 'connected', 'purchases_today': 18},
-    'ga4': {'status': 'active', 'id': 'G-7T63JY1D93', 'sessions_today': 3890},
+    'meta_pixel': {'status': 'active', 'id': '1738490804042986', 'events_today': 0},
+    'meta_capi': {'status': 'connected', 'purchases_today': 0},
+    'ga4': {'status': 'active', 'id': 'G-7T63JY1D93', 'sessions_today': 0},
     'brevo': {'status': 'verified', 'sender': 'care@onlinepuja.live'},
-    'whatsapp': {'status': 'connected', 'instance': 'onlinepuja'},
+    'whatsapp': {'status': 'checking', 'instance': 'onlinepuja'},
   };
   Map<String, dynamic> get trackingTelemetry => _trackingTelemetry;
 
@@ -39,10 +39,27 @@ class GrowthAiProvider extends ChangeNotifier {
       fetchBlogs(),
       fetchReels(),
       fetchFestivals(),
+      _syncLiveTelemetry(),
     ]);
 
     _isLoading = false;
     notifyListeners();
+  }
+
+  Future<void> _syncLiveTelemetry() async {
+    try {
+      final wa = await apiService.fetchWhatsappStatus();
+      _trackingTelemetry['whatsapp'] = {
+        'status': (wa['is_connected'] == true) ? 'connected' : (wa['connection_state']?.toString() ?? 'offline'),
+        'instance': wa['instance']?.toString() ?? 'onlinepuja',
+      };
+      final visitors = await apiService.fetchLiveRadarVisitors();
+      _trackingTelemetry['ga4'] = {
+        'status': 'active',
+        'id': 'G-7T63JY1D93',
+        'sessions_today': visitors.length,
+      };
+    } catch (_) {}
   }
 
   Future<void> fetchBlogs() async {

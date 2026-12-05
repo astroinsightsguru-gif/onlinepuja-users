@@ -1015,6 +1015,20 @@ class ManagerApiService {
     }
   }
 
+  // 38b. Persist Campaign Automation Active Toggle
+  Future<bool> toggleCampaignAutomation(String campaignId, bool isActive) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/campaigns/toggle'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'id': campaignId, 'is_active': isActive}),
+      ).timeout(const Duration(seconds: 10));
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // 🔮 Master AI Executive Assistant & Ops Copilot
   Future<Map<String, dynamic>?> chatWithMasterAi(String message, {List<Map<String, String>>? history}) async {
     try {

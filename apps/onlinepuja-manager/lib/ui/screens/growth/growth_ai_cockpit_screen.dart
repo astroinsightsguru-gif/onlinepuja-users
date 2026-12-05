@@ -476,19 +476,19 @@ class GrowthAiCockpitScreen extends StatelessWidget {
         _telemetryCard(
           'Meta Pixel (Facebook)',
           'Pixel ID: ${metaPixel['id'] ?? "1738490804042986"}',
-          'Status: ${(metaPixel['status'] ?? "ACTIVE").toString().toUpperCase()} (${metaPixel['events_today'] ?? 1420} events today)',
+          'Status: ${(metaPixel['status'] ?? "ACTIVE").toString().toUpperCase()} (${metaPixel['events_today'] ?? 0} events today)',
           const Color(0xFF1877F2),
         ),
         _telemetryCard(
           'Meta Conversions API (CAPI)',
           'Server-to-Server Purchase Hook',
-          '${metaCapi['purchases_today'] ?? 18} purchases tracked on production',
+          '${metaCapi['purchases_today'] ?? 0} purchases tracked today',
           const Color(0xFF065F46),
         ),
         _telemetryCard(
           'Google Analytics 4 & Ads',
           'Measurement ID: ${ga4['id'] ?? "G-7T63JY1D93"}',
-          '${ga4['sessions_today'] ?? 3890} active devotee sessions',
+          '${ga4['sessions_today'] ?? 0} active devotee sessions',
           const Color(0xFFF59E0B),
         ),
         _telemetryCard(

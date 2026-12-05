@@ -405,10 +405,23 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
                           Switch(
                             value: isActive,
                             activeThumbColor: ManagerTheme.brandGold,
-                            onChanged: (val) {
+                            onChanged: (val) async {
+                              final campaignId = c['id']?.toString() ?? '';
                               setState(() => c['is_active'] = val);
+                              final ok = await _api.toggleCampaignAutomation(campaignId, val);
+                              if (!mounted) return;
+                              if (!ok) {
+                                setState(() => c['is_active'] = !val);
+                              }
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Campaign sequence ${val ? 'Activated' : 'Paused'}')),
+                                SnackBar(
+                                  content: Text(
+                                    ok
+                                        ? 'Campaign sequence ${val ? 'Activated' : 'Paused'}'
+                                        : 'Failed to update campaign status',
+                                  ),
+                                  backgroundColor: ok ? ManagerTheme.brandEmerald : Colors.redAccent,
+                                ),
                               );
                             },
                           ),
