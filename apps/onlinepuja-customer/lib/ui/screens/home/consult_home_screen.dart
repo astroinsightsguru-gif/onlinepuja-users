@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:op_shared/op_shared.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app.dart';
 import '../../../state/app_session.dart';
@@ -52,6 +53,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
   List<Map<String, dynamic>> _prescriptions = const [];
   List<Map<String, dynamic>> _remoteBanners = const [];
   List<Map<String, dynamic>> _shortsFeed = const [];
+  List<Map<String, dynamic>> _liveAartiStreams = const [];
   int _bannerIndex = 0;
 
   @override
@@ -87,6 +89,17 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
         setState(() {
           _prescriptions = list;
         });
+      }
+    } catch (_) {}
+    try {
+      final res = await http.get(Uri.parse('https://onlinepuja.live/api/live-aarti')).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (mounted && decoded is Map && decoded['streams'] is List) {
+          setState(() {
+            _liveAartiStreams = List<Map<String, dynamic>>.from(decoded['streams']);
+          });
+        }
       }
     } catch (_) {}
     try {
@@ -160,28 +173,32 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                RichText(
-                  text: TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'OnlinePuja',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16.5,
-                          letterSpacing: -0.4,
-                          color: isDark ? Colors.white : const Color(0xFF1E1A16),
+                Flexible(
+                  child: RichText(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    text: TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'OnlinePuja',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15.5,
+                            letterSpacing: -0.4,
+                            color: isDark ? Colors.white : const Color(0xFF1E1A16),
+                          ),
                         ),
-                      ),
-                      const TextSpan(
-                        text: '.live',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16.5,
-                          color: Color(0xFFEA580C),
-                          letterSpacing: -0.4,
+                        const TextSpan(
+                          text: '.live',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15.5,
+                            color: Color(0xFFEA580C),
+                            letterSpacing: -0.4,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -1315,23 +1332,41 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
   }
 
   Widget _spiritualShortsStrip(BuildContext context, bool isDark, bool isHi) {
-    final defaultShorts = [
-      {
-        'title': isHi ? 'श्री काशी विश्वनाथ महा आरती' : 'Shri Kashi Vishwanath Maha Aarti',
-        'subtitle': isHi ? 'विश्वनाथ ज्योतिर्लिंग, काशी' : 'Vishwanath Jyotirlinga, Kashi',
-        'icon': '🔱',
-        'badge': '🔴 LIVE AARTI',
-        'image': 'https://onlinepuja.live/public/storage/puja_images/puja_17642331041781434446.png',
-        'index': 0,
-      },
-      {
-        'title': isHi ? 'दशाश्वमेध घाट महा गंगा आरती' : 'Dashashwamedh Maha Ganga Aarti',
-        'subtitle': isHi ? 'दशाश्वमेध घाट, वाराणसी' : 'Dashashwamedh Ghat, Varanasi',
-        'icon': '🌊',
-        'badge': '🔴 LIVE AARTI',
-        'image': 'https://onlinepuja.live/public/storage/brain_media/brain_NBw7PwNZxf2gqejbRd_940x627.jpg',
-        'index': 1,
-      },
+    final aartiCards = _liveAartiStreams.isNotEmpty
+        ? _liveAartiStreams.asMap().entries.map((e) {
+            final s = e.value;
+            return {
+              'title': isHi ? (s['title_hi'] ?? '') : (s['title_en'] ?? ''),
+              'subtitle': isHi ? (s['subtitle_hi'] ?? '') : (s['subtitle_en'] ?? ''),
+              'icon': e.key == 0 ? '🔱' : '🌊',
+              'badge': isHi ? (s['badge_hi'] ?? '') : (s['badge_en'] ?? ''),
+              'image': (s['thumbnail'] ?? '').toString(),
+              'watch_url': (s['watch_url'] ?? '').toString(),
+              'index': (s['fallback_reel_index'] is int) ? s['fallback_reel_index'] : e.key,
+            };
+          }).toList()
+        : [
+            {
+              'title': isHi ? 'श्री काशी विश्वनाथ मंगला आरती' : 'Shri Kashi Vishwanath Mangala Aarti',
+              'subtitle': isHi ? 'दैनिक प्रातः 3:00 बजे · मंदिर ट्रस्ट' : 'Daily 3:00 AM IST · Official Trust',
+              'icon': '🔱',
+              'badge': isHi ? '🕒 प्रातः 3:00 बजे' : '🕒 3:00 AM IST',
+              'image': 'https://onlinepuja.live/public/storage/puja_images/puja_17642331041781434446.png',
+              'watch_url': 'https://www.youtube.com/@ShreeKashiVishwanathMandir/streams',
+              'index': 0,
+            },
+            {
+              'title': isHi ? 'दशाश्वमेध घाट महा गंगा आरती' : 'Dashashwamedh Maha Ganga Aarti',
+              'subtitle': isHi ? 'दैनिक सायं 6:15 बजे · गंगा सेवा निधि' : 'Daily 6:15 PM IST · Ganga Seva Nidhi',
+              'icon': '🌊',
+              'badge': isHi ? '🕒 सायं 6:15 बजे' : '🕒 6:15 PM IST',
+              'image': 'https://onlinepuja.live/public/storage/reels/dev_diwali_thumb.jpg',
+              'watch_url': 'https://www.youtube.com/@gangaaartigangasevanidhi2261/streams',
+              'index': 1,
+            },
+          ];
+
+    final promoShorts = [
       {
         'title': isHi ? 'श्री लक्ष्मी-कुबेर महा धन लाभ पूजा' : 'Shree Lakshmi-Kubera Maha Puja',
         'subtitle': isHi ? 'कनकधारा हवन एवं धन संचय' : 'Wealth & Prosperity Havan',
@@ -1350,7 +1385,10 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
       },
     ];
 
-    final rawList = _shortsFeed.isNotEmpty ? _shortsFeed : defaultShorts;
+    final rawList = [
+      ...aartiCards,
+      ...(_shortsFeed.isNotEmpty ? _shortsFeed.skip(2) : promoShorts),
+    ];
     final shortsList = rawList.asMap().entries.map((entry) {
       final i = entry.key;
       final s = entry.value;
@@ -1361,6 +1399,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
         'icon': (s['icon'] ?? '🪔').toString(),
         'badge': (s['badge'] ?? 'VEDIC REEL').toString(),
         'image': img.isNotEmpty ? img : 'https://onlinepuja.live/public/storage/puja_images/puja_1764232697222466223.webp',
+        'watch_url': (s['watch_url'] ?? '').toString(),
         'index': (s['index'] is int) ? (s['index'] as int) : i,
       };
     }).toList();
@@ -1449,7 +1488,16 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
                 final s = shortsList[i];
                 final isLive = s['badge'].toString().toUpperCase().contains('LIVE');
                 return GestureDetector(
-                  onTap: () {
+                  onTap: () async {
+                    final watchUrl = (s['watch_url'] ?? '').toString();
+                    if (watchUrl.isNotEmpty) {
+                      final uri = Uri.parse(watchUrl);
+                      if (await canLaunchUrl(uri)) {
+                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        return;
+                      }
+                    }
+                    if (!context.mounted) return;
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => SpiritualShortsScreen(initialIndex: s['index'] as int)),

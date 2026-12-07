@@ -75,11 +75,11 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
   ];
 
   final List<String> _quickPrompts = [
+    '🤖 Paperclip Squad status & missions',
+    '📋 Dispatch mission: Daily Kashi Aarti Reel',
     '📊 What is today\'s GMV & orders?',
     '🪔 How many sankalps are pending?',
-    '⚡ Run Autopilot loop now',
     '💬 Check WhatsApp instance status',
-    '🧹 Clear system application cache',
   ];
 
   @override

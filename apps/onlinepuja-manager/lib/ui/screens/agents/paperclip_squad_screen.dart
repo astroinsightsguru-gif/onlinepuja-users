@@ -6,8 +6,10 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../models/paperclip_model.dart';
+import '../../../providers/language_provider.dart';
 import '../../../providers/paperclip_provider.dart';
 import '../../../services/manager_api_service.dart';
+import '../../../services/manager_voice_helper.dart';
 import '../../../theme/manager_theme.dart';
 
 class PaperclipSquadScreen extends StatefulWidget {
@@ -1793,7 +1795,11 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
     final List<Map<String, String>> messages = [];
     final TextEditingController chatCtrl = TextEditingController();
     bool isThinking = false;
+    bool isListening = false;
+    bool voiceOutputEnabled = true;
+    bool voiceInitDone = false;
     final suggestedPrompts = _getAgentPrompts(agent);
+    final isHindi = Provider.of<LanguageProvider>(context, listen: false).isHindi;
 
     showModalBottomSheet(
       context: context,
@@ -1802,6 +1808,37 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (sheetContext, setModalState) {
+            if (!voiceInitDone) {
+              voiceInitDone = true;
+              ManagerVoiceHelper.init(
+                localeId: isHindi ? 'hi_IN' : 'en_IN',
+                onResult: (spoken) {
+                  if (!sheetContext.mounted) return;
+                  setModalState(() {
+                    isListening = false;
+                    chatCtrl.text = spoken;
+                  });
+                  if (!isThinking && spoken.trim().isNotEmpty) {
+                    _sendMessage(
+                      sheetContext,
+                      setModalState,
+                      agent,
+                      chatCtrl,
+                      messages,
+                      () => isThinking,
+                      (v) => isThinking = v,
+                      voiceOutputEnabled: voiceOutputEnabled,
+                    );
+                  }
+                },
+                onEnd: () {
+                  if (sheetContext.mounted && isListening) {
+                    setModalState(() => isListening = false);
+                  }
+                },
+              );
+            }
+
             return Padding(
               padding: EdgeInsets.only(bottom: MediaQuery.of(sheetContext).viewInsets.bottom),
               child: Container(
@@ -1853,6 +1890,20 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                                 ),
                               ],
                             ),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              voiceOutputEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                              color: voiceOutputEnabled ? ManagerTheme.brandGold : Colors.white38,
+                              size: 20,
+                            ),
+                            tooltip: voiceOutputEnabled ? 'Voice Output ON' : 'Voice Output Muted',
+                            onPressed: () {
+                              setModalState(() => voiceOutputEnabled = !voiceOutputEnabled);
+                              if (!voiceOutputEnabled) {
+                                ManagerVoiceHelper.stopSpeaking();
+                              }
+                            },
                           ),
                           IconButton(
                             icon: const Icon(Icons.close_rounded, color: Colors.white70),
@@ -2035,18 +2086,41 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                               ),
                               onSubmitted: (val) {
                                 if (val.trim().isNotEmpty && !isThinking) {
-                                  _sendMessage(sheetContext, setModalState, agent, chatCtrl, messages, () => isThinking, (v) => isThinking = v);
+                                  _sendMessage(sheetContext, setModalState, agent, chatCtrl, messages, () => isThinking, (v) => isThinking = v, voiceOutputEnabled: voiceOutputEnabled);
                                 }
                               },
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
+                          IconButton(
+                            style: IconButton.styleFrom(
+                              backgroundColor: isListening ? Colors.redAccent : const Color(0xFF0F172A),
+                            ),
+                            icon: Icon(
+                              isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                              color: isListening ? Colors.white : ManagerTheme.brandGold,
+                              size: 20,
+                            ),
+                            tooltip: isListening ? 'Listening...' : 'Speak to ${agent.name}',
+                            onPressed: isThinking
+                                ? null
+                                : () {
+                                    if (isListening) {
+                                      ManagerVoiceHelper.stopListening();
+                                      setModalState(() => isListening = false);
+                                    } else {
+                                      final started = ManagerVoiceHelper.startListening();
+                                      setModalState(() => isListening = started);
+                                    }
+                                  },
+                          ),
+                          const SizedBox(width: 6),
                           IconButton(
                             style: IconButton.styleFrom(backgroundColor: ManagerTheme.brandGold),
                             icon: const Icon(Icons.send_rounded, color: Colors.black, size: 20),
                             onPressed: () {
                               if (chatCtrl.text.trim().isNotEmpty && !isThinking) {
-                                _sendMessage(sheetContext, setModalState, agent, chatCtrl, messages, () => isThinking, (v) => isThinking = v);
+                                _sendMessage(sheetContext, setModalState, agent, chatCtrl, messages, () => isThinking, (v) => isThinking = v, voiceOutputEnabled: voiceOutputEnabled);
                               }
                             },
                           ),
@@ -2060,7 +2134,11 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      ManagerVoiceHelper.stopListening();
+      ManagerVoiceHelper.stopSpeaking();
+      chatCtrl.dispose();
+    });
   }
 
   Future<void> _sendMessage(
@@ -2070,8 +2148,9 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
     TextEditingController chatCtrl,
     List<Map<String, String>> messages,
     bool Function() getThinking,
-    void Function(bool) setThinking,
-  ) async {
+    void Function(bool) setThinking, {
+    bool voiceOutputEnabled = false,
+  }) async {
     final text = chatCtrl.text.trim();
     if (text.isEmpty) return;
 
@@ -2091,7 +2170,11 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
     setModalState(() {
       setThinking(false);
       if (res != null && res['ok'] == true && res['reply'] != null) {
-        messages.add({'role': 'assistant', 'content': res['reply'] as String});
+        final replyText = res['reply'] as String;
+        messages.add({'role': 'assistant', 'content': replyText});
+        if (voiceOutputEnabled) {
+          ManagerVoiceHelper.speak(replyText);
+        }
       } else {
         final err = res?['error']?.toString() ?? 'Unable to connect to OmniRoute Gateway. Please check internet connection.';
         messages.add({'role': 'assistant', 'content': '⚠️ $err'});
