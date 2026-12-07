@@ -850,9 +850,14 @@ class ManagerApiService {
   }
 
   // 30. Fetch WhatsApp Messages for Thread
-  Future<List<Map<String, dynamic>>> fetchWhatsappMessages(String jid) async {
+  Future<List<Map<String, dynamic>>> fetchWhatsappMessages(
+    String jid, {
+    int limit = 80,
+    bool isPoll = false,
+  }) async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/whatsapp/messages/${Uri.encodeComponent(jid)}')).timeout(const Duration(seconds: 15));
+      final url = '$baseUrl/whatsapp/messages/${Uri.encodeComponent(jid)}?limit=$limit${isPoll ? '&poll=1' : ''}';
+      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map && decoded['messages'] is List) {

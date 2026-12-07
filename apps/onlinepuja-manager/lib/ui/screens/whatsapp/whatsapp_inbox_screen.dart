@@ -35,6 +35,8 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
   String _activeFilter = 'all'; // 'all', 'unread', 'gotra', 'ai'
   bool _isSending = false;
   Timer? _pollingTimer;
+  Timer? _threadSearchDebounce;
+  final Map<String, List<Map<String, dynamic>>> _messageCache = {};
   Map<String, dynamic>? _replyingTo;
   bool _showInChatSearch = false;
   bool _showQuickTemplates = false;
@@ -52,6 +54,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
   @override
   void dispose() {
     _pollingTimer?.cancel();
+    _threadSearchDebounce?.cancel();
     _messageController.dispose();
     _inChatSearchController.dispose();
     _scrollController.dispose();
@@ -67,32 +70,42 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     });
   }
 
+  List<Map<String, dynamic>> _deduplicateMessages(List<Map<String, dynamic>> msgs) {
+    final seen = <String>{};
+    final cleanMsgs = <Map<String, dynamic>>[];
+    for (final m in msgs) {
+      final text = m['message']?.toString() ?? '';
+      if (text == '[reaction]' || text.startsWith('[reaction') || text.startsWith('[album') || text.startsWith('[protocol')) {
+        continue;
+      }
+      final key = m['whatsapp_msg_id']?.toString() ??
+          m['id']?.toString() ??
+          '${m['message']}_${m['created_at']}';
+      if (!seen.contains(key)) {
+        seen.add(key);
+        cleanMsgs.add(m);
+      }
+    }
+    return cleanMsgs;
+  }
+
   Future<void> _pollCurrentThreadMessages() async {
     if (_selectedThread == null) return;
     final jid = _selectedThread!['remote_jid']?.toString() ?? '';
-    final msgs = await _api.fetchWhatsappMessages(jid);
-    if (mounted && _selectedThread != null && _selectedThread!['remote_jid'] == jid) {
-      final seen = <String>{};
-      final cleanMsgs = <Map<String, dynamic>>[];
-      for (final m in msgs) {
-        final text = m['message']?.toString() ?? '';
-        if (text == '[reaction]' || text.startsWith('[reaction') || text.startsWith('[album') || text.startsWith('[protocol')) {
-          continue;
-        }
-        final key = m['whatsapp_msg_id']?.toString() ??
-            m['id']?.toString() ??
-            '${m['message']}_${m['created_at']}';
-        if (!seen.contains(key)) {
-          seen.add(key);
-          cleanMsgs.add(m);
-        }
-      }
-      if (cleanMsgs.length != _messages.length) {
-        setState(() {
-          _messages = cleanMsgs;
-        });
-        _scrollToBottom();
-      }
+    if (jid.isEmpty) return;
+    final msgs = await _api.fetchWhatsappMessages(jid, isPoll: true);
+    if (!mounted || _selectedThread == null || _selectedThread!['remote_jid'] != jid) return;
+
+    final cleanMsgs = _deduplicateMessages(msgs);
+    final prevLast = _messages.isNotEmpty ? '${_messages.last['id']}_${_messages.last['status']}' : '';
+    final nextLast = cleanMsgs.isNotEmpty ? '${cleanMsgs.last['id']}_${cleanMsgs.last['status']}' : '';
+
+    if (cleanMsgs.length != _messages.length || prevLast != nextLast) {
+      _messageCache[jid] = cleanMsgs;
+      setState(() {
+        _messages = cleanMsgs;
+      });
+      _scrollToBottom();
     }
   }
 
@@ -105,8 +118,10 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     }
   }
 
-  Future<void> _loadThreads() async {
-    setState(() => _isLoadingThreads = true);
+  Future<void> _loadThreads({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _isLoadingThreads = true);
+    }
     final threads = await _api.fetchWhatsappThreads(search: _searchQuery);
     if (mounted) {
       setState(() {
@@ -124,9 +139,14 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
   }
 
   Future<void> _selectThread(Map<String, dynamic> thread) async {
+    final jid = thread['remote_jid']?.toString() ?? '';
+    final cached = _messageCache[jid];
+
     setState(() {
       _selectedThread = thread;
-      _isLoadingMessages = true;
+      thread['unread_count'] = 0;
+      _messages = cached != null ? List<Map<String, dynamic>>.from(cached) : [];
+      _isLoadingMessages = cached == null;
       _replyingTo = null;
       _showInChatSearch = false;
       _inChatSearchQuery = '';
@@ -135,44 +155,38 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     if (MediaQuery.of(context).size.width < 900) {
       widget.onChatFocusChanged?.call(true);
     }
+    if (cached != null) {
+      _scrollToBottom(animate: false);
+    }
 
-    final jid = thread['remote_jid']?.toString() ?? '';
     final msgs = await _api.fetchWhatsappMessages(jid);
-
-    // Deduplicate and filter out dummy reactions/protocols on arrival
-    final seen = <String>{};
-    final cleanMsgs = <Map<String, dynamic>>[];
-    for (final m in msgs) {
-      final text = m['message']?.toString() ?? '';
-      if (text == '[reaction]' || text.startsWith('[reaction') || text.startsWith('[album') || text.startsWith('[protocol')) {
-        continue;
-      }
-      final key = m['whatsapp_msg_id']?.toString() ??
-          m['id']?.toString() ??
-          '${m['message']}_${m['created_at']}';
-      if (!seen.contains(key)) {
-        seen.add(key);
-        cleanMsgs.add(m);
-      }
+    if (!mounted || _selectedThread == null || _selectedThread!['remote_jid'] != jid) {
+      return;
     }
 
-    if (mounted) {
-      setState(() {
-        _messages = cleanMsgs;
-        _isLoadingMessages = false;
-      });
-      _scrollToBottom();
-    }
+    final cleanMsgs = _deduplicateMessages(msgs);
+    _messageCache[jid] = cleanMsgs;
+
+    setState(() {
+      _messages = cleanMsgs;
+      _isLoadingMessages = false;
+    });
+    _scrollToBottom(animate: false);
   }
 
-  void _scrollToBottom() {
+  void _scrollToBottom({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
+        final maxScroll = _scrollController.position.maxScrollExtent;
+        if (animate) {
+          _scrollController.animateTo(
+            maxScroll,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+          );
+        } else {
+          _scrollController.jumpTo(maxScroll);
+        }
       }
     });
   }
@@ -238,7 +252,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
           ),
         );
       }
-      _loadThreads();
+      _loadThreads(silent: true);
     }
   }
 
@@ -373,7 +387,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
           tooltip: 'Refresh Threads',
           onPressed: () {
             _loadGatewayStatus();
-            _loadThreads();
+            _loadThreads(silent: true);
             if (_selectedThread != null) {
               _selectThread(_selectedThread!);
             }
@@ -525,7 +539,10 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
               style: const TextStyle(color: Colors.white, fontSize: 13),
               onChanged: (val) {
                 _searchQuery = val;
-                _loadThreads();
+                _threadSearchDebounce?.cancel();
+                _threadSearchDebounce = Timer(const Duration(milliseconds: 350), () {
+                  if (mounted) _loadThreads(silent: true);
+                });
               },
             ),
           ),
@@ -961,7 +978,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                                       ],
 
                                       if (msgText.isNotEmpty && !isMissingMediaPlaceholder)
-                                        SelectableText(
+                                        Text(
                                           msgText,
                                           style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.3),
                                         ),
