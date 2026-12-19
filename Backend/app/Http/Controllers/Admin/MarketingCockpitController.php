@@ -212,8 +212,8 @@ class MarketingCockpitController extends Controller
     protected function getPaperclipSummary(): array
     {
         $companyId = 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d';
-        $token = 'pcp_board_vmstudio_7c8d19a11451e09643b0eab79a6253551e1a87eb';
-        $baseUrl = 'http://127.0.0.1:3300/api';
+        $token = (string) config('services.paperclip.token', '');
+        $baseUrl = rtrim((string) config('services.paperclip.base_url', 'http://127.0.0.1:3300/api'), '/');
 
         try {
             $res = Http::withHeaders(['Authorization' => "Bearer {$token}"])

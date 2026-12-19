@@ -56,7 +56,7 @@ d:\Dev\onlinepuja-live
 |:---|:---|:---|
 | **Production Server** | Hostinger Cloud VPS (`200.234.41.231`) | Ubuntu Linux, Root access via SSH key `C:\Users\tripc\.ssh\id_rsa` |
 | **Production Webroot** | `/home/onlinepujalive/htdocs/onlinepuja.live` | Nginx reverse proxy + PHP 8.2/8.3 FPM |
-| **MySQL Database** | Host: `127.0.0.1:3306`, DB: `onlinepujaastro` | User: `opastro`, Password: `l7wb8ciFmVHc2Qevy58XEVsU` |
+| **MySQL Database** | Host: `127.0.0.1:3306`, DB: `onlinepujaastro` | User: `opastro`, Password: `********` (sirf server `.env` mein — repo mein plaintext nahi) |
 | **LiveKit WebRTC** | `200.234.41.231:7880` (WSS: `wss://rtc.onlinepuja.live`) | Real-time audio/video streaming server |
 | **Domain & CDN** | Cloudflare SSL + Cache Proxy | Origin SSL, port 443 |
 

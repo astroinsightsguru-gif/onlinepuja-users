@@ -70,7 +70,7 @@ graph TD
 | **SSH Access** | `ssh root@200.234.41.231` | Root shell with public key / system access. |
 | **Web Root** | `/home/onlinepujalive/htdocs/onlinepuja.live` | Laravel 10 codebase. |
 | **Web Server** | Nginx Reverse Proxy + PHP-FPM 8.2 | Handles HTTPS with Cloudflare Origin SSL certificates. |
-| **MySQL Database** | Host: `127.0.0.1:3306`, DB: `onlinepujaastro` | User: `opastro`, Pass: `l7wb8ciFmVHc2Qevy58XEVsU`. |
+| **MySQL Database** | Host: `127.0.0.1:3306`, DB: `onlinepujaastro` | User: `opastro`, Pass: `********` (sirf server `.env` mein — repo mein plaintext nahi). |
 | **WebRTC Server** | LiveKit Server (`200.234.41.231:7880`) | Nginx WSS proxy: `wss://rtc.onlinepuja.live`. |
 | **Public Downloads** | `/home/onlinepujalive/htdocs/onlinepuja.live/public/downloads/` | Houses compiled APKs for production distribution. |
 
