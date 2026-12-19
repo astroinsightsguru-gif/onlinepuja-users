@@ -845,16 +845,20 @@ if (!function_exists('getProfessionTitle')) {
      */
     function getProfessionTitle()
     {
-        return cache()->remember('system_flag_professionTitle', 3600, function () {
-            if (Schema::hasTable('systemflag')) {
-                $result = DB::table('systemflag')
-                    ->where('name', 'professionTitle')
-                    ->select('value')
-                    ->first();
-                return $result ? $result->value : 'Partner';
-            }
+        try {
+            return cache()->remember('system_flag_professionTitle', 3600, function () {
+                if (Schema::hasTable('systemflag')) {
+                    $result = DB::table('systemflag')
+                        ->where('name', 'professionTitle')
+                        ->select('value')
+                        ->first();
+                    return $result ? $result->value : 'Partner';
+                }
+                return 'Partner';
+            });
+        } catch (\Throwable $e) {
             return 'Partner';
-        });
+        }
     }
 }
 
@@ -866,15 +870,19 @@ if (!function_exists('getAppName')) {
      */
     function getAppName()
     {
-        return cache()->remember('system_flag_AppName', 3600, function () {
-            if (Schema::hasTable('systemflag')) {
-                $result = DB::table('systemflag')
-                    ->where('name', 'AppName')
-                    ->select('value')
-                    ->first();
-                return $result ? $result->value : 'Online Puja';
-            }
+        try {
+            return cache()->remember('system_flag_AppName', 3600, function () {
+                if (Schema::hasTable('systemflag')) {
+                    $result = DB::table('systemflag')
+                        ->where('name', 'AppName')
+                        ->select('value')
+                        ->first();
+                    return $result ? $result->value : 'Online Puja';
+                }
+                return 'Online Puja';
+            });
+        } catch (\Throwable $e) {
             return 'Online Puja';
-        });
+        }
     }
 }
