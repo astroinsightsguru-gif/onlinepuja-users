@@ -440,10 +440,10 @@ class _BannerPujaStudioScreenState extends State<BannerPujaStudioScreen> {
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (context, i) {
                         final p = _livePujas[i];
-                        final title = (p['title'] ?? p['name'] ?? 'Sacred Puja').toString();
-                        final place = (p['place'] ?? p['venue'] ?? 'Holy Sanctum').toString();
+                        final title = (p['puja_title'] ?? p['title'] ?? p['name'] ?? 'Sacred Puja').toString();
+                        final place = (p['puja_place'] ?? p['place'] ?? p['venue'] ?? 'Holy Sanctum').toString();
                         final slots = (p['slots'] ?? 'Available').toString();
-                        final price = p['price'] ?? 1500;
+                        final price = p['puja_price'] ?? p['price'] ?? 1500;
 
                         return Container(
                           padding: const EdgeInsets.all(14),

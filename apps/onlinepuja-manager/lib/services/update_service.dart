@@ -24,16 +24,16 @@ class ManagerUpdateInfo {
     final remoteBuild = int.tryParse(json['build_number']?.toString() ?? '0') ?? 0;
     return ManagerUpdateInfo(
       hasUpdate: remoteBuild > currentBuild,
-      version: json['version']?.toString() ?? '1.0.9',
+      version: json['version']?.toString() ?? '1.0.15',
       buildNumber: remoteBuild,
-      apkUrl: 'https://onlinepuja.live/apk/onlinepuja-manager.apk',
+      apkUrl: 'https://onlinepuja.live/manager/onlinepuja-manager.apk',
     );
   }
 }
 
 class UpdateService {
-  static const int currentBuildNumber = 32;
-  static const String currentVersion = '1.0.9';
+  static const int currentBuildNumber = 52;
+  static const String currentVersion = '1.0.28';
   static const String versionManifestUrl = 'https://onlinepuja.live/manager/version.json';
   static bool _hasPromptedThisSession = false;
 

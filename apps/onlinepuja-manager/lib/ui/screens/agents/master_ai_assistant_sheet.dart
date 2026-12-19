@@ -69,17 +69,38 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
   final List<Map<String, dynamic>> _messages = [
     {
       'role': 'assistant',
-      'text': '🕉️ **Namaste, Executive Manager.**\nI am your **Master AI Ops Copilot** connected to live Varanasi sanctuary operations, live revenue, astrologers, pending sankalps, and central WhatsApp.\n\nHow may I assist you right now?',
+      'isGreeting': true,
+      'text': '🕉️ Namaste, Executive Manager.\nI am your Master AI Ops Copilot connected to live Varanasi sanctuary operations, GMV, leads, pending sankalps, WhatsApp, Puja pricing, and Paperclip Squad.\n\nTry commands like:\n• Dispatch mission: Daily Kashi Aarti Reel\n• WhatsApp 919876543210: Namaste...\n• Set price of Rudrabhishek to 1100\n• Run growth catchup / Halt all agents',
       'time': 'Just now',
     }
   ];
 
-  final List<String> _quickPrompts = [
-    '🤖 Paperclip Squad status & missions',
-    '📋 Dispatch mission: Daily Kashi Aarti Reel',
-    '📊 What is today\'s GMV & orders?',
-    '🪔 How many sankalps are pending?',
-    '💬 Check WhatsApp instance status',
+  final List<Map<String, String>> _quickPrompts = [
+    {
+      'en': '🤖 Paperclip Squad status & missions',
+      'hi': '🤖 पेपरक्लिप स्क्वाड स्टेटस और मिशन',
+      'cmd': 'Paperclip Squad status & active missions',
+    },
+    {
+      'en': '📋 Dispatch mission: Daily Kashi Aarti Reel',
+      'hi': '📋 मिशन भेजें: दैनिक काशी आरती रील',
+      'cmd': 'Dispatch mission: Daily Kashi Aarti Reel',
+    },
+    {
+      'en': '📊 Today GMV, leads & pending sankalps',
+      'hi': '📊 आज का GMV, लीड्स और पेंडिंग संकल्प',
+      'cmd': 'What is today GMV, total leads, and pending sankalps?',
+    },
+    {
+      'en': '⚡ Run growth catchup',
+      'hi': '⚡ ग्रोथ कैचअप चलाएं',
+      'cmd': 'Run growth catchup',
+    },
+    {
+      'en': '🛑 Halt all agents',
+      'hi': '🛑 सभी एजेंट्स रोकें',
+      'cmd': 'Halt all agents',
+    },
   ];
 
   @override
@@ -152,6 +173,7 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<LanguageProvider>();
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final height = MediaQuery.of(context).size.height * 0.88;
 
@@ -177,7 +199,7 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
       child: Column(
         children: [
           // Drag handle & Header
-          _buildHeader(context),
+          _buildHeader(context, lang),
           const Divider(height: 1, color: Colors.white10),
 
           // Chat message list
@@ -189,7 +211,7 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
               itemBuilder: (context, index) {
                 final msg = _messages[index];
                 final isUser = msg['role'] == 'user';
-                return _buildMessageBubble(msg, isUser);
+                return _buildMessageBubble(msg, isUser, lang);
               },
             ),
           ),
@@ -211,7 +233,10 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'Master AI is thinking & querying operations...',
+                    lang.bi(
+                      'Master AI is thinking & querying live operations...',
+                      'मास्टर AI लाइव संचालन देख रहा है...',
+                    ),
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.white.withValues(alpha: 0.6),
@@ -223,16 +248,16 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
             ),
 
           // Quick action prompt chips
-          _buildQuickPrompts(),
+          _buildQuickPrompts(lang),
 
           // Text input field
-          _buildInputField(),
+          _buildInputField(lang),
         ],
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, LanguageProvider lang) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
       child: Row(
@@ -260,18 +285,18 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Text(
-                      'Master AI Copilot',
-                      style: TextStyle(
+                      lang.bi('Master AI Copilot', 'मास्टर AI कोपायलट'),
+                      style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
                     ),
-                    SizedBox(width: 8),
-                    Badge(
+                    const SizedBox(width: 8),
+                    const Badge(
                       label: Text('EXECUTIVE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.black)),
                       backgroundColor: ManagerTheme.brandGold,
                     ),
@@ -307,8 +332,14 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
     );
   }
 
-  Widget _buildMessageBubble(Map<String, dynamic> msg, bool isUser) {
-    final text = msg['text']?.toString() ?? '';
+  Widget _buildMessageBubble(Map<String, dynamic> msg, bool isUser, LanguageProvider lang) {
+    final rawText = msg['isGreeting'] == true
+        ? lang.bi(
+            '🕉️ Namaste, Executive Manager.\nI am your Master AI Ops Copilot connected to live Varanasi sanctuary operations, GMV, leads, pending sankalps, WhatsApp, Puja pricing, and Paperclip Squad.\n\nTry commands like:\n• Dispatch mission: Daily Kashi Aarti Reel\n• WhatsApp 919876543210: Namaste...\n• Set price of Rudrabhishek to 1100\n• Run growth catchup / Halt all agents',
+            '🕉️ नमस्ते, एग्जीक्यूटिव मैनेजर।\nमैं आपका मास्टर AI ऑप्स कोपायलट हूँ — लाइव काशी संचालन, GMV, लीड्स, पेंडिंग संकल्प, व्हाट्सएप, पूजा मूल्य और पेपरक्लिप स्क्वाड से जुड़ा हुआ।\n\nसीधे कमांड आज़माएं:\n• मिशन भेजें: दैनिक काशी आरती रील\n• WhatsApp 919876543210: नमस्ते...\n• Set price of Rudrabhishek to 1100\n• ग्रोथ कैचअप चलाएं / सभी एजेंट्स रोकें',
+          )
+        : (msg['text']?.toString() ?? '');
+    final text = rawText.replaceAll('**', '');
     final action = msg['action']?.toString();
 
     return Padding(
@@ -391,7 +422,7 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
     );
   }
 
-  Widget _buildQuickPrompts() {
+  Widget _buildQuickPrompts(LanguageProvider lang) {
     return Container(
       height: 38,
       margin: const EdgeInsets.only(bottom: 8),
@@ -402,9 +433,11 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           final p = _quickPrompts[i];
+          final label = lang.bi(p['en']!, p['hi']!);
+          final cmd = lang.isHindi ? p['hi']!.replaceFirst(RegExp(r'^[^\w\u0900-\u097F]+'), '').trim() : p['cmd']!;
           return ActionChip(
             label: Text(
-              p,
+              label,
               style: const TextStyle(fontSize: 12, color: Colors.white70),
             ),
             backgroundColor: Colors.white.withValues(alpha: 0.05),
@@ -412,14 +445,14 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
               borderRadius: BorderRadius.circular(18),
               side: const BorderSide(color: Colors.white12),
             ),
-            onPressed: () => _sendMessage(p),
+            onPressed: () => _sendMessage(cmd),
           );
         },
       ),
     );
   }
 
-  Widget _buildInputField() {
+  Widget _buildInputField(LanguageProvider lang) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
       decoration: const BoxDecoration(
@@ -437,7 +470,10 @@ class _MasterAiAssistantSheetState extends State<MasterAiAssistantSheet> {
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _sendMessage(),
               decoration: InputDecoration(
-                hintText: 'Ask Master AI anything about operations, GMV, sankalps...',
+                hintText: lang.bi(
+                  'Ask Master AI or run a command (GMV, WhatsApp, Missions)...',
+                  'मास्टर AI से पूछें या कमांड दें (GMV, व्हाट्सएप, मिशन)...',
+                ),
                 hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 13),
                 filled: true,
                 fillColor: const Color(0xFF13181E),

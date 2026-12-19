@@ -253,19 +253,6 @@ class _ManagerShellState extends State<ManagerShell> {
               const SizedBox(height: 20),
               const Divider(color: Color(0xFF334155)),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  session.lockApp();
-                },
-                icon: const Icon(Icons.lock_rounded, size: 18, color: Colors.white70),
-                label: const Text('Lock App with PIN', style: TextStyle(color: Colors.white70)),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF475569)),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-              const SizedBox(height: 10),
               ElevatedButton.icon(
                 onPressed: () async {
                   Navigator.pop(ctx);

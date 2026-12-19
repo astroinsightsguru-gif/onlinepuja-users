@@ -52,3 +52,8 @@ Future<raw_http.Response> post(
   final authHeaders = await ManagerHttpAuth.buildHeaders(headers);
   return raw_http.post(url, headers: authHeaders, body: body, encoding: encoding);
 }
+
+Future<raw_http.Response> delete(Uri url, {Map<String, String>? headers, Object? body}) async {
+  final authHeaders = await ManagerHttpAuth.buildHeaders(headers);
+  return raw_http.delete(url, headers: authHeaders, body: body);
+}

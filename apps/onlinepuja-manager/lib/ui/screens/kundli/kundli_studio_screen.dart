@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../services/manager_api_service.dart';
 import '../../../theme/manager_theme.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 
 class KundliStudioScreen extends StatefulWidget {
   final Map<String, dynamic>? initialDevotee;
@@ -153,12 +154,16 @@ class _KundliStudioScreenState extends State<KundliStudioScreen> {
     final cleanPhone = _phoneCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
     final msg = "॥ श्री गणेशाय नमः ॥ 🙏\n\nआदरणीय $name जी, आपकी सम्पूर्ण वैदिक जन्मपत्री एवं दोष विवरण रिपोर्ट तैयार है।\n\n• आधिकारिक PDF रिपोर्ट डाउनलोड करें: $pdfUrl\n\nविस्तृत उपाय एवं काशी विश्वनाथ पूजा संकल्प हेतु संपर्क करें: https://onlinepuja.live\n- OnlinePuja.live Varanasi";
 
-    final uri = Uri.parse("https://wa.me/91$cleanPhone?text=${Uri.encodeComponent(msg)}");
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    } catch (_) {}
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WhatsAppInboxScreen(
+          initialPhone: cleanPhone,
+          initialName: name.isNotEmpty ? name : 'Devotee',
+          initialDraft: msg,
+        ),
+      ),
+    );
   }
 
   @override
@@ -166,8 +171,8 @@ class _KundliStudioScreenState extends State<KundliStudioScreen> {
     return Scaffold(
       backgroundColor: ManagerTheme.bgDark,
       appBar: AppBar(
-        title: Row(
-          children: const [
+        title: const Row(
+          children: [
             Text('📜', style: TextStyle(fontSize: 20)),
             SizedBox(width: 8),
             Text('Vedic Kundli Engine', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
@@ -239,10 +244,10 @@ class _KundliStudioScreenState extends State<KundliStudioScreen> {
             child: const Text('🕉️', style: TextStyle(fontSize: 26)),
           ),
           const SizedBox(width: 14),
-          Expanded(
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
                   'Automated Vedic Janampatri Engine',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
@@ -406,7 +411,7 @@ class _KundliStudioScreenState extends State<KundliStudioScreen> {
           // WhatsApp dispatch switch
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeColor: const Color(0xFF25D366),
+            activeThumbColor: const Color(0xFF25D366),
             title: const Text('Dispatch PDF directly to WhatsApp', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
             subtitle: const Text('Evolution API v2 socket document transmission', style: TextStyle(fontSize: 10, color: Colors.white54)),
             value: _dispatchWa,
@@ -449,8 +454,8 @@ class _KundliStudioScreenState extends State<KundliStudioScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: const [
+              const Row(
+                children: [
                   Text('📜', style: TextStyle(fontSize: 22)),
                   SizedBox(width: 8),
                   Text('Janampatri Ready', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ManagerTheme.brandGold)),
@@ -464,9 +469,9 @@ class _KundliStudioScreenState extends State<KundliStudioScreen> {
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: ManagerTheme.brandEmerald),
                   ),
-                  child: Row(
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
+                    children: [
                       Icon(Icons.check_circle_rounded, size: 12, color: ManagerTheme.brandEmerald),
                       SizedBox(width: 4),
                       Text('WhatsApp Sent', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ManagerTheme.brandEmerald)),

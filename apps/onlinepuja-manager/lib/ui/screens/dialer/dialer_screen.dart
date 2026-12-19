@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../models/call_log_model.dart';
 import '../../../providers/call_provider.dart';
 import '../../../services/manager_api_service.dart';
 import '../../../theme/manager_theme.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 
 class DialerScreen extends StatefulWidget {
   const DialerScreen({super.key});
@@ -147,12 +147,16 @@ class _DialerScreenState extends State<DialerScreen> with SingleTickerProviderSt
 
   Future<void> _openDevoteeWhatsApp(String phone, String name) async {
     final cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    final uri = Uri.parse('https://wa.me/$cleanPhone?text=${Uri.encodeComponent('🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, Greetings from OnlinePuja Varanasi Sanctum.')}');
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    } catch (_) {}
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WhatsAppInboxScreen(
+          initialPhone: cleanPhone,
+          initialName: name,
+          initialDraft: '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, Greetings from OnlinePuja Varanasi Sanctum.',
+        ),
+      ),
+    );
   }
 
   @override

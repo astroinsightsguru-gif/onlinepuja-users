@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:onlinepuja_manager/services/manager_api_service.dart';
 import 'package:onlinepuja_manager/theme/manager_theme.dart';
 import '../b2b/b2b_partner_hub_screen.dart';
@@ -18,15 +20,15 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
 
   // Push Controllers
   final TextEditingController _notifTitleCtrl = TextEditingController(
-    text: '🪔 Varanasi Dev Deepawali: Offer 108 Deepdaan',
+    text: '🪔 Offer ₹11 Kashi Ganga Deepdan & Book Verified Panditji',
   );
   final TextEditingController _notifBodyCtrl = TextEditingController(
-    text: 'Sacred Ganga Ghat Deepdaan on Kartik Purnima. Book your personal Sankalp with sanctum video & prasad delivery.',
+    text: 'Watch Live Kashi Aarti, check Free Kundli & Rashifal, or book Rudrabhishek with Kashi Acharyas.',
   );
 
   // WhatsApp Devotee Blitz Controllers
   final TextEditingController _waMessageCtrl = TextEditingController(
-    text: '🕉️ *ॐ नमः शिवाय* 🙏\n\n{name} जी, कार्तिक पूर्णिमा एवं देव दीपावली के पावन पर्व पर काशी के दशाश्वमेध घाट पर १०८ दीपदान एवं महारुद्राभिषेक संकल्प का विशेष आयोजन हो रहा है।\n\nअपने एवं परिवार के नाम-गोत्र से संकल्प कराएं। पूजन के उपरांत काशी का महाप्रसाद आपके पते पर भेजा जाएगा।\n\n🪔 संकल्प बुक करें: https://onlinepuja.live/pujas/dev-deepawali-varanasi-108-deepdaan\n\nOnlinePuja.live - श्री काशी विश्वनाथ सेवा',
+    text: '🕉️ *ॐ नमः शिवाय* 🙏\n\n{name} जी, काशी विश्वनाथ धाम व माँ गंगा आरती से जुड़ें:\n\n• *₹11 पावन गंगा दीपदान:* https://onlinepuja.live/panditji-booking#deepdan-11\n• *ऑनलाइन पंडितजी व पूजा बुकिंग:* https://onlinepuja.live/panditji-booking\n• *निःशुल्क कुंडली व राशिफल:* https://onlinepuja.live/kundali\n\n📱 *OnlinePuja ऐप डाउनलोड करें:* https://play.google.com/store/apps/details?id=live.onlinepuja.customer\n\nOnlinePuja.live - श्री काशी विश्वनाथ सेवा',
   );
   final TextEditingController _waMediaUrlCtrl = TextEditingController(
     text: 'https://onlinepuja.live/storage/reels/master_reel_20261111_AEn9lT.mp4',
@@ -41,6 +43,8 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
   int _batchLimit = 50;
   bool _saveImportedToCrm = true;
   bool _isImportBroadcasting = false;
+  bool _isSyncingCsvToCrm = false;
+  bool _isReadingPhoneContacts = false;
   bool _stopRequested = false;
   int _importSentCount = 0;
   int _importFailedCount = 0;
@@ -78,12 +82,18 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
     if (mounted) {
       setState(() {
         _isBrainExecuting = false;
-        _brainResponse = '✓ $label:\n$output';
+        _brainResponse = output.startsWith('Action failed:')
+            ? '$label failed:\n$output'
+            : '$label response:\n$output';
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('✓ $label executed successfully!'),
-          backgroundColor: ManagerTheme.brandEmerald,
+          content: Text(output.startsWith('Action failed:')
+              ? '$label was not confirmed. $output'
+              : '$label response received.'),
+          backgroundColor: output.startsWith('Action failed:')
+              ? Colors.redAccent
+              : ManagerTheme.brandEmerald,
         ),
       );
     }
@@ -96,7 +106,7 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
         backgroundColor: ManagerTheme.surfaceDark,
         title: const Text('Confirm Push Broadcast', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
         content: Text(
-          'Send this high-priority push notification to ALL registered devotees immediately?\n\n"${_notifTitleCtrl.text}"',
+          'Submit this notification to OneSignal for all subscriptions? Delivery is not guaranteed.\n\n"${_notifTitleCtrl.text}"',
           style: const TextStyle(fontSize: 13, color: Colors.white70),
         ),
         actions: [
@@ -113,9 +123,11 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(success
-                        ? '✓ Push notification successfully broadcast to all devotees!'
-                        : 'Notification queued on server.'),
-                    backgroundColor: ManagerTheme.brandEmerald,
+                        ? 'OneSignal accepted the notification. Delivery is not confirmed.'
+                        : 'Push was not accepted. No delivery is confirmed.'),
+                    backgroundColor: success
+                        ? ManagerTheme.brandEmerald
+                        : Colors.redAccent,
                   ),
                 );
               }
@@ -140,7 +152,7 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
           ],
         ),
         content: const Text(
-          'Dispatch personalized WhatsApp invitations to all active devotee threads via Evolution API?\n\nIncludes 3.0s anti-ban composing simulation and human reading delays.',
+          'Send this WhatsApp message to contacts with recorded marketing opt-in? The gateway response confirms dispatch acceptance only, not delivery.',
           style: TextStyle(fontSize: 13, color: Colors.white70),
         ),
         actions: [
@@ -153,7 +165,7 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
 
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('🚀 Dispatching WhatsApp blitz with anti-ban presence simulation...'),
+                  content: Text('Sending WhatsApp messages to opted-in contacts...'),
                   backgroundColor: ManagerTheme.brandAmber,
                 ),
               );
@@ -166,22 +178,26 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
 
               if (mounted) {
                 setState(() => _isWaSending = false);
-                final sent = res['sent_count'] ?? 0;
-                final failed = res['failed_count'] ?? 0;
+                final sent = res['dispatched'] ?? 0;
+                final failed = res['failed'] ?? 0;
+                final accepted = res['success'] == true;
 
                 showDialog(
                   context: context,
                   builder: (dCtx) => AlertDialog(
                     backgroundColor: ManagerTheme.surfaceDark,
-                    title: const Row(
+                    title: Row(
                       children: [
-                        Icon(Icons.check_circle_rounded, color: ManagerTheme.brandEmerald, size: 22),
-                        SizedBox(width: 8),
-                        Text('WhatsApp Blitz Summary', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                        Icon(accepted ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                            color: accepted ? ManagerTheme.brandEmerald : Colors.redAccent, size: 22),
+                        const SizedBox(width: 8),
+                        const Text('WhatsApp Blitz Summary', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                       ],
                     ),
                     content: Text(
-                      'Successfully delivered to $sent devotees ($failed failed).\n\nPresence pacing ensured zero spam flags.',
+                      accepted
+                          ? 'Gateway accepted $sent message(s); $failed failed. This is dispatch status, not a delivery receipt.'
+                          : 'No successful dispatch was confirmed. ${res['error'] ?? res['message'] ?? 'Check the WhatsApp connection and consent list.'}',
                       style: const TextStyle(fontSize: 13, color: Colors.white70),
                     ),
                     actions: [
@@ -246,27 +262,38 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.chat_rounded, color: ManagerTheme.brandEmerald, size: 22),
-                        SizedBox(width: 8),
-                        Text(
-                          'WhatsApp Devotee Blitz Engine',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: ManagerTheme.brandEmerald.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
+                    const Expanded(
+                      child: Row(
+                        children: [
+                          Icon(Icons.chat_rounded, color: ManagerTheme.brandEmerald, size: 20),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'WhatsApp Devotee Blitz Engine',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
+                            ),
+                          ),
+                        ],
                       ),
-                      child: const Text(
-                        'Evolution API + Human Delay',
-                        style: TextStyle(fontSize: 10, color: ManagerTheme.brandEmerald, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: ManagerTheme.brandEmerald.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Evolution + Delay',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 10, color: ManagerTheme.brandEmerald, fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                   ],
@@ -316,7 +343,7 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : const Icon(Icons.send_rounded),
                     label: Text(
-                      _isWaSending ? 'Dispatching with Anti-Ban Jitter...' : 'Blast WhatsApp to Devotees',
+                      _isWaSending ? 'Sending to opted-in contacts...' : 'Send to opted-in contacts',
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     onPressed: _isWaSending ? null : _sendWhatsAppBlitz,
@@ -448,8 +475,8 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
         SnackBar(
           content: Text(
             _stopRequested
-                ? 'Paused: Sent $_importSentCount / $_importProcessedCount'
-                : '✓ Campaign Complete: $_importSentCount sent, $_importFailedCount failed',
+                ? 'Paused: gateway accepted $_importSentCount / $_importProcessedCount; delivery is unconfirmed'
+                : 'Campaign complete: gateway accepted $_importSentCount; $_importFailedCount failed. Delivery is unconfirmed.',
           ),
           backgroundColor: _importFailedCount == 0 ? ManagerTheme.brandEmerald : Colors.amber.shade800,
         ),
@@ -457,23 +484,116 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
     }
   }
 
+  Future<void> _syncAllParsedContactsToCrm() async {
+    if (_parsedContacts.isEmpty || _isSyncingCsvToCrm) return;
+    setState(() => _isSyncingCsvToCrm = true);
+    final res = await _apiService.syncImportedContactsToCrm(_parsedContacts);
+    if (!mounted) return;
+    setState(() => _isSyncingCsvToCrm = false);
+    final ok = res['success'] == true;
+    final msg = res['message']?.toString() ??
+        (ok ? 'Contacts synced to backend CRM.' : 'Failed to sync contacts to CRM.');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: ok ? ManagerTheme.brandEmerald : Colors.redAccent,
+      ),
+    );
+  }
+
+  Future<void> _importFromPhoneContacts() async {
+    if (_isReadingPhoneContacts) return;
+    if (kIsWeb) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Phone contacts sync is available in the Android APK. On Web, paste CSV or .vcf.')),
+      );
+      return;
+    }
+
+    setState(() => _isReadingPhoneContacts = true);
+    try {
+      final granted = await FlutterContacts.requestPermission(readonly: true);
+      if (!granted) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Contacts permission denied. Please allow Contacts access in App Settings.'),
+              backgroundColor: Colors.orangeAccent,
+            ),
+          );
+        }
+        return;
+      }
+
+      final contacts = await FlutterContacts.getContacts(withProperties: true, withPhoto: false);
+      final seen = <String>{};
+      final lines = <String>[];
+      final parsed = <Map<String, String>>[];
+      int dupes = 0;
+
+      for (final c in contacts) {
+        final name = c.displayName.trim();
+        for (final p in c.phones) {
+          final normalized = _normalizeIndianPhone(p.number);
+          if (normalized == null) continue;
+          if (seen.add(normalized)) {
+            parsed.add({'name': name, 'phone': normalized});
+            lines.add(name.isNotEmpty ? '$name, $normalized' : normalized);
+          } else {
+            dupes++;
+          }
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _parsedContacts = parsed;
+          _duplicateCount = dupes;
+          _importRawCtrl.text = lines.take(200).join('\n');
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Loaded ${parsed.length} Google/Phone contacts! Tap "Sync All to Backend CRM" to save.'),
+            backgroundColor: ManagerTheme.brandEmerald,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not read contacts: $e'), backgroundColor: Colors.redAccent),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isReadingPhoneContacts = false);
+    }
+  }
+
   Widget _buildImportedContactBroadcastCard() {
     final presets = <Map<String, String>>[
       {
-        'label': '🪔 Free Kashi Darshan',
-        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n{name} जी, काशी विश्वनाथ धाम से पावन मंगलकामनाएं! क्या आप अपने व परिवार के नाम-गोत्र से आज की संध्या महाआरती में निःशुल्क संकल्प जुड़वाना चाहेंगे?\n\nअपना नाम व गोत्र लिखकर REPLY करें 🔱\n\n(यदि अपडेट नहीं चाहते तो STOP लिखें)',
+        'label': '🪔 ₹11 Deepdan + App',
+        'text': '🪔 *ॐ नमः शिवाय · काशी गंगा दीपदान* 🙏\n\n{name} जी, मात्र *₹11* में अपने व परिवार के नाम-गोत्र से दशाश्वमेध घाट महागंगा आरती में पावन दीपदान समर्पित करें!\n\n🔥 दीपदान संकल्प: https://onlinepuja.live/panditji-booking#deepdan-11\n📱 *OnlinePuja ऐप (Live Aarti + Deepdan):* https://play.google.com/store/apps/details?id=live.onlinepuja.customer',
+      },
+      {
+        'label': '🙏 Online Panditji',
+        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n{name} जी, अब घर बैठे काशी के प्रमाणित शास्त्री आचार्यों से *रुद्राभिषेक, गृह प्रवेश, कालसर्प व पितृ दोष* की लाइव वीडियो पूजा करवाएं।\n\n🛕 पंडितजी बुक करें: https://onlinepuja.live/panditji-booking\n📱 ऐप डाउनलोड: https://play.google.com/store/apps/details?id=live.onlinepuja.customer',
       },
       {
         'label': '🔱 Rudrabhishek',
-        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n{name} जी, श्री काशी विश्वनाथ धाम में विद्वान ब्राह्मणों द्वारा *विशेष रुद्राभिषेक एवं महाआरती संकल्प* (लाइव वीडियो + महाप्रसाद सहित) बुक करें।\n\n🔗 विवरण देखें: https://onlinepuja.live/puja/category/list',
+        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n{name} जी, श्री काशी विश्वनाथ धाम में विद्वान ब्राह्मणों द्वारा *विशेष रुद्राभिषेक एवं महाआरती संकल्प* (लाइव वीडियो + महाप्रसाद सहित ₹1501 से) बुक करें।\n\n🔗 विवरण देखें: https://onlinepuja.live/pujas/rudrabhishek-puja-in-varanasi\n📱 ऐप: https://play.google.com/store/apps/details?id=live.onlinepuja.customer',
       },
       {
-        'label': '🪐 Free Kundli Check',
-        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n{name} जी, क्या आपकी कुंडली में कालसर्प, पितृ या मंगल दोष है? हमारे काशी ज्योतिषाचार्यों से *निःशुल्क प्राथमिक कुंडली परामर्श* प्राप्त करने हेतु अपनी जन्मतिथि व समय भेजें। 🔱',
+        'label': '🆓 Free Kundli & Rashifal',
+        'text': '🪐 *निःशुल्क वैदिक कुंडली व राशिफल* 🙏\n\n{name} जी, अपनी *Free जन्मपत्री, गुण मिलान व दैनिक राशिफल* अभी देखें और काशी ज्योतिषाचार्यों से परामर्श पाएं:\n\n• Free Kundli: https://onlinepuja.live/kundali\n• Daily Horoscope: https://onlinepuja.live/daily-horoscope\n📱 *OnlinePuja ऐप:* https://play.google.com/store/apps/details?id=live.onlinepuja.customer',
       },
       {
-        'label': '🚩 For Pandits (B2B)',
-        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\nआदरणीय {name} जी, OnlinePuja.live से जुड़कर अपनी डिजिटल पहचान बनाएं — *निःशुल्क वेबसाइट प्रोफ़ाइल + त्योहार पोस्ट/रील्स + यजमान बुकिंग*। अधिक जानकारी के लिए YES लिखें! 🚩',
+        'label': '📅 Free Panchang',
+        'text': '🌅 *आज का शुभ पंचांग व चौघड़िया* 🙏\n\n{name} जी, आज के राहुकाल, अभिजीत मुहूर्त व दैनिक पंचांग के लिए देखें:\nhttps://onlinepuja.live/panchang\n\n📱 *Live Kashi Aarti ऐप:* https://play.google.com/store/apps/details?id=live.onlinepuja.customer',
+      },
+      {
+        'label': '🚩 Pandit Partner App',
+        'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\nआदरणीय {name} जी, *OnlinePuja Partner App* से जुड़कर ऑनलाइन पूजा, कुंडली परामर्श और डिजिटल पहचान पाएं!\n\n📱 *Astrologer / Pandit App:* https://play.google.com/store/apps/details?id=live.onlinepuja.astro\n🌐 https://onlinepuja.live/astrologer/registration',
       },
     ];
 
@@ -514,7 +634,7 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
           ),
           const SizedBox(height: 8),
           const Text(
-            'Export contacts from your other phone (CSV or .vcf text), paste below, pick a promo template, and broadcast safely with anti-ban pacing.',
+            'Import contacts only when you have permission to message them. Campaign sends require recorded WhatsApp marketing consent.',
             style: TextStyle(fontSize: 11, color: Colors.white60, height: 1.35),
           ),
           const SizedBox(height: 10),
@@ -555,7 +675,10 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
             ),
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
@@ -574,14 +697,29 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
                   }
                 },
               ),
-              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF38BDF8),
+                  side: BorderSide(color: const Color(0xFF38BDF8).withValues(alpha: 0.55)),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                ),
+                icon: _isReadingPhoneContacts
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF38BDF8)),
+                      )
+                    : const Icon(Icons.contacts_rounded, size: 15),
+                label: Text(
+                  _isReadingPhoneContacts ? 'Reading Contacts...' : 'Phone / Google Contacts',
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+                onPressed: (_isReadingPhoneContacts || _isImportBroadcasting) ? null : _importFromPhoneContacts,
+              ),
               if (_parsedContacts.isNotEmpty)
-                Expanded(
-                  child: Text(
-                    '✓ ${_parsedContacts.length} valid${_duplicateCount > 0 ? " ($_duplicateCount dupes skipped)" : ""}',
-                    style: const TextStyle(color: ManagerTheme.brandEmerald, fontSize: 11.5, fontWeight: FontWeight.bold),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                Text(
+                  '✓ ${_parsedContacts.length} valid${_duplicateCount > 0 ? " ($_duplicateCount dupes skipped)" : ""}',
+                  style: const TextStyle(color: ManagerTheme.brandEmerald, fontSize: 11.5, fontWeight: FontWeight.bold),
                 ),
             ],
           ),
@@ -592,11 +730,11 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
             children: [
               Expanded(
                 child: DropdownButtonFormField<int>(
-                  value: _delaySeconds,
+                  initialValue: _delaySeconds,
                   dropdownColor: const Color(0xFF1E293B),
                   style: const TextStyle(color: Colors.white, fontSize: 12),
                   decoration: InputDecoration(
-                    labelText: 'Anti-Ban Delay',
+                    labelText: 'Delay between messages',
                     labelStyle: const TextStyle(color: Colors.white60, fontSize: 11),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -613,7 +751,7 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
               const SizedBox(width: 8),
               Expanded(
                 child: DropdownButtonFormField<int>(
-                  value: _batchLimit,
+                  initialValue: _batchLimit,
                   dropdownColor: const Color(0xFF1E293B),
                   style: const TextStyle(color: Colors.white, fontSize: 12),
                   decoration: InputDecoration(
@@ -656,6 +794,34 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
             ),
           ],
           const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 40,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: ManagerTheme.brandEmerald.withValues(alpha: 0.65)),
+                foregroundColor: ManagerTheme.brandEmerald,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              icon: _isSyncingCsvToCrm
+                  ? const SizedBox(
+                      width: 15,
+                      height: 15,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: ManagerTheme.brandEmerald),
+                    )
+                  : const Icon(Icons.cloud_upload_rounded, size: 17),
+              label: Text(
+                _isSyncingCsvToCrm
+                    ? 'Syncing to Backend CRM...'
+                    : 'Sync All to Backend CRM (${_parsedContacts.length})',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+              onPressed: (_parsedContacts.isEmpty || _isSyncingCsvToCrm || _isImportBroadcasting)
+                  ? null
+                  : _syncAllParsedContactsToCrm,
+            ),
+          ),
+          const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
             height: 44,

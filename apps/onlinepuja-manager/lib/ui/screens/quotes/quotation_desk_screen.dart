@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../models/puja_quote_model.dart';
 import '../../../providers/quotation_provider.dart';
+import '../../../services/manager_api_service.dart';
 import '../../../theme/manager_theme.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 
 class QuotationDeskScreen extends StatefulWidget {
   const QuotationDeskScreen({super.key});
@@ -158,7 +160,19 @@ class _QuotationDeskScreenState extends State<QuotationDeskScreen> {
                 ),
                 icon: const Icon(Icons.share_rounded, size: 16),
                 label: const Text('Send WhatsApp', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                onPressed: () => provider.sendProposalViaWhatsApp(q),
+                onPressed: () {
+                  final text = provider.formatWhatsAppProposal(q);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => WhatsAppInboxScreen(
+                        initialPhone: q.devoteePhone,
+                        initialName: q.devoteeName,
+                        initialDraft: text,
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ),
@@ -181,12 +195,30 @@ class _CreateQuoteSheetState extends State<_CreateQuoteSheet> {
   final _gotraController = TextEditingController(text: 'Kashyap');
   final _pujaTitleController = TextEditingController(text: 'Maha Rudrabhishek with 5 Brahmins');
   final _templeController = TextEditingController(text: 'Kashi Vishwanath Temple, Varanasi');
+  List<Map<String, dynamic>> _livePujas = [];
+  String? _selectedPujaId;
 
   final List<PujaQuoteItem> _items = [
     PujaQuoteItem(description: '5 Vedic Acharyas Honorarium (Rudri Path)', amount: 5500),
     PujaQuoteItem(description: 'Pure Desi Ghee, Belpatra, Bhasma & Panchamrit', amount: 2100),
     PujaQuoteItem(description: 'Speed Post Ganga Jal & Sanctified Prasad', amount: 300),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRealPujas();
+  }
+
+  Future<void> _loadRealPujas() async {
+    final data = await ManagerApiService().fetchBannersAndPujas();
+    final raw = data['pujas'];
+    if (mounted && raw is List) {
+      setState(() {
+        _livePujas = raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -218,9 +250,19 @@ class _CreateQuoteSheetState extends State<_CreateQuoteSheet> {
 
     final provider = Provider.of<QuotationProvider>(context, listen: false);
     provider.addQuote(newQuote);
-    provider.sendProposalViaWhatsApp(newQuote);
+    final draft = provider.formatWhatsAppProposal(newQuote);
 
     Navigator.of(context).pop();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WhatsAppInboxScreen(
+          initialPhone: newQuote.devoteePhone,
+          initialName: newQuote.devoteeName,
+          initialDraft: draft,
+        ),
+      ),
+    );
   }
 
   @override
@@ -247,6 +289,51 @@ class _CreateQuoteSheetState extends State<_CreateQuoteSheet> {
             const SizedBox(height: 16),
             const Text('Create Custom Devotee Proposal', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 14),
+            if (_livePujas.isNotEmpty) ...[
+              DropdownButtonFormField<String>(
+                initialValue: _selectedPujaId,
+                isExpanded: true,
+                dropdownColor: const Color(0xFF0B0F19),
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                decoration: InputDecoration(
+                  labelText: 'Select Real Puja (${_livePujas.length} Live)',
+                  labelStyle: const TextStyle(color: ManagerTheme.brandGold, fontSize: 12),
+                  filled: true,
+                  fillColor: const Color(0xFF0B0F19),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                ),
+                items: _livePujas.map((p) {
+                  final id = p['id']?.toString() ?? '';
+                  final title = (p['puja_title'] ?? p['title'] ?? 'Puja').toString();
+                  final price = double.tryParse((p['puja_price'] ?? p['price'] ?? 0).toString()) ?? 0;
+                  return DropdownMenuItem(
+                    value: id,
+                    child: Text(
+                      price > 0 ? '$title (₹${price.toStringAsFixed(0)})' : title,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  if (val == null) return;
+                  final found = _livePujas.firstWhere((p) => p['id']?.toString() == val, orElse: () => {});
+                  if (found.isEmpty) return;
+                  setState(() {
+                    _selectedPujaId = val;
+                    _pujaTitleController.text = (found['puja_title'] ?? found['title'] ?? '').toString();
+                    final place = (found['puja_place'] ?? found['place'] ?? '').toString();
+                    if (place.isNotEmpty) _templeController.text = place;
+                    final price = double.tryParse((found['puja_price'] ?? found['price'] ?? 0).toString()) ?? 0;
+                    if (price > 0) {
+                      _items
+                        ..clear()
+                        ..add(PujaQuoteItem(description: _pujaTitleController.text, amount: price));
+                    }
+                  });
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
             TextField(
               controller: _nameController,
               style: const TextStyle(color: Colors.white, fontSize: 13),

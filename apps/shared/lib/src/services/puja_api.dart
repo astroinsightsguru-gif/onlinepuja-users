@@ -1,5 +1,7 @@
+import 'dart:async';
 import '../api/api_client.dart';
 import '../models/puja.dart';
+import 'analytics_service.dart';
 
 /// Puja (worship booking) endpoints mirroring the legacy Customer-app calls:
 /// `/getPujaCategory`, `/getPujaList`, `/getPujaRecommend`, `/getPujafaq`,
@@ -95,7 +97,16 @@ class PujaApi {
       'packageId': packageId,
       ...?extra,
     });
-    return _asMap(decoded);
+    final res = _asMap(decoded);
+    final rawAmt = extra?['order_total_price'] ?? extra?['price'] ?? res['order_total_price'];
+    final amt = rawAmt is num ? rawAmt.toDouble() : (double.tryParse(rawAmt?.toString() ?? '') ?? 0.0);
+    unawaited(AnalyticsService.instance.logPurchase(
+      transactionId: 'puja_${res['id'] ?? pujaId}_${DateTime.now().millisecondsSinceEpoch}',
+      value: amt,
+      itemName: 'Puja #$pujaId',
+      category: 'puja',
+    ));
+    return res;
   }
 
   /// Fetch full puja details by id from backend (`/getPujaDetails`).
@@ -104,7 +115,12 @@ class PujaApi {
       final decoded = await _api.post('/getPujaDetails', body: {'id': pujaId});
       final map = _asMap(decoded);
       if (map.isNotEmpty) {
-        return Puja.fromJson(map);
+        final puja = Puja.fromJson(map);
+        unawaited(AnalyticsService.instance.logViewItem(
+          itemName: puja.title,
+          category: 'puja',
+        ));
+        return puja;
       }
     } catch (_) {}
     return byId(pujaId: pujaId);

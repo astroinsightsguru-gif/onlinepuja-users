@@ -11,8 +11,17 @@ import '../../../theme/manager_theme.dart';
 
 class WhatsAppInboxScreen extends StatefulWidget {
   final ValueChanged<bool>? onChatFocusChanged;
+  final String? initialPhone;
+  final String? initialName;
+  final String? initialDraft;
 
-  const WhatsAppInboxScreen({super.key, this.onChatFocusChanged});
+  const WhatsAppInboxScreen({
+    super.key,
+    this.onChatFocusChanged,
+    this.initialPhone,
+    this.initialName,
+    this.initialDraft,
+  });
 
   @override
   State<WhatsAppInboxScreen> createState() => _WhatsAppInboxScreenState();
@@ -42,10 +51,14 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
   bool _showQuickTemplates = false;
   String _inChatSearchQuery = '';
   final TextEditingController _inChatSearchController = TextEditingController();
+  bool _appliedInitialTarget = false;
 
   @override
   void initState() {
     super.initState();
+    if (widget.initialDraft != null && widget.initialDraft!.isNotEmpty) {
+      _messageController.text = widget.initialDraft!;
+    }
     _loadGatewayStatus();
     _loadThreads();
     _startPolling();
@@ -135,6 +148,33 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
           _selectedThread = found;
         }
       });
+      if (!_appliedInitialTarget &&
+          widget.initialPhone != null &&
+          widget.initialPhone!.trim().isNotEmpty) {
+        _appliedInitialTarget = true;
+        final rawDigits = widget.initialPhone!.replaceAll(RegExp(r'[^0-9]'), '');
+        final last10 = rawDigits.length >= 10
+            ? rawDigits.substring(rawDigits.length - 10)
+            : rawDigits;
+        final normalized = rawDigits.length == 10 ? '91$rawDigits' : rawDigits;
+        Map<String, dynamic>? matched;
+        for (final t in threads) {
+          final tPhone = (t['phone'] ?? '').toString().replaceAll(RegExp(r'[^0-9]'), '');
+          final tJid = (t['remote_jid'] ?? '').toString();
+          if (last10.isNotEmpty && (tPhone.endsWith(last10) || tJid.contains(last10))) {
+            matched = t;
+            break;
+          }
+        }
+        final target = matched ?? <String, dynamic>{
+          'remote_jid': '$normalized@s.whatsapp.net',
+          'phone': normalized,
+          'contact_name': widget.initialName ?? normalized,
+          'unread_count': 0,
+          'is_ai_handling': false,
+        };
+        _selectThread(target);
+      }
     }
   }
 
@@ -880,18 +920,79 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
           child: _isLoadingMessages
               ? const Center(child: CircularProgressIndicator(color: ManagerTheme.brandGold, strokeWidth: 2))
               : _messages.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.forum_outlined, color: Colors.white.withValues(alpha: 0.2), size: 40),
-                          const SizedBox(height: 10),
-                          const Text('No messages exchanged yet.', style: TextStyle(color: Colors.white54, fontSize: 13)),
-                          const SizedBox(height: 4),
-                          const Text('Choose an intelligent template below or type a message.', style: TextStyle(color: Colors.white38, fontSize: 11)),
-                        ],
+                  ? Builder(
+                      builder: (context) {
+                        final lang = context.watch<LanguageProvider>();
+                        return Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: ManagerTheme.brandGold.withValues(alpha: 0.12),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.forum_outlined, color: ManagerTheme.brandGold, size: 32),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              lang.bi('Start Sacred Conversation', 'आध्यात्मिक संवाद शुरू करें'),
+                              style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              lang.bi(
+                                'Tap a quick starter below to pre-fill or send via Evolution WhatsApp.',
+                                'नीचे दिए किसी भी त्वरित विकल्प पर टैप करके तुरंत संदेश भेजें।',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.white54, fontSize: 11.5),
+                            ),
+                            const SizedBox(height: 16),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              alignment: WrapAlignment.center,
+                              children: [
+                                ActionChip(
+                                  backgroundColor: const Color(0xFF202C33),
+                                  side: BorderSide(color: ManagerTheme.brandGold.withValues(alpha: 0.45)),
+                                  label: Text(lang.bi('🙏 Panditji & ₹11 Deepdan', '🙏 पंडितजी व ₹11 दीपदान'), style: const TextStyle(color: Colors.white, fontSize: 11.5)),
+                                  onPressed: () {
+                                    final dName = _selectedThread?['name']?.toString() ?? 'Devotee';
+                                    _messageController.text = '🕉️ *ॐ नमः शिवाय* 🙏\n\n${dName != "Devotee" ? "$dName जी, " : ""}काशी के प्रमाणित वेदपाठी पंडितजी बुकिंग या *₹11 काशी गंगा दीपदान* संकल्प के लिए यहाँ क्लिक करें:\nhttps://onlinepuja.live/panditji-booking';
+                                  },
+                                ),
+                                ActionChip(
+                                  backgroundColor: const Color(0xFF202C33),
+                                  side: const BorderSide(color: Color(0xFF2A3942)),
+                                  label: Text(lang.bi('📜 Free Kundli & Rashifal', '📜 निःशुल्क कुंडली व राशिफल'), style: const TextStyle(color: Colors.white, fontSize: 11.5)),
+                                  onPressed: () {
+                                    _messageController.text = '📜 *निःशुल्क वैदिक सेवाएं — OnlinePuja.live*\n\n• जन्म कुंडली: https://onlinepuja.live/kundali\n• कुंडली मिलान: https://onlinepuja.live/kundali-matching\n• दैनिक राशिफल: https://onlinepuja.live/horoscope';
+                                  },
+                                ),
+                                ActionChip(
+                                  backgroundColor: const Color(0xFF202C33),
+                                  side: const BorderSide(color: Color(0xFF2A3942)),
+                                  label: Text(lang.bi('🪔 Dakshina Proposal', '🪔 दक्षिणा प्रस्ताव'), style: const TextStyle(color: Colors.white, fontSize: 11.5)),
+                                  onPressed: _showDakshinaProposalDialog,
+                                ),
+                                ActionChip(
+                                  backgroundColor: ManagerTheme.brandGold.withValues(alpha: 0.18),
+                                  side: BorderSide(color: ManagerTheme.brandGold.withValues(alpha: 0.6)),
+                                  label: Text(lang.bi('✨ AI Smart Draft', '✨ AI स्मार्ट ड्राफ्ट'), style: const TextStyle(color: ManagerTheme.brandGold, fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                  onPressed: _handleAiCopilotTap,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    )
+                    );
+                  })
                   : Builder(
                       builder: (ctx) {
                         final q = _inChatSearchQuery.trim().toLowerCase();
@@ -1991,16 +2092,20 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
           ]
         : [
             {
+              'label': '🙏 Panditji & ₹11 Deepdan',
+              'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, काशी के प्रमाणित वेदपाठी पंडितजी बुकिंग या *₹11 काशी गंगा दीपदान* संकल्प के लिए यहाँ क्लिक करें: https://onlinepuja.live/panditji-booking 🔱',
+            },
+            {
+              'label': '📜 Free Kundli & Rashifal',
+              'text': '📜 *निःशुल्क वैदिक सेवाएं — OnlinePuja.live* 🙏\n\n$name जी, अपनी निःशुल्क जन्म कुंडली एवं दैनिक राशिफल यहाँ देखें:\n• कुंडली: https://onlinepuja.live/kundali\n• राशिफल: https://onlinepuja.live/horoscope',
+            },
+            {
               'label': '🪔 Sankalp Darshan',
               'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, काशी विश्वनाथ धाम एवं दशाश्वमेध घाट पर आपके ($gotra गोत्र) के नाम से वैदिक संकल्प संपन्न किया गया है। लाइव गर्भगृह दर्शन वीडियो संलग्न है। 🔱',
             },
             {
-              'label': '🔱 Astrological Guidance',
-              'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, आपके ($gotra गोत्र) हेतु ग्रह गोचर शुभ फलदायी हैं। नवग्रह शांति एवं रुद्राभिषेक से विशेष सुख-समृद्धि प्राप्त होगी। 🚩',
-            },
-            {
-              'label': '💳 Dakshina Proposal',
-              'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, आप अपनी पूजा की दक्षिणा एवं पावन संकल्प का विवरण यहाँ देख सकते हैं: https://onlinepuja.live/puja/category/list',
+              'label': '💳 Rudrabhishek Proposal',
+              'text': '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, काशी विश्वनाथ रुद्राभिषेक पूजा (₹1,501) एवं सभी वैदिक अनुष्ठान यहाँ बुक करें: https://onlinepuja.live/puja/rudrabhishek-puja-in-varanasi',
             },
             {
               'label': '📦 Prasad Consignment',
@@ -2133,18 +2238,26 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                       child: TextField(
                         controller: _messageController,
                         minLines: 1,
-                        maxLines: 3,
+                        maxLines: 6,
                         decoration: InputDecoration(
                           hintText: 'Message $devoteeName...',
                           hintStyle: const TextStyle(color: Colors.white38, fontSize: 13.5),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           border: InputBorder.none,
                           isDense: true,
                         ),
-                        style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                        style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.35),
                         onSubmitted: (_) => _sendMessage(),
                       ),
                     ),
+                    if (_messageController.text.isNotEmpty)
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, color: Colors.white38, size: 15),
+                        tooltip: 'Clear Draft',
+                        padding: const EdgeInsets.all(6),
+                        constraints: const BoxConstraints(),
+                        onPressed: () => setState(() => _messageController.clear()),
+                      ),
                     IconButton(
                       icon: const Icon(Icons.auto_awesome, color: ManagerTheme.brandGold, size: 16),
                       tooltip: 'AI Smart Reply & Vedic Polish',
@@ -2189,28 +2302,46 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
                 const SizedBox(height: 12),
-                const Text('Sacred Media & Omnichannel Inserts', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white)),
+                const Text('Sacred Media & Real Service Inserts', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white)),
                 const SizedBox(height: 10),
                 ListTile(
+                  leading: const CircleAvatar(backgroundColor: Color(0xFFEA580C), child: Icon(Icons.temple_hindu_rounded, color: Colors.white, size: 20)),
+                  title: const Text('🙏 Panditji Booking & ₹11 Deepdan', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Send verified Panditji booking & ₹11 Kashi Ganga Deepdan link', style: TextStyle(color: Colors.white54, fontSize: 11)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _messageController.text = '🕉️ *ॐ नमः शिवाय* 🙏\n\n${(name.isNotEmpty && name != "Devotee") ? "$name जी, " : ""}काशी के प्रमाणित वेदपाठी पंडितजी से घर/मंदिर/ऑनलाइन पूजा करवाने या *₹11 काशी गंगा दीपदान* संकल्प लेने के लिए अभी बुक करें:\n\n🔗 https://onlinepuja.live/panditji-booking\n\nहर हर महादेव! 🔱';
+                  },
+                ),
+                ListTile(
                   leading: const CircleAvatar(backgroundColor: ManagerTheme.brandGold, child: Icon(Icons.stars_rounded, color: Colors.black, size: 20)),
-                  title: const Text('🪔 Send Sacred Dakshina Proposal', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Pick Puja (Dev Deepawali, Rudrabhishek) & Dakshina (₹1,501 / ₹5,100)', style: TextStyle(color: Colors.white54, fontSize: 11)),
+                  title: const Text('🪔 Send Puja & Dakshina Proposal', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Rudrabhishek (₹1,501), Pitru Dosh (₹2,500), Mahamrityunjay (₹3,501)', style: TextStyle(color: Colors.white54, fontSize: 11)),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showDakshinaProposalDialog();
                   },
                 ),
                 ListTile(
+                  leading: const CircleAvatar(backgroundColor: Color(0xFF7C3AED), child: Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20)),
+                  title: const Text('✨ Free Kundli, Horoscope & App Link', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Share Free Janam Kundli, Matching, Rashifal & OnlinePuja App', style: TextStyle(color: Colors.white54, fontSize: 11)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _messageController.text = '🕉️ *निःशुल्क वैदिक सेवाएं — OnlinePuja.live* 🙏\n\n• 🪔 ₹11 काशी दीपदान एवं पंडितजी बुकिंग: https://onlinepuja.live/panditji-booking\n• 📜 निःशुल्क जन्म कुंडली: https://onlinepuja.live/kundali\n• 💑 कुंडली मिलान: https://onlinepuja.live/kundali-matching\n• 🌟 दैनिक राशिफल (Horoscope): https://onlinepuja.live/horoscope';
+                  },
+                ),
+                ListTile(
                   leading: const CircleAvatar(backgroundColor: Color(0xFF1D4ED8), child: Icon(Icons.videocam_rounded, color: Colors.white, size: 20)),
-                  title: const Text('📹 Send Sacred Sankalp Video (HD MP4)', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Attach Dev Diwali / Kashi Aarti reel proof directly via Evolution API', style: TextStyle(color: Colors.white54, fontSize: 11)),
+                  title: const Text('📹 Send Sankalp / Aarti Video (HD MP4)', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Attach Kashi Ganga Aarti or Sankalp video proof via Evolution API', style: TextStyle(color: Colors.white54, fontSize: 11)),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showSendMediaDialog('video');
@@ -2218,8 +2349,8 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                 ),
                 ListTile(
                   leading: const CircleAvatar(backgroundColor: Color(0xFF0F766E), child: Icon(Icons.add_photo_alternate_rounded, color: Colors.white, size: 20)),
-                  title: const Text('📸 Send Bilvapatra / Sanctum Photo', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Send darshan photo from Kashi Vishwanath altar', style: TextStyle(color: Colors.white54, fontSize: 11)),
+                  title: const Text('📸 Send Sanctum Darshan Photo', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Send darshan photo from Kashi Vishwanath / Puja altar', style: TextStyle(color: Colors.white54, fontSize: 11)),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showSendMediaDialog('image');
@@ -2228,7 +2359,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                 ListTile(
                   leading: const CircleAvatar(backgroundColor: Colors.redAccent, child: Icon(Icons.picture_as_pdf_rounded, color: Colors.white, size: 20)),
                   title: const Text('📜 Send Kundli / Puja Report PDF', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Attach consecrated horoscope & ritual certificate', style: TextStyle(color: Colors.white54, fontSize: 11)),
+                  subtitle: const Text('Attach Janam Kundli PDF or Puja Sankalp certificate', style: TextStyle(color: Colors.white54, fontSize: 11)),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showSendMediaDialog('document');
@@ -2256,18 +2387,20 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
     final name = t['name']?.toString() ?? 'Devotee';
     final gotra = t['gotra']?.toString() ?? 'Kashyap';
 
-    String selectedPuja = 'कार्तिक पूर्णिमा 108 दीपदान महासंकल्प';
-    String bookingSlug = 'dev-deepawali-108-deepdaan-kashi';
+    String selectedPuja = 'काशी विश्वनाथ रुद्राभिषेक पूजा';
+    String bookingUrl = 'https://onlinepuja.live/puja/rudrabhishek-puja-in-varanasi';
     int selectedAmount = 1501;
 
     final pujas = [
-      {'title': 'कार्तिक पूर्णिमा 108 दीपदान महासंकल्प', 'slug': 'dev-deepawali-108-deepdaan-kashi', 'defaultAmount': 1501},
-      {'title': 'काशी विश्वनाथ रुद्राभिषेक महासंकल्प', 'slug': 'kashi-vishwanath-rudrabhishek', 'defaultAmount': 2100},
-      {'title': 'महामृत्युंजय मंत्र जप अनुष्ठान', 'slug': 'mahamrityunjaya-jaap-kashi', 'defaultAmount': 3100},
-      {'title': 'दशाश्वमेध घाट गंगा आरती दीपदान', 'slug': 'ganga-aarti-sankalp-varanasi', 'defaultAmount': 1100},
+      {'title': 'काशी गंगा ₹11 दीपदान संकल्प', 'url': 'https://onlinepuja.live/panditji-booking', 'defaultAmount': 11},
+      {'title': 'ऑनलाइन / गृह पंडितजी बुकिंग', 'url': 'https://onlinepuja.live/panditji-booking', 'defaultAmount': 1100},
+      {'title': 'काशी विश्वनाथ रुद्राभिषेक पूजा', 'url': 'https://onlinepuja.live/puja/rudrabhishek-puja-in-varanasi', 'defaultAmount': 1501},
+      {'title': 'पितृ दोष निवारण पूजा (काशी)', 'url': 'https://onlinepuja.live/puja/pitru-dosh-nivaran-puja-in-varanasi', 'defaultAmount': 2500},
+      {'title': 'महामृत्युंजय मंत्र जाप (1.25 लाख)', 'url': 'https://onlinepuja.live/puja/mahamrityunjay-jaap-in-varanasi', 'defaultAmount': 3501},
+      {'title': 'नारायण नागबली पूजा (काशी)', 'url': 'https://onlinepuja.live/puja/narayan-nagbali-puja-in-varanasi', 'defaultAmount': 4500},
     ];
 
-    final amounts = [1100, 1501, 2100, 3100, 5100, 11000];
+    final amounts = [11, 501, 1100, 1501, 2500, 3501, 4500, 5100];
 
     showDialog(
       context: context,
@@ -2275,13 +2408,13 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             final proposalText = '🕉️ *ॐ नमः शिवाय* 🙏'
-                '${(name.isNotEmpty && name != "Devotee") ? " $name ji!" : ""}\n\n'
+                '${(name.isNotEmpty && name != "Devotee") ? " $name जी!" : ""}\n\n'
                 'काशी के विद्वान वेदपाठी पुरोहितों द्वारा आपके एवं आपके परिवार ($gotra गोत्र) के कल्याण हेतु विशेष संकल्प:\n\n'
-                '🪔 अनुष्ठान: $selectedPuja\n'
-                '🔱 तीर्थ: दशाश्वमेध एवं मणिकर्णिका घाट, काशी\n'
-                '💰 दक्षिणा: ₹${selectedAmount.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}/- (सहित संकल्प, लाइव वीडियो एवं सिद्ध प्रसाद)\n\n'
-                '👇 आज ही अपना पावन संकल्प बुक करें:\n'
-                'https://onlinepuja.live/puja/$bookingSlug?d=$selectedAmount\n\n'
+                '🪔 सेवा/अनुष्ठान: $selectedPuja\n'
+                '🔱 तीर्थ: काशी विश्वनाथ धाम एवं गंगा घाट\n'
+                '💰 दक्षिणा: ₹${selectedAmount.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')}/-\n\n'
+                '👇 अभी ऑनलाइन बुक करें:\n'
+                '$bookingUrl\n\n'
                 'हर हर महादेव! 🔱';
 
             return AlertDialog(
@@ -2299,7 +2432,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Select Puja Ritual', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+                    const Text('Select Real Service / Puja', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 6),
                     ...pujas.map((p) {
                       final isSel = selectedPuja == p['title'];
@@ -2307,7 +2440,7 @@ class _WhatsAppInboxScreenState extends State<WhatsAppInboxScreen> {
                         onTap: () {
                           setDialogState(() {
                             selectedPuja = p['title'] as String;
-                            bookingSlug = p['slug'] as String;
+                            bookingUrl = p['url'] as String;
                             selectedAmount = p['defaultAmount'] as int;
                           });
                         },

@@ -10,6 +10,10 @@ Future<void> main() async {
   await LocaleManager.instance.init();
   final session = PartnerSession();
   await session.init();
+  await AnalyticsService.instance.init(
+    appName: 'astrologer',
+    firebaseOptions: OpFirebaseOptions.astrologer(),
+  );
   runApp(
     ChangeNotifierProvider.value(
       value: session,

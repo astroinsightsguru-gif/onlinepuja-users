@@ -81,6 +81,7 @@ class _OnlinePujaPartnerAppState extends State<OnlinePujaPartnerApp> {
       builder: (context, currentLanguage, _) {
         return MaterialApp(
           navigatorKey: OnlinePujaPartnerApp.navigatorKey,
+          navigatorObservers: [AnalyticsService.instance.navigatorObserver()],
           title: 'OnlinePuja.astro',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),

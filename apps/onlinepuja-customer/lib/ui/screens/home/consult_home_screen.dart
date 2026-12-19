@@ -352,7 +352,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
             child: GestureDetector(
               onTap: () => Navigator.of(context).pushNamed(SanctumChadhavaScreen.route),
               child: Container(
-                height: 72,
+                height: 86,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
@@ -424,7 +424,7 @@ class _ConsultHomeScreenState extends State<ConsultHomeScreen> {
             child: GestureDetector(
               onTap: () => Navigator.of(context).pushNamed(BhaktiSangeetScreen.route),
               child: Container(
-                height: 72,
+                height: 86,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(

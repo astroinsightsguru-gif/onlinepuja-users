@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
@@ -13,39 +14,37 @@ class ManagerAuthSession extends ChangeNotifier {
   static const String _prefRole = 'op_manager_role';
   static const String _prefPermissions = 'op_manager_permissions';
   static const String _prefPhoto = 'op_manager_photo';
-  static const String _prefPin = 'op_manager_pin';
-  static const String _prefIsLocked = 'op_manager_is_locked';
   static const String _prefAuthMethod = 'op_manager_auth_method';
   static const String _prefExplicitLogout = 'op_manager_explicit_logout';
 
-  static const String loginEndpoint = 'https://onlinepuja.live/api/manager/login';
   static const String googleLoginEndpoint = 'https://onlinepuja.live/api/manager/google-login';
+  static const String sessionRefreshEndpoint = 'https://onlinepuja.live/api/manager/refresh';
   static const String googleClientId = '943854607420-9q5ro9tfc1ms9n3987ovb8vsidlcs04r.apps.googleusercontent.com';
 
   bool _initialized = false;
   bool _isAuthenticated = false;
-  bool _isLocked = false;
   String? _token;
   String _email = 'admin@onlinepuja.live';
   String _name = 'Online Puja Admin';
   String _role = 'SUPERADMIN';
   List<String> _permissions = ['*'];
   String? _photoUrl;
-  String? _masterPin;
-  String _authMethod = 'password';
+  String _authMethod = 'google';
   bool _explicitLogout = false;
   Future<void>? _initFuture;
+  Timer? _sessionRefreshTimer;
+  bool _refreshInProgress = false;
 
   bool get isInitialized => _initialized;
   bool get isAuthenticated => _isAuthenticated;
-  bool get isLocked => _isLocked;
+  bool get isLocked => false;
   String? get token => _token;
   String get email => _email;
   String get name => _name;
   String get role => _role;
   List<String> get permissions => _permissions;
   String? get photoUrl => _photoUrl;
-  bool get hasPin => _masterPin != null && _masterPin!.isNotEmpty;
+  bool get hasPin => false;
   String get authMethod => _authMethod;
   bool get wasExplicitLogout => _explicitLogout;
 
@@ -96,10 +95,14 @@ class ManagerAuthSession extends ChangeNotifier {
       _name = _safeGetString(prefs, _prefName) ?? 'Online Puja Admin';
       _role = _safeGetString(prefs, _prefRole) ?? 'SUPERADMIN';
       _photoUrl = _safeGetString(prefs, _prefPhoto);
-      _masterPin = _safeGetString(prefs, _prefPin);
-      _isLocked = _safeGetBool(prefs, _prefIsLocked, fallback: false);
-      _authMethod = _safeGetString(prefs, _prefAuthMethod) ?? 'password';
+      _authMethod = _safeGetString(prefs, _prefAuthMethod) ?? 'google';
       _explicitLogout = _safeGetBool(prefs, _prefExplicitLogout, fallback: false);
+      // Clean up legacy PIN/password credentials
+      await prefs.remove('op_manager_pin');
+      await prefs.remove('op_manager_is_locked');
+      await prefs.remove('op_saved_email');
+      await prefs.remove('op_saved_pass');
+      await prefs.remove('op_remember_pass');
 
       final permsJson = _safeGetString(prefs, _prefPermissions);
       if (permsJson != null) {
@@ -114,8 +117,20 @@ class ManagerAuthSession extends ChangeNotifier {
       _isAuthenticated = _token != null && _token!.isNotEmpty;
       ManagerHttpAuth.setToken(_token);
 
-      // Seamless recovery if user logged in via Google and wasn't explicitly logged out
-      if (!_isAuthenticated && !_explicitLogout && _authMethod == 'google') {
+      if (_isAuthenticated) {
+        final sessionValid = await _refreshSession();
+        if (sessionValid == false) {
+          _token = null;
+          _isAuthenticated = false;
+          ManagerHttpAuth.setToken(null);
+          await prefs.remove(_prefToken);
+        } else {
+          _scheduleSessionRefresh();
+        }
+      }
+
+      // Seamless recovery if token was missing and user wasn't explicitly logged out
+      if (!_isAuthenticated && !_explicitLogout) {
         await trySilentGoogleSignIn();
       }
     } catch (_) {
@@ -124,6 +139,52 @@ class ManagerAuthSession extends ChangeNotifier {
       _initialized = true;
       notifyListeners();
     }
+  }
+
+  /// Refresh the server's rolling session expiry. Transient failures preserve
+  /// the local session; only an explicit 401/403 marks it invalid.
+  Future<bool?> _refreshSession() async {
+    if (_refreshInProgress || _token == null || _token!.isEmpty) return null;
+    _refreshInProgress = true;
+    final client = http.Client();
+    try {
+      final response = await client.post(
+        Uri.parse(sessionRefreshEndpoint),
+        headers: {
+          'Authorization': 'Bearer $_token',
+          'X-Manager-Token': _token!,
+          'Accept': 'application/json',
+        },
+        body: '{}',
+      ).timeout(const Duration(seconds: 12));
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        return decoded is Map && decoded['success'] == true;
+      }
+      if (response.statusCode == 401 || response.statusCode == 403) return false;
+      return null;
+    } catch (e) {
+      debugPrint('Manager session refresh deferred: $e');
+      return null;
+    } finally {
+      client.close();
+      _refreshInProgress = false;
+    }
+  }
+
+  void _scheduleSessionRefresh() {
+    _sessionRefreshTimer?.cancel();
+    _sessionRefreshTimer = Timer.periodic(const Duration(days: 30), (_) async {
+      final valid = await _refreshSession();
+      if (valid == false) {
+        _token = null;
+        _isAuthenticated = false;
+        ManagerHttpAuth.setToken(null);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_prefToken);
+        notifyListeners();
+      }
+    });
   }
 
   Future<void> _persistSession() async {
@@ -139,11 +200,7 @@ class ManagerAuthSession extends ChangeNotifier {
       if (_photoUrl != null) {
         await prefs.setString(_prefPhoto, _photoUrl!);
       }
-      if (_masterPin != null) {
-        await prefs.setString(_prefPin, _masterPin!);
-      }
-      await prefs.setBool(_prefIsLocked, false);
-      await prefs.setString(_prefAuthMethod, _authMethod);
+      await prefs.setString(_prefAuthMethod, 'google');
       await prefs.setBool(_prefExplicitLogout, false);
     } catch (storageErr) {
       debugPrint('SharedPreferences save warning: $storageErr');
@@ -171,6 +228,15 @@ class ManagerAuthSession extends ChangeNotifier {
   }
 
   Future<({bool success, String message})> _exchangeGoogleAccount(GoogleSignInAccount account) async {
+    final GoogleSignInAuthentication auth = await account.authentication;
+    final idToken = auth.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      return (
+        success: false,
+        message: 'Google ID token could not be verified. Please try signing in again.',
+      );
+    }
+
     final client = http.Client();
     http.Response res;
     try {
@@ -181,6 +247,7 @@ class ManagerAuthSession extends ChangeNotifier {
           'Accept': 'application/json',
         },
         body: jsonEncode({
+          'idToken': idToken,
           'email': account.email,
           'name': account.displayName ?? '',
           'googleId': account.id,
@@ -204,7 +271,14 @@ class ManagerAuthSession extends ChangeNotifier {
     final Map<dynamic, dynamic> data = (decoded is Map) ? decoded : {};
 
     if (res.statusCode == 200 && data['success'] == true) {
-      _token = data['token']?.toString() ?? 'session_ok';
+      final issuedToken = data['token']?.toString().trim() ?? '';
+      if (issuedToken.isEmpty) {
+        return (
+          success: false,
+          message: 'The server verified Google sign-in but did not issue a manager session. Please retry or contact support.',
+        );
+      }
+      _token = issuedToken;
       final userRaw = data['user'];
       if (userRaw is Map) {
         _email = userRaw['email']?.toString() ?? account.email;
@@ -223,10 +297,10 @@ class ManagerAuthSession extends ChangeNotifier {
       _authMethod = 'google';
       _explicitLogout = false;
       _isAuthenticated = true;
-      _isLocked = false;
       ManagerHttpAuth.setToken(_token);
 
       await _persistSession();
+      _scheduleSessionRefresh();
       notifyListeners();
       return (
         success: true,
@@ -257,116 +331,12 @@ class ManagerAuthSession extends ChangeNotifier {
     }
   }
 
-  /// Login with Superadmin Email & Password
-  Future<({bool success, String message})> loginWithPassword({
-    required String email,
-    required String password,
-    String? setPin,
-  }) async {
-    try {
-      final client = http.Client();
-      http.Response res;
-      try {
-        res = await client.post(
-          Uri.parse(loginEndpoint),
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: jsonEncode({
-            'email': email.trim(),
-            'password': password,
-          }),
-        ).timeout(const Duration(seconds: 25));
-      } finally {
-        client.close();
-      }
-
-      dynamic decoded;
-      try {
-        decoded = jsonDecode(res.body);
-      } catch (e) {
-        return (
-          success: false,
-          message: 'Server returned non-JSON response (HTTP ${res.statusCode}).',
-        );
-      }
-
-      final Map<dynamic, dynamic> data = (decoded is Map) ? decoded : {};
-
-      if (res.statusCode == 200 && data['success'] == true) {
-        _token = data['token']?.toString() ?? 'session_ok';
-        final userRaw = data['user'];
-        if (userRaw is Map) {
-          _email = userRaw['email']?.toString() ?? email;
-          _name = userRaw['name']?.toString() ?? 'Online Puja Admin';
-          _role = userRaw['role']?.toString() ?? 'SUPERADMIN';
-        }
-        _permissions = ['*'];
-
-        if (setPin != null && setPin.length == 4) {
-          _masterPin = setPin;
-        }
-
-        _authMethod = 'password';
-        _explicitLogout = false;
-        _isAuthenticated = true;
-        _isLocked = false;
-        ManagerHttpAuth.setToken(_token);
-
-        await _persistSession();
-        notifyListeners();
-        return (
-          success: true,
-          message: data['message']?.toString() ?? 'Authenticated 🙏',
-        );
-      } else {
-        final msg = data['message']?.toString() ??
-            data['error']?.toString() ??
-            'Authentication failed (HTTP ${res.statusCode})';
-        return (success: false, message: msg);
-      }
-    } catch (e) {
-      debugPrint('Manager login exception: $e');
-      return (
-        success: false,
-        message: 'Connection error ($e). Please check your internet connection.',
-      );
-    }
-  }
-
-  /// Unlock with 4-Digit Quick PIN
-  bool unlockWithPin(String pin) {
-    if (_masterPin != null && _masterPin == pin) {
-      _isLocked = false;
-      SharedPreferences.getInstance().then((p) => p.setBool(_prefIsLocked, false));
-      notifyListeners();
-      return true;
-    }
-    return false;
-  }
-
-  /// Set or update the 4-digit Master Quick PIN
-  Future<void> setMasterPin(String pin) async {
-    _masterPin = pin;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefPin, pin);
-    notifyListeners();
-  }
-
-  /// Instant lock command center
-  void lockApp() {
-    _isLocked = true;
-    SharedPreferences.getInstance().then((p) => p.setBool(_prefIsLocked, true));
-    notifyListeners();
-  }
-
   /// Full executive logout
   Future<void> logout() async {
+    _sessionRefreshTimer?.cancel();
     _token = null;
     ManagerHttpAuth.setToken(null);
     _isAuthenticated = false;
-    _isLocked = false;
     _explicitLogout = true;
     _role = 'SUPERADMIN';
     _permissions = ['*'];
@@ -379,8 +349,13 @@ class ManagerAuthSession extends ChangeNotifier {
     await prefs.remove(_prefRole);
     await prefs.remove(_prefPermissions);
     await prefs.remove(_prefPhoto);
-    await prefs.remove(_prefIsLocked);
     await prefs.setBool(_prefExplicitLogout, true);
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _sessionRefreshTimer?.cancel();
+    super.dispose();
   }
 }

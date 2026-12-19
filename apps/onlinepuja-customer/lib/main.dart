@@ -9,6 +9,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final session = AppSession();
   await session.init();
+  await AnalyticsService.instance.init(
+    appName: 'customer',
+    firebaseOptions: OpFirebaseOptions.customer(),
+  );
   await GrowthAiOsService.instance.init();
   runApp(
     ChangeNotifierProvider.value(

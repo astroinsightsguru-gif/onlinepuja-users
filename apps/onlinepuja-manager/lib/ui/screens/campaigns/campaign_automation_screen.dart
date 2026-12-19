@@ -45,12 +45,12 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
     final data = await _api.fetchCampaignAutomations();
     if (mounted) {
       setState(() {
-        if (data['channels'] is List && (data['channels'] as List).isNotEmpty) {
-          _channels = List<Map<String, dynamic>>.from(data['channels']);
-        }
-        if (data['campaigns'] is List && (data['campaigns'] as List).isNotEmpty) {
-          _campaigns = List<Map<String, dynamic>>.from(data['campaigns']);
-        }
+        _channels = data['channels'] is List
+            ? List<Map<String, dynamic>>.from(data['channels'])
+            : [];
+        _campaigns = data['campaigns'] is List
+            ? List<Map<String, dynamic>>.from(data['campaigns'])
+            : [];
         _isLoading = false;
       });
     }
@@ -67,7 +67,7 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('🚀 Triggering $title across WhatsApp, Brevo & Push...'),
+        content: Text('Requesting a run for $title...'),
         backgroundColor: ManagerTheme.brandAmber,
       ),
     );
@@ -83,17 +83,18 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: ManagerTheme.surfaceDark,
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.check_circle_rounded, color: ManagerTheme.brandEmerald, size: 22),
-              SizedBox(width: 8),
-              Text('Campaign Dispatched', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                  color: ok ? ManagerTheme.brandEmerald : Colors.redAccent, size: 22),
+              const SizedBox(width: 8),
+              Text(ok ? 'Run accepted' : 'Run not confirmed', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ],
           ),
           content: Text(
             ok
-                ? 'Autonomous campaign $title executed successfully through FestivalCampaignEngine and queued across WhatsApp & Devotee push.'
-                : 'Campaign queued. Please check WhatsApp gateway connection.',
+                ? 'The backend accepted a run request for $title. An accepted request does not prove message delivery.'
+                : 'The backend did not confirm this campaign run. No success or delivery is assumed.',
             style: const TextStyle(fontSize: 12, color: Colors.white70),
           ),
           actions: [
@@ -112,11 +113,38 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
   }
 
   void _showComposeBroadcastModal() {
-    final titleCtrl = TextEditingController(text: '🪔 Varanasi Dev Deepawali: Offer 108 Deepdaan');
+    final lang = context.read<LanguageProvider>();
+    final titleCtrl = TextEditingController(
+      text: lang.bi(
+        '🙏 Book Verified Kashi Panditji or ₹11 Ganga Deepdan',
+        '🙏 काशी के प्रमाणित पंडितजी बुक करें या ₹11 गंगा दीपदान करें',
+      ),
+    );
     final bodyCtrl = TextEditingController(
-      text: 'Sacred Ganga Ghat Deepdaan on Kartik Purnima. Book your personal Gotra Sankalp with sanctum video proof & consecrated prasad delivery.',
+      text: lang.bi(
+        'Perform authentic Vedic Puja at home or Kashi Vishwanath Dham, or offer ₹11 Ganga Deepdan with live Sankalp proof: https://onlinepuja.live/panditji-booking',
+        'घर या काशी विश्वनाथ धाम में वैदिक पूजा करवाएं, या ₹11 काशी गंगा दीपदान संकल्प लें (लाइव वीडियो प्रमाण सहित): https://onlinepuja.live/panditji-booking',
+      ),
     );
     String selectedChannel = 'both';
+
+    final presets = [
+      {
+        'label': lang.bi('🙏 Panditji & ₹11 Deepdan', '🙏 पंडितजी व ₹11 दीपदान'),
+        'title': '🙏 Book Verified Kashi Panditji or ₹11 Ganga Deepdan',
+        'body': 'Perform authentic Vedic Puja at home or Kashi Vishwanath Dham, or offer ₹11 Ganga Deepdan: https://onlinepuja.live/panditji-booking',
+      },
+      {
+        'label': lang.bi('🔱 Rudrabhishek ₹1,501', '🔱 रुद्राभिषेक ₹1,501'),
+        'title': '🔱 Sacred Kashi Vishwanath Rudrabhishek Sankalp (₹1,501)',
+        'body': 'Book personal Gotra Sankalp Rudrabhishek in Kashi with live video & Prasad delivery: https://onlinepuja.live/puja/rudrabhishek-puja-in-varanasi',
+      },
+      {
+        'label': lang.bi('✨ Free Kundli & Rashifal', '✨ निःशुल्क कुंडली व राशिफल'),
+        'title': '📜 Free Janam Kundli, Matching & Daily Horoscope',
+        'body': 'Check your free Janam Kundli & Daily Rashifal on OnlinePuja.live: https://onlinepuja.live/kundali | https://onlinepuja.live/horoscope',
+      },
+    ];
 
     showModalBottomSheet(
       context: context,
@@ -124,20 +152,43 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
       backgroundColor: ManagerTheme.surfaceDark,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
+        builder: (ctx, setModalState) => SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.cell_tower_rounded, color: ManagerTheme.brandGold, size: 22),
-                  SizedBox(width: 8),
-                  Text('Compose Omnichannel Blast', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                  const Icon(Icons.cell_tower_rounded, color: ManagerTheme.brandGold, size: 22),
+                  const SizedBox(width: 8),
+                  Text(
+                    lang.bi('Compose Omnichannel Blast', 'नया मल्टी-चैनल ब्लास्ट'),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
+                  ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: presets.map((p) {
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ActionChip(
+                        label: Text(p['label']!, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                        backgroundColor: ManagerTheme.brandGold.withValues(alpha: 0.14),
+                        side: BorderSide(color: ManagerTheme.brandGold.withValues(alpha: 0.45)),
+                        onPressed: () {
+                          titleCtrl.text = p['title']!;
+                          bodyCtrl.text = p['body']!;
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 12),
               TextField(
                 controller: titleCtrl,
                 decoration: InputDecoration(
@@ -207,7 +258,7 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
                       channel: selectedChannel,
                     );
                     if (mounted) {
-                      final ok = res['success'] == true || res['status'] == 200;
+                      final ok = res['success'] == true;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(res['message']?.toString() ?? (ok ? 'Campaign dispatched successfully!' : 'Broadcast failed.')),
@@ -309,8 +360,12 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
 
                 final name = ch['name']?.toString() ?? 'Engine';
                 final status = ch['status']?.toString() ?? 'Active';
-                final sent = ch['sent_today'] ?? 0;
-                final rate = ch['delivery_rate']?.toString() ?? '99%';
+                final sentRaw = ch['sent_today'];
+                final sent = sentRaw == null ? '—' : sentRaw.toString();
+                final rate = ch['delivery_rate']?.toString();
+                final telemetry = rate == null || rate == 'null'
+                    ? 'Delivery telemetry unavailable'
+                    : '$rate delivery rate';
 
                 return Container(
                   padding: const EdgeInsets.all(14),
@@ -336,15 +391,16 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
                           children: [
                             Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
                             const SizedBox(height: 2),
-                            Text('$status · $rate Delivery', style: const TextStyle(fontSize: 11, color: Colors.white60)),
+                            Text('$status · $telemetry', style: const TextStyle(fontSize: 11, color: Colors.white60)),
                           ],
                         ),
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text('$sent', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
-                          const Text('Sent Today', style: TextStyle(fontSize: 10, color: Colors.white54)),
+                          Text(sent, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
+                          Text(sentRaw == null ? 'Not tracked' : lang.bi('Attempts Today', 'आज के प्रयास'),
+                              style: const TextStyle(fontSize: 10, color: Colors.white54)),
                         ],
                       ),
                     ],
@@ -358,14 +414,22 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Active Automation Sequences', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                Expanded(
+                  child: Text(
+                    lang.bi('Active Automation Sequences', 'सक्रिय ऑटोमेशन सीक्वेंस'),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
+                  ),
+                ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: ManagerTheme.brandEmerald.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Text('AUTO-PILOT ACTIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ManagerTheme.brandEmerald)),
+                  child: Text(
+                    lang.bi('AUTO-PILOT ACTIVE', 'ऑटो-पायलट सक्रिय'),
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ManagerTheme.brandEmerald),
+                  ),
                 ),
               ],
             ),
@@ -383,8 +447,8 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
                 final channels = _fixMojibake(c['channels']?.toString() ?? '');
                 final cadence = _fixMojibake(c['cadence']?.toString() ?? '');
                 final converted = _fixMojibake(c['converted']?.toString() ?? '0');
-                final rawActive = c['is_active'];
-                final isActive = rawActive == true || rawActive == 1 || rawActive?.toString() == '1' || rawActive?.toString().toLowerCase() == 'true';
+                final actionAvailable = c['action_available'] == true;
+                final automationState = c['automation_state']?.toString() ?? 'Schedule status unavailable';
 
                 return Container(
                   padding: const EdgeInsets.all(16),
@@ -402,28 +466,14 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
                           Expanded(
                             child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
                           ),
-                          Switch(
-                            value: isActive,
-                            activeThumbColor: ManagerTheme.brandGold,
-                            onChanged: (val) async {
-                              final campaignId = c['id']?.toString() ?? '';
-                              setState(() => c['is_active'] = val);
-                              final ok = await _api.toggleCampaignAutomation(campaignId, val);
-                              if (!mounted) return;
-                              if (!ok) {
-                                setState(() => c['is_active'] = !val);
-                              }
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    ok
-                                        ? 'Campaign sequence ${val ? 'Activated' : 'Paused'}'
-                                        : 'Failed to update campaign status',
-                                  ),
-                                  backgroundColor: ok ? ManagerTheme.brandEmerald : Colors.redAccent,
-                                ),
-                              );
-                            },
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: (actionAvailable ? ManagerTheme.brandEmerald : Colors.white30).withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(actionAvailable ? 'Manual run' : 'Not connected',
+                                style: TextStyle(fontSize: 10, color: actionAvailable ? ManagerTheme.brandEmerald : Colors.white60)),
                           ),
                         ],
                       ),
@@ -458,8 +508,10 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Attributed Value', style: TextStyle(fontSize: 10, color: Colors.white54)),
-                              Text(converted, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: ManagerTheme.brandGold)),
+                              Text('Status · $automationState', maxLines: 2, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 10, color: Colors.white54)),
+                              Text(converted, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: ManagerTheme.brandGold)),
                             ],
                           ),
                           ElevatedButton.icon(
@@ -471,8 +523,8 @@ class _CampaignAutomationScreenState extends State<CampaignAutomationScreen> {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
                             icon: const Icon(Icons.bolt_rounded, size: 16),
-                            label: const Text('Trigger Now', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                            onPressed: _isExecuting ? null : () => _triggerCampaign(c),
+                            label: Text(actionAvailable ? lang.bi('Run Now', 'अभी चलाएं') : 'Unavailable', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                            onPressed: (_isExecuting || !actionAvailable) ? null : () => _triggerCampaign(c),
                           ),
                         ],
                       ),

@@ -97,6 +97,7 @@ class _OnlinePujaAppState extends State<OnlinePujaApp> {
     final session = context.watch<AppSession>();
     return MaterialApp(
       navigatorKey: OnlinePujaApp.navigatorKey,
+      navigatorObservers: [AnalyticsService.instance.navigatorObserver()],
       title: 'OnlinePuja.live',
       debugShowCheckedModeBanner: false,
       theme: CustomerTheme.light(),

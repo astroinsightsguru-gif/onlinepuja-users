@@ -50,6 +50,12 @@ class PartnerSession extends ChangeNotifier {
     final targetUid = user?.userId ?? user?.id ?? user?.astrologerId;
     if (targetUid != null && targetUid > 0) {
       await PushNotificationService.instance.syncDeviceToken(userId: targetUid);
+      await AnalyticsService.instance.setUser(
+        userId: targetUid,
+        email: user?.email,
+        phone: user?.contactNo,
+        role: 'astrologer',
+      );
     }
   }
 
@@ -86,6 +92,13 @@ class PartnerSession extends ChangeNotifier {
     final targetUid = user?.userId ?? user?.id ?? user?.astrologerId;
     if (targetUid != null && targetUid > 0) {
       await PushNotificationService.instance.syncDeviceToken(userId: targetUid);
+      await AnalyticsService.instance.setUser(
+        userId: targetUid,
+        email: user?.email,
+        phone: user?.contactNo,
+        role: 'astrologer',
+      );
+      await AnalyticsService.instance.logLogin(method: 'otp');
     }
     notifyListeners();
   }
@@ -256,6 +269,7 @@ class PartnerSession extends ChangeNotifier {
 
   Future<void> logout() async {
     await AuthApi.instance.logout();
+    await AnalyticsService.instance.clearUser();
     user = null;
     notifyListeners();
   }

@@ -16,7 +16,8 @@ class PaperclipCompanyModel {
       id: json['id'] as String? ?? 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d',
       name: json['name'] as String? ?? 'OnlinePuja.live',
       prefix: json['prefix'] as String? ?? 'ONL',
-      portalUrl: json['portalUrl'] as String? ?? 'https://agents.vmstudio.digital/ONL/dashboard',
+      portalUrl: json['portalUrl'] as String? ??
+          'https://agents.vmstudio.digital/ONL/dashboard',
     );
   }
 }
@@ -86,13 +87,11 @@ class PaperclipAgentModel {
     final rawStatus = (json['status'] as String? ?? 'idle').toLowerCase();
     final pausedAt = json['pausedAt'] as String?;
     final pauseReason = json['pauseReason'] as String?;
-    final isPausedExplicit = json['isPaused'] == true;
-    final lifecycleState = (json['lifecycleState'] as String? ?? '').toLowerCase();
-
-    final isPaused = isPausedExplicit ||
-        pausedAt != null ||
-        rawStatus == 'paused' ||
-        lifecycleState == 'paused';
+    final lifecycleState =
+        (json['lifecycleState'] as String? ?? '').toLowerCase();
+    // Paperclip may retain pausedAt after an agent resumes. Prefer its explicit
+    // current flag/status over that historical timestamp.
+    final isPaused = json['isPaused'] == true || rawStatus == 'paused' || lifecycleState == 'paused';
 
     return PaperclipAgentModel(
       id: json['id'] as String? ?? '',
@@ -129,7 +128,9 @@ class PaperclipAgentModel {
     int? spentMonthlyCents,
   }) {
     final newStatus = status ?? this.status;
-    final newIsPaused = isPaused ?? (newStatus.toLowerCase() == 'paused' || (this.isPaused && status == null));
+    final newIsPaused = isPaused ??
+        (newStatus.toLowerCase() == 'paused' ||
+            (this.isPaused && status == null));
     return PaperclipAgentModel(
       id: id ?? this.id,
       name: name ?? this.name,
@@ -168,7 +169,27 @@ class PaperclipAgentModel {
     }
   }
 
-  bool get isChiefOfStaff => id == '70d6fd5d-36f8-4871-9d5b-587131c9f4e6' || role.toLowerCase() == 'general';
+  String get displayStatus {
+    if (isPaused) return 'PAUSED';
+    switch (status.toLowerCase()) {
+      case 'idle':
+      case 'ready':
+        return 'READY';
+      case 'running':
+        return 'RUNNING';
+      case 'error':
+      case 'failed':
+        return 'ERROR';
+      case 'blocked':
+        return 'BLOCKED';
+      default:
+        return status.toUpperCase();
+    }
+  }
+
+  bool get isChiefOfStaff =>
+      id == '70d6fd5d-36f8-4871-9d5b-587131c9f4e6' ||
+      role.toLowerCase() == 'general';
 }
 
 class PaperclipIssueModel {
@@ -206,15 +227,21 @@ class PaperclipIssueModel {
       priority: (json['priority'] as String? ?? 'medium').toLowerCase(),
       assigneeAgentId: json['assigneeAgentId'] as String?,
       issueNumber: (json['issueNumber'] as num?)?.toInt() ?? 0,
-      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt'] as String) : null,
-      updatedAt: json['updatedAt'] != null ? DateTime.tryParse(json['updatedAt'] as String) : null,
+      createdAt: json['createdAt'] != null
+          ? DateTime.tryParse(json['createdAt'] as String)
+          : null,
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.tryParse(json['updatedAt'] as String)
+          : null,
     );
   }
 
   bool get isDone => status == 'done' || status == 'completed';
-  bool get isInProgress => status == 'in_progress' || status == 'running' || status == 'active';
+  bool get isInProgress =>
+      status == 'in_progress' || status == 'running' || status == 'active';
   bool get isBlocked => status == 'blocked';
-  bool get isTodo => status == 'todo' || status == 'backlog' || status == 'open';
+  bool get isTodo =>
+      status == 'todo' || status == 'backlog' || status == 'open';
 }
 
 class PaperclipOverviewModel {
@@ -252,7 +279,8 @@ class PaperclipOverviewModel {
     return PaperclipOverviewModel(
       company: PaperclipCompanyModel.fromJson(companyData),
       metrics: PaperclipMetricsModel.fromJson(metricsData),
-      chiefOfStaff: chiefData != null ? PaperclipAgentModel.fromJson(chiefData) : null,
+      chiefOfStaff:
+          chiefData != null ? PaperclipAgentModel.fromJson(chiefData) : null,
       agents: agentList,
       recentIssues: issueList,
     );
@@ -295,7 +323,9 @@ class PaperclipActivityModel {
       agentId: json['agentId'] as String?,
       runId: json['runId'] as String?,
       details: json['details'] as Map<String, dynamic>? ?? {},
-      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt'] as String) : null,
+      createdAt: json['createdAt'] != null
+          ? DateTime.tryParse(json['createdAt'] as String)
+          : null,
     );
   }
 

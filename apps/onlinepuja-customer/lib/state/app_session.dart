@@ -36,6 +36,12 @@ class AppSession extends ChangeNotifier {
       await PushNotificationService.instance.init(appId: appId.isNotEmpty ? appId : null);
       if (user != null && user!.id != null && user!.id! > 0) {
         await PushNotificationService.instance.syncDeviceToken(userId: user!.id!);
+        await AnalyticsService.instance.setUser(
+          userId: user!.id,
+          email: user!.email,
+          phone: user!.contactNo,
+          role: 'customer',
+        );
       }
     } catch (e) {
       debugPrint('[AppSession] PushNotificationService init error (non-fatal): $e');
@@ -72,6 +78,13 @@ class AppSession extends ChangeNotifier {
     flags = SessionStore.instance.flags;
     if (user != null && user!.id != null && user!.id! > 0) {
       await PushNotificationService.instance.syncDeviceToken(userId: user!.id!);
+      await AnalyticsService.instance.setUser(
+        userId: user!.id,
+        email: user!.email,
+        phone: user!.contactNo,
+        role: 'customer',
+      );
+      await AnalyticsService.instance.logLogin(method: 'otp');
     }
     notifyListeners();
   }
@@ -119,6 +132,7 @@ class AppSession extends ChangeNotifier {
 
   Future<void> logout() async {
     await AuthApi.instance.logout();
+    await AnalyticsService.instance.clearUser();
     user = null;
     notifyListeners();
   }

@@ -842,32 +842,43 @@ class _HomeShellState extends State<HomeShell> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            gradient: PartnerTheme.saffronGradient,
-                            shape: BoxShape.circle,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: const BoxDecoration(
+                              gradient: PartnerTheme.saffronGradient,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.rocket_launch_rounded, color: Colors.white, size: 18),
                           ),
-                          child: const Icon(Icons.rocket_launch_rounded, color: Colors.white, size: 18),
-                        ),
-                        const SizedBox(width: 10),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'AI सोशल मीडिया ग्रोथ हब',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'AI सोशल मीडिया ग्रोथ हब',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                                ),
+                                Text(
+                                  'Auto-Grow FB, Instagram & YouTube',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 10.5, color: Colors.grey),
+                                ),
+                              ],
                             ),
-                            Text(
-                              'Auto-Grow FB, Instagram & YouTube',
-                              style: TextStyle(fontSize: 10.5, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                       decoration: BoxDecoration(
@@ -930,32 +941,43 @@ class _HomeShellState extends State<HomeShell> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            gradient: PartnerTheme.saffronGradient,
-                            shape: BoxShape.circle,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: const BoxDecoration(
+                              gradient: PartnerTheme.saffronGradient,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 18),
                           ),
-                          child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 18),
-                        ),
-                        const SizedBox(width: 10),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'वैदिक टूलकिट (Vedic Toolkit)',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'वैदिक टूलकिट (Vedic Toolkit)',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                                ),
+                                Text(
+                                  'कुंडली, पंचांग व पूजा संस्तुति',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 10.5, color: Colors.grey),
+                                ),
+                              ],
                             ),
-                            Text(
-                              'कुंडली, पंचांग व पूजा संस्तुति',
-                              style: TextStyle(fontSize: 10.5, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                       decoration: BoxDecoration(

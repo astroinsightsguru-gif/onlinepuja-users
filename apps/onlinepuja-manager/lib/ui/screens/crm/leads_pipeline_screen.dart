@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../models/devotee_lead_model.dart';
 import '../../../providers/call_provider.dart';
 import '../../../providers/devotee_lead_provider.dart';
 import '../../../providers/language_provider.dart';
 import '../../../theme/manager_theme.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 
 class LeadsPipelineScreen extends StatefulWidget {
   const LeadsPipelineScreen({super.key});
@@ -329,8 +329,16 @@ class _LeadsPipelineScreenState extends State<LeadsPipelineScreen> {
                     tooltip: 'WhatsApp',
                     onPressed: () {
                       final msg = '🕉️ *ॐ नमः शिवाय* 🙏\n\n${lead.name} जी, Greetings from OnlinePuja Varanasi Sanctum.';
-                      final uri = Uri.parse('whatsapp://send?phone=91${lead.phone}&text=${Uri.encodeComponent(msg)}');
-                      launchUrl(uri, mode: LaunchMode.externalApplication);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => WhatsAppInboxScreen(
+                            initialPhone: lead.phone,
+                            initialName: lead.name,
+                            initialDraft: msg,
+                          ),
+                        ),
+                      );
                     },
                   ),
                   IconButton(

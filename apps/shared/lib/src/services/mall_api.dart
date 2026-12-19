@@ -1,6 +1,8 @@
+import 'dart:async';
 import '../api/api_client.dart';
 import '../models/astromall.dart';
 import '../models/misc.dart';
+import 'analytics_service.dart';
 
 /// AstroMall (e-commerce shop) endpoints mirroring the legacy Customer-app:
 /// `/getproductCategory`, `/getAstromallProduct`, `/getAstromallProductById`,
@@ -94,8 +96,14 @@ class MallApi {
     });
     if (decoded is Map<String, dynamic>) {
       final rl = decoded['recordList'];
-      if (rl is Map<String, dynamic>) return rl;
-      return decoded;
+      final res = rl is Map<String, dynamic> ? rl : decoded;
+      unawaited(AnalyticsService.instance.logPurchase(
+        transactionId: 'mall_${res['id'] ?? productId}_${DateTime.now().millisecondsSinceEpoch}',
+        value: totalPayable,
+        itemName: 'AstroMall Product #$productId',
+        category: 'astromall',
+      ));
+      return res;
     }
     return const {};
   }

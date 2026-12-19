@@ -2,10 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+// unused
 import '../../../providers/call_provider.dart';
 import '../../../services/manager_api_service.dart';
 import '../../../theme/manager_theme.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 import '../campaigns/b2b_campaign_dispatcher_screen.dart';
 
 class B2bPartnerHubScreen extends StatefulWidget {
@@ -88,12 +89,16 @@ class _B2bPartnerHubScreenState extends State<B2bPartnerHubScreen> {
         '• Video Proof & Speed Post Mahaprasad handled entirely by our Varanasi Purohit team.\n\n'
         'Would you like us to share the wholesale rate card?';
 
-    final uri = Uri.parse('https://wa.me/91$phone?text=${Uri.encodeComponent(text)}');
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    } catch (_) {}
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WhatsAppInboxScreen(
+          initialPhone: phone,
+          initialName: businessName.toString(),
+          initialDraft: text,
+        ),
+      ),
+    );
   }
 
   void _callPartner(Map<String, dynamic> lead) {
@@ -493,7 +498,7 @@ class _B2bPartnerHubScreenState extends State<B2bPartnerHubScreen> {
             onPressed: _showLeadRadarModal,
           ),
           IconButton(
-            tooltip: '🚀 Anti-Ban Campaign Dispatcher',
+            tooltip: 'Open B2B WhatsApp Outreach',
             icon: const Icon(Icons.rocket_launch_rounded, color: ManagerTheme.brandGold),
             onPressed: _dispatchB2bCampaign,
           ),

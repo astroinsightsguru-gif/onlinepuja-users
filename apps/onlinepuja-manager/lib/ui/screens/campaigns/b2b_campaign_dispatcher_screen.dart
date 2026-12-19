@@ -17,10 +17,11 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
   final ManagerApiService _api = ManagerApiService();
 
   bool _isLoading = true;
-  int _totalLeads = 1350;
-  int _travelAgencies = 1322;
-  int _contactedCount = 16;
-  int _uncontactedCount = 1334;
+  int _totalLeads = 0;
+  int _travelAgencies = 0;
+  int _contactedCount = 0;
+  int _uncontactedCount = 0;
+  bool _hasTelemetry = false;
   String _whatsappStatus = 'close';
   String? _qrBase64;
 
@@ -43,10 +44,11 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
     if (mounted) {
       if (data != null) {
         setState(() {
-          _totalLeads = (data['total_leads'] as num?)?.toInt() ?? _totalLeads;
-          _travelAgencies = (data['travel_agencies'] as num?)?.toInt() ?? _travelAgencies;
-          _contactedCount = (data['contacted_count'] as num?)?.toInt() ?? _contactedCount;
-          _uncontactedCount = (data['uncontacted_count'] as num?)?.toInt() ?? _uncontactedCount;
+          _totalLeads = (data['total_leads'] as num?)?.toInt() ?? 0;
+          _travelAgencies = (data['travel_agencies'] as num?)?.toInt() ?? 0;
+          _contactedCount = (data['contacted_count'] as num?)?.toInt() ?? 0;
+          _uncontactedCount = (data['uncontacted_count'] as num?)?.toInt() ?? 0;
+          _hasTelemetry = true;
           _whatsappStatus = data['whatsapp_status']?.toString() ?? 'close';
           _qrBase64 = data['qr_base64']?.toString();
 
@@ -62,7 +64,12 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
           _isLoading = false;
         });
       } else {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _hasTelemetry = false;
+          _totalLeads = _travelAgencies = _contactedCount = _uncontactedCount = 0;
+          _runnerQueue = [];
+        });
       }
     }
   }
@@ -78,14 +85,34 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
     final urlStr = lead['whatsapp_url']?.toString() ?? '';
     final leadId = (lead['id'] as num?)?.toInt() ?? 0;
 
-    if (urlStr.isNotEmpty) {
-      final uri = Uri.parse(urlStr);
-      try {
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
-      } catch (_) {}
+    if (urlStr.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No WhatsApp link is available for this lead.')),
+      );
+      return;
     }
+    final uri = Uri.tryParse(urlStr);
+    if (uri == null || !await canLaunchUrl(uri)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('WhatsApp could not be opened. Lead status was not changed.')),
+      );
+      return;
+    }
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened || !mounted) return;
+
+    final confirmedSent = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm WhatsApp send'),
+        content: const Text('WhatsApp was opened. Mark this lead contacted only after you press Send in WhatsApp.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not sent')),
+          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('I sent it')),
+        ],
+      ),
+    );
+    if (confirmedSent != true || !mounted) return;
 
     // Call API to mark as contacted and fetch next lead
     setState(() => _isMarkingContacted = true);
@@ -95,7 +122,7 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
       templateBody: currentTplBody,
     );
 
-    if (mounted) {
+    if (mounted && res?['success'] == true) {
       setState(() {
         _isMarkingContacted = false;
         _contactedCount++;
@@ -114,6 +141,10 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
           duration: const Duration(seconds: 2),
           backgroundColor: ManagerTheme.brandEmerald,
         ),
+      );
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('The CRM did not confirm the update. Lead status was not advanced.')),
       );
     }
   }
@@ -142,8 +173,8 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
       builder: (ctx) => AlertDialog(
         backgroundColor: ManagerTheme.surfaceDark,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: const [
+        title: const Row(
+          children: [
             Icon(Icons.qr_code_2_rounded, color: ManagerTheme.brandGold),
             SizedBox(width: 10),
             Text('Scan WhatsApp QR Code', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
@@ -179,12 +210,12 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
                 child: const Text('Fetching fresh QR code...', style: TextStyle(fontSize: 12, color: Colors.white54)),
               ),
             const SizedBox(height: 14),
-            Row(
+            const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.shield_outlined, size: 14, color: ManagerTheme.brandEmerald),
-                const SizedBox(width: 6),
-                const Text('Evolution API v2 Socket Encrypted', style: TextStyle(fontSize: 11, color: Colors.white54)),
+                Icon(Icons.shield_outlined, size: 14, color: ManagerTheme.brandEmerald),
+                SizedBox(width: 6),
+                Text('Evolution API v2 Socket Encrypted', style: TextStyle(fontSize: 11, color: Colors.white54)),
               ],
             ),
           ],
@@ -223,11 +254,11 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
     return Scaffold(
       backgroundColor: ManagerTheme.bgDark,
       appBar: AppBar(
-        title: Row(
-          children: const [
+        title: const Row(
+          children: [
             Text('🚀', style: TextStyle(fontSize: 20)),
             SizedBox(width: 8),
-            Text('Anti-Ban WhatsApp Dispatcher', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text('B2B WhatsApp Outreach', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           ],
         ),
         backgroundColor: ManagerTheme.surfaceDark,
@@ -241,8 +272,8 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: _whatsappStatus == 'open'
-                    ? ManagerTheme.brandEmerald.withOpacity(0.2)
-                    : Colors.amber.withOpacity(0.2),
+                    ? ManagerTheme.brandEmerald.withValues(alpha: 0.2)
+                    : Colors.amber.withValues(alpha: 0.2),
                 border: Border.all(
                   color: _whatsappStatus == 'open' ? ManagerTheme.brandEmerald : Colors.amber,
                   width: 1.2,
@@ -274,6 +305,23 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: ManagerTheme.brandGold))
+          : !_hasTelemetry
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.cloud_off_rounded, color: Colors.white54, size: 36),
+                        const SizedBox(height: 12),
+                        const Text('B2B CRM data is unavailable. No sample counts are shown.',
+                            textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
+                        const SizedBox(height: 12),
+                        ElevatedButton(onPressed: _loadCockpitData, child: const Text('Retry')),
+                      ],
+                    ),
+                  ),
+                )
           : RefreshIndicator(
               onRefresh: _loadCockpitData,
               color: ManagerTheme.brandGold,
@@ -295,7 +343,7 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
                     _buildSpeedDialRunnerCard(lead),
                     const SizedBox(height: 24),
 
-                    // 4. Anti-Ban Security Architecture Guidelines
+                    // 4. Sending and consent guidelines
                     _buildSecurityGuidelineCard(),
                     const SizedBox(height: 30),
                   ],
@@ -336,9 +384,9 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: ManagerTheme.brandGold.withOpacity(0.15),
+                  color: ManagerTheme.brandGold.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: ManagerTheme.brandGold.withOpacity(0.4)),
+                  border: Border.all(color: ManagerTheme.brandGold.withValues(alpha: 0.4)),
                 ),
                 child: Text(
                   '${(progressPct * 100).toStringAsFixed(1)}% REACHED',
@@ -363,7 +411,7 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
             children: [
               _buildMiniStat('✈️ Travel Agencies', '$_travelAgencies'),
               _buildMiniStat('⏳ Uncontacted', '$_uncontactedCount'),
-              _buildMiniStat('🛡️ Anti-Ban Jitter', '15s - 35s'),
+              _buildMiniStat('Configured send delay', '15s - 35s'),
             ],
           ),
         ],
@@ -426,8 +474,8 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.white10),
         ),
-        child: Column(
-          children: const [
+        child: const Column(
+          children: [
             Icon(Icons.celebration_rounded, color: ManagerTheme.brandGold, size: 48),
             SizedBox(height: 12),
             Text('All Targeted Leads Contacted! 🎉', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -449,10 +497,10 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
       decoration: BoxDecoration(
         color: ManagerTheme.surfaceDark,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ManagerTheme.brandGold.withOpacity(0.3), width: 1.2),
+        border: Border.all(color: ManagerTheme.brandGold.withValues(alpha: 0.3), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -514,7 +562,7 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
           const Divider(color: Colors.white12, height: 24),
 
           // Message Preview Container
-          const Text('RESOLVED SPINTAX COPY (Anti-Ban Randomized)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white54)),
+          const Text('ROTATED COPY PREVIEW', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white54)),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(12),
@@ -558,7 +606,7 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                       : const Icon(Icons.send_rounded, size: 18),
                   label: Text(
-                    _isMarkingContacted ? 'Updating CRM...' : '🚀 Send WhatsApp & Next',
+                    _isMarkingContacted ? 'Updating CRM...' : 'Open WhatsApp',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                   onPressed: _isMarkingContacted ? null : () => _sendWhatsAppAndNext(lead),
@@ -575,18 +623,18 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.blueGrey.withOpacity(0.12),
+        color: Colors.blueGrey.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.blueGrey.withOpacity(0.3)),
+        border: Border.all(color: Colors.blueGrey.withValues(alpha: 0.3)),
       ),
-      child: Row(
+      child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
+        children: [
           Icon(Icons.verified_user_rounded, color: ManagerTheme.brandGold, size: 20),
           SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Meta Anti-Ban Guard Active: Outgoing WhatsApp payloads rotate greetings & closures via Spintax. Each message carries a distinct hash preventing automated spam heuristics.',
+              'Copy variation and delays do not guarantee delivery or prevent spam enforcement. Confirm that each business contact is appropriate to contact and follow WhatsApp policies.',
               style: TextStyle(fontSize: 11, color: Colors.white60, height: 1.4),
             ),
           ),

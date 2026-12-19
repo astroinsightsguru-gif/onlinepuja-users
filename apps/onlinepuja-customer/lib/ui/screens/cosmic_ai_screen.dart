@@ -7,6 +7,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:op_shared/op_shared.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../state/app_session.dart';
 import '../theme/customer_theme.dart';
 import 'call/audio_call_screen.dart';
@@ -56,6 +57,7 @@ class _AiTurn {
     this.realAstrologerId,
     this.imagePath,
     this.isPalmScan = false,
+    this.whatsappUrl,
   });
   final String text;
   final bool mine;
@@ -69,6 +71,7 @@ class _AiTurn {
   final int? realAstrologerId;
   final String? imagePath;
   final bool isPalmScan;
+  final String? whatsappUrl;
 }
 
 class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
@@ -792,6 +795,8 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
 
       final isTwin = isTwinSelected || response['is_twin'] == true || response['astrologer_id'] != null;
       final realAstroId = activeTwinAstroId ?? (response['astrologer_id'] is int ? response['astrologer_id'] as int : null);
+      final waUrl = response['whatsapp_url']?.toString();
+      AnalyticsService.instance.logEvent('ai_chat_message', parameters: {'agent': agentName});
 
       if (!mounted) return;
       final newTurnIdx = _turns.length;
@@ -808,6 +813,7 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
           agentRole: agentRole,
           isAstrologerTwin: isTwin,
           realAstrologerId: realAstroId,
+          whatsappUrl: waUrl,
         ));
       });
       if (_voiceModeEnabled || _inCallMode) {
@@ -1836,6 +1842,50 @@ class _OnlinePujaAiScreenState extends State<OnlinePujaAiScreen> {
                       ),
                     ),
                   ],
+                ),
+              ),
+
+            if (index > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                child: InkWell(
+                  onTap: () async {
+                    HapticFeedback.lightImpact();
+                    AnalyticsService.instance.logEvent(
+                      'whatsapp_click',
+                      parameters: {'source': 'master_ai_chat'},
+                    );
+                    final target = turn.whatsappUrl ??
+                        'https://wa.me/917007158014?text=${Uri.encodeComponent('Om Namah Shivay! I need Panditji / Jyotish guidance from OnlinePuja App.')}';
+                    final uri = Uri.tryParse(target);
+                    if (uri != null) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.45)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.chat_rounded, size: 14, color: Color(0xFF10B981)),
+                        const SizedBox(width: 6),
+                        Text(
+                          _isHindi ? 'काशी आचार्य से WhatsApp पर जुड़ें' : 'Chat with Kashi Acharya on WhatsApp',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF10B981),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
 

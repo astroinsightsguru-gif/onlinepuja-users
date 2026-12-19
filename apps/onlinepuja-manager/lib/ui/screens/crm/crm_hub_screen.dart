@@ -1,10 +1,16 @@
 import 'devotee_profile_detail_sheet.dart';
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../providers/language_provider.dart';
 import '../../../services/manager_api_service.dart';
+import '../../../services/manager_http_client.dart' as manager_http;
 import '../../../theme/manager_theme.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 
 class CrmHubScreen extends StatefulWidget {
   final Function(String jid, String name, String phone)? onOpenChat;
@@ -34,12 +40,140 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
   String? _leadsError;
   String _selectedStage = 'all';
   String _leadSearch = '';
+  bool _isSyncingGoogleContacts = false;
+  Timer? _contactSearchDebounce;
+  Timer? _leadSearchDebounce;
 
   static String _formatNum(dynamic value, [int decimals = 0]) {
     if (value == null) return '0';
-    if (value is num) return value.toStringAsFixed(decimals);
-    final parsed = double.tryParse(value.toString());
-    return (parsed ?? 0.0).toStringAsFixed(decimals);
+    final numVal = (value is num) ? value.toDouble() : (double.tryParse(value.toString()) ?? 0.0);
+    final raw = numVal.toStringAsFixed(decimals);
+    final parts = raw.split('.');
+    parts[0] = parts[0].replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
+    return parts.join('.');
+  }
+
+  String _formatPhone(dynamic raw) {
+    final p = raw?.toString().trim() ?? '';
+    if (p.isEmpty || p.toLowerCase() == 'null') return '';
+    final digits = p.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length == 10) return '+91 $digits';
+    if (digits.length == 12 && digits.startsWith('91')) {
+      return '+91 ${digits.substring(2)}';
+    }
+    return p.startsWith('+') ? p : '+$p';
+  }
+
+  Future<void> _syncGoogleContactsToCrm() async {
+    if (_isSyncingGoogleContacts) return;
+    setState(() => _isSyncingGoogleContacts = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final granted = await FlutterContacts.requestPermission(readonly: true);
+      if (!granted) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Contacts permission denied. Enable Contacts permission in App Settings.'),
+            backgroundColor: Colors.orangeAccent,
+          ),
+        );
+        return;
+      }
+
+      final rawContacts = await FlutterContacts.getContacts(withProperties: true, withPhoto: false);
+      final seen = <String>{};
+      final batch = <Map<String, String>>[];
+      for (final c in rawContacts) {
+        final name = c.displayName.trim();
+        final email = c.emails.isNotEmpty ? c.emails.first.address.trim() : '';
+        for (final p in c.phones) {
+          var digits = p.number.replaceAll(RegExp(r'[^0-9]'), '');
+          if (digits.length == 11 && digits.startsWith('0')) {
+            digits = '91${digits.substring(1)}';
+          } else if (digits.length == 10) {
+            digits = '91$digits';
+          }
+          if (digits.length < 10 || digits.length > 13) continue;
+          if (seen.add(digits)) {
+            batch.add({
+              'name': name,
+              'phone': digits,
+              if (email.isNotEmpty) 'email': email,
+            });
+          }
+        }
+      }
+
+      if (batch.isEmpty) {
+        messenger.showSnackBar(const SnackBar(content: Text('No valid phone numbers found on device.')));
+        return;
+      }
+
+      int totalInserted = 0;
+      int totalBrevo = 0;
+      for (var i = 0; i < batch.length; i += 400) {
+        final chunk = batch.sublist(i, (i + 400).clamp(0, batch.length));
+        final res = await manager_http.post(
+          Uri.parse('https://onlinepuja.live/api/manager/growth/import-contacts'),
+          headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+          body: jsonEncode({'contacts': chunk}),
+        ).timeout(const Duration(seconds: 25));
+        if (res.statusCode == 200) {
+          final d = jsonDecode(res.body);
+          totalInserted += int.tryParse(d['inserted']?.toString() ?? '0') ?? 0;
+          totalBrevo += int.tryParse(d['brevo_synced']?.toString() ?? '0') ?? 0;
+        }
+      }
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('✅ Synced ${batch.length} contacts ($totalInserted new CRM leads, $totalBrevo synced to Brevo)!'),
+          backgroundColor: ManagerTheme.brandEmerald,
+        ),
+      );
+      _loadContacts();
+      _loadLeads();
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Sync error: $e'), backgroundColor: Colors.redAccent),
+      );
+    } finally {
+      if (mounted) setState(() => _isSyncingGoogleContacts = false);
+    }
+  }
+
+  void _openWhatsApp(String phone, String name, {String? draft}) {
+    final clean = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (clean.length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No valid WhatsApp number available.')),
+      );
+      return;
+    }
+    final jid = clean.length == 10 ? '91$clean@s.whatsapp.net' : '$clean@s.whatsapp.net';
+    if (widget.onOpenChat != null && draft == null) {
+      widget.onOpenChat!(jid, name, phone);
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => WhatsAppInboxScreen(
+            initialPhone: phone,
+            initialName: name,
+            initialDraft: draft,
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _callPhone(String phone) async {
+    final clean = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (clean.length < 10) return;
+    final uri = Uri.parse('tel:$clean');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    }
   }
 
   @override
@@ -52,6 +186,8 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    _contactSearchDebounce?.cancel();
+    _leadSearchDebounce?.cancel();
     _tabController.dispose();
     super.dispose();
   }
@@ -122,12 +258,12 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
       return;
     }
 
-    int _extractPanditId(Map<String, dynamic> p) {
+    int extractPanditId(Map<String, dynamic> p) {
       final raw = (p['raw_id'] ?? p['id'] ?? '').toString().replaceFirst('astrologer_', '');
       return int.tryParse(raw) ?? 0;
     }
 
-    int? selectedPanditId = _extractPanditId(pandits.first);
+    int? selectedPanditId = extractPanditId(pandits.first);
     final messenger = ScaffoldMessenger.of(context);
 
     await showDialog(
@@ -169,7 +305,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                     items: pandits.map((p) {
                       final pName = p['name']?.toString() ?? 'Vedic Pandit';
                       final pPhone = p['phone']?.toString() ?? '';
-                      final pId = _extractPanditId(p);
+                      final pId = extractPanditId(p);
                       return DropdownMenuItem<int>(
                         value: pId,
                         child: Text('$pName ($pPhone)'),
@@ -440,7 +576,8 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                 style: const TextStyle(color: Colors.white, fontSize: 13),
                 onChanged: (val) {
                   _contactSearch = val;
-                  _loadContacts();
+                  _contactSearchDebounce?.cancel();
+                  _contactSearchDebounce = Timer(const Duration(milliseconds: 350), _loadContacts);
                 },
               ),
               const SizedBox(height: 10),
@@ -452,7 +589,23 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                     const SizedBox(width: 8),
                     _buildFilterChip(lang.bi('Devotees', 'भक्तजन'), 'devotee', _contactSummary['total_devotees']),
                     const SizedBox(width: 8),
+                    _buildFilterChip(lang.bi('Synced', 'सिंक संपर्क'), 'imported', _contactSummary['total_imported']),
+                    const SizedBox(width: 8),
                     _buildFilterChip(lang.bi('Astrologers', 'ज्योतिषी'), 'astrologer', _contactSummary['total_astrologers']),
+                    const SizedBox(width: 8),
+                    ActionChip(
+                      avatar: _isSyncingGoogleContacts
+                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                          : const Icon(Icons.sync_rounded, size: 15, color: Colors.black),
+                      label: Text(
+                        _isSyncingGoogleContacts
+                            ? lang.bi('Syncing...', 'सिंक हो रहा...')
+                            : lang.bi('Sync Google Contacts', 'गूगल संपर्क सिंक'),
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.black),
+                      ),
+                      backgroundColor: ManagerTheme.brandGold,
+                      onPressed: _isSyncingGoogleContacts ? null : _syncGoogleContactsToCrm,
+                    ),
                   ],
                 ),
               ),
@@ -544,7 +697,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                                                 borderRadius: BorderRadius.circular(4),
                                               ),
                                               child: Text(
-                                                isDevotee ? 'Devotee' : 'Pandit',
+                                                isDevotee ? lang.bi('Devotee', 'भक्त') : lang.bi('Pandit', 'पंडित'),
                                                 style: TextStyle(
                                                   fontSize: 10,
                                                   fontWeight: FontWeight.bold,
@@ -555,41 +708,50 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                                           ],
                                         ),
                                         const SizedBox(height: 4),
-                                        Row(
-                                          children: [
-                                            Text(
-                                              '+${c['phone']}',
-                                              style: const TextStyle(fontSize: 12, color: Colors.white60),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              '• ${c['city'] ?? 'India'}',
-                                              style: const TextStyle(fontSize: 12, color: Colors.white38),
-                                            ),
-                                            if (hasGotra) ...[
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                '• Gotra: ${c['gotra']}',
-                                                style: const TextStyle(fontSize: 12, color: Colors.amberAccent),
-                                              ),
-                                            ],
-                                          ],
+                                        Builder(
+                                          builder: (_) {
+                                            final formattedPhone = _formatPhone(c['phone']);
+                                            final emailText = c['email']?.toString().trim() ?? '';
+                                            final primarySub = formattedPhone.isNotEmpty
+                                                ? formattedPhone
+                                                : (emailText.isNotEmpty && emailText.toLowerCase() != 'null'
+                                                    ? emailText
+                                                    : lang.bi('No phone', 'फ़ोन नहीं'));
+                                            return Wrap(
+                                              spacing: 6,
+                                              runSpacing: 2,
+                                              children: [
+                                                Text(
+                                                  primarySub,
+                                                  style: const TextStyle(fontSize: 12, color: Colors.white60),
+                                                ),
+                                                Text(
+                                                  '• ${c['city'] ?? 'India'}',
+                                                  style: const TextStyle(fontSize: 12, color: Colors.white38),
+                                                ),
+                                                if (hasGotra)
+                                                  Text(
+                                                    '• Gotra: ${c['gotra']}',
+                                                    style: const TextStyle(fontSize: 12, color: Colors.amberAccent),
+                                                  ),
+                                              ],
+                                            );
+                                          },
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 4),
+                                  if (_formatPhone(c['phone']).isNotEmpty)
+                                    IconButton(
+                                      icon: const Icon(Icons.call_rounded, color: Colors.lightBlueAccent, size: 19),
+                                      tooltip: lang.bi('Call', 'कॉल करें'),
+                                      onPressed: () => _callPhone(_formatPhone(c['phone'])),
+                                    ),
                                   IconButton(
                                     icon: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF25D366), size: 20),
-                                    tooltip: 'Chat on WhatsApp',
-                                    onPressed: () {
-                                      if (widget.onOpenChat != null) {
-                                        final phone = c['phone']?.toString() ?? '';
-                                        final clean = phone.replaceAll(RegExp(r'[^0-9]'), '');
-                                        final jid = clean.length == 10 ? '91$clean@s.whatsapp.net' : '$clean@s.whatsapp.net';
-                                        widget.onOpenChat!(jid, c['name'] ?? 'Contact', phone);
-                                      }
-                                    },
+                                    tooltip: lang.bi('Chat on WhatsApp', 'व्हाट्सएप करें'),
+                                    onPressed: () => _openWhatsApp(c['phone']?.toString() ?? '', c['name']?.toString() ?? 'Contact'),
                                   ),
                                 ],
                               ),
@@ -623,6 +785,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
   }
 
   Widget _buildLeadPipelineTab() {
+    final lang = context.watch<LanguageProvider>();
     final stages = ['all', 'new', 'contacted', 'qualified', 'proposal', 'won', 'lost'];
 
     return Column(
@@ -646,7 +809,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Active Pipeline Value', style: TextStyle(fontSize: 12, color: Colors.white70)),
+                  Text(lang.bi('Active Pipeline Value', 'सक्रिय पाइपलाइन मूल्य'), style: const TextStyle(fontSize: 12, color: Colors.white70)),
                   const SizedBox(height: 4),
                   Text(
                     '₹${_formatNum(_leadSummary['pipeline_value'])}',
@@ -661,7 +824,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  '${_leads.length} Deals in Flight',
+                  '${_leads.length} ${lang.bi('Deals in Flight', 'सक्रिय लीड्स')}',
                   style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -669,16 +832,17 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
           ),
         ),
 
-        // Lead Search Bar
+        // Lead Search Bar (Debounced)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: TextField(
             onChanged: (val) {
-              setState(() => _leadSearch = val);
-              _loadLeads();
+              _leadSearch = val;
+              _leadSearchDebounce?.cancel();
+              _leadSearchDebounce = Timer(const Duration(milliseconds: 350), _loadLeads);
             },
             decoration: InputDecoration(
-              hintText: 'Search leads by name, phone, or puja...',
+              hintText: lang.bi('Search leads by name, phone, or puja...', 'नाम, फोन या पूजा से लीड खोजें...'),
               hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
               prefixIcon: const Icon(Icons.search, color: ManagerTheme.brandGold, size: 20),
               suffixIcon: _leadSearch.isNotEmpty
@@ -735,7 +899,12 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
           child: _isLoadingLeads
               ? const Center(child: CircularProgressIndicator(color: ManagerTheme.brandGold))
               : _leads.isEmpty
-                  ? const Center(child: Text('No leads found in this stage.', style: TextStyle(color: Colors.white54)))
+                  ? Center(
+                      child: Text(
+                        _leadsError ?? 'No leads found in this stage.',
+                        style: TextStyle(color: _leadsError != null ? Colors.redAccent : Colors.white54),
+                      ),
+                    )
                   : RefreshIndicator(
                       onRefresh: _loadLeads,
                       color: ManagerTheme.brandGold,
@@ -747,8 +916,19 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                           final l = _leads[i];
                           final stage = l['stage']?.toString() ?? 'new';
                           final isHot = l['priority'] == 'hot';
+                          final leadName = (l['name']?.toString().trim().isNotEmpty == true)
+                              ? l['name'].toString().trim()
+                              : lang.bi('Devotee Lead', 'भक्त लीड');
+                          final displayPhone = _formatPhone(l['phone']);
 
-                          return Container(
+                          return InkWell(
+                            onTap: () => _showContactDetail({
+                              ...l,
+                              'name': leadName,
+                              'role': 'devotee',
+                            }),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: ManagerTheme.surfaceDark,
@@ -763,22 +943,28 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Row(
-                                      children: [
-                                        Text(
-                                          l['name']?.toString() ?? 'Lead',
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
-                                        ),
-                                        if (isHot) ...[
-                                          const SizedBox(width: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                            decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(4)),
-                                            child: const Text('🔥 HOT', style: TextStyle(color: Colors.redAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              leadName,
+                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
                                           ),
+                                          if (isHot) ...[
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                              decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(4)),
+                                              child: const Text('🔥 HOT', style: TextStyle(color: Colors.redAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                                            ),
+                                          ],
                                         ],
-                                      ],
+                                      ),
                                     ),
+                                    const SizedBox(width: 8),
                                     Text(
                                       '₹${_formatNum(l['deal_value'])}',
                                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: ManagerTheme.brandGold),
@@ -788,9 +974,12 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [
-                                    Text('+${l['phone']}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
-                                    if (l['city'] != null) Text(' • ${l['city']}', style: const TextStyle(color: Colors.white38, fontSize: 12)),
-                                    if (l['gotra'] != null) Text(' • Gotra: ${l['gotra']}', style: const TextStyle(color: Colors.amberAccent, fontSize: 12)),
+                                    if (displayPhone.isNotEmpty)
+                                      Text(displayPhone, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                                    if (l['city'] != null && l['city'].toString().trim().isNotEmpty)
+                                      Text(' • ${l['city']}', style: const TextStyle(color: Colors.white38, fontSize: 12)),
+                                    if (l['gotra'] != null && l['gotra'].toString().trim().isNotEmpty)
+                                      Text(' • Gotra: ${l['gotra']}', style: const TextStyle(color: Colors.amberAccent, fontSize: 12)),
                                   ],
                                 ),
                                 if (l['interested_puja'] != null) ...[
@@ -820,35 +1009,48 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                                     _buildStageBadge(stage),
                                     Row(
                                       children: [
+                                        if (displayPhone.isNotEmpty)
+                                          IconButton(
+                                            icon: const Icon(Icons.call_rounded, color: Colors.lightBlueAccent, size: 18),
+                                            tooltip: lang.bi('Call Devotee', 'कॉल करें'),
+                                            onPressed: () => _callPhone(displayPhone),
+                                          ),
                                         IconButton(
                                           icon: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF25D366), size: 18),
-                                          tooltip: 'WhatsApp Devotee',
-                                          onPressed: () {
-                                            if (widget.onOpenChat != null) {
-                                              final phone = l['phone']?.toString() ?? '';
-                                              final clean = phone.replaceAll(RegExp(r'[^0-9]'), '');
-                                              final jid = clean.length == 10 ? '91$clean@s.whatsapp.net' : '$clean@s.whatsapp.net';
-                                              widget.onOpenChat!(jid, l['name'] ?? 'Lead', phone);
-                                            }
-                                          },
+                                          tooltip: lang.bi('WhatsApp Devotee', 'व्हाट्सएप करें'),
+                                          onPressed: () => _openWhatsApp(l['phone']?.toString() ?? '', leadName),
                                         ),
                                         TextButton.icon(
                                           icon: const Icon(Icons.note_add_rounded, size: 16, color: Colors.white70),
-                                          label: const Text('Add Note', style: TextStyle(fontSize: 12, color: Colors.white70)),
+                                          label: Text(lang.bi('Add Note', 'नोट'), style: const TextStyle(fontSize: 12, color: Colors.white70)),
                                           onPressed: () => _addNoteDialog(l),
                                         ),
                                         PopupMenuButton<String>(
-                                          tooltip: 'Lead Actions',
+                                          tooltip: lang.bi('Lead Actions', 'लीड विकल्प'),
                                           icon: const Icon(Icons.arrow_forward_rounded, size: 18, color: ManagerTheme.brandGold),
                                           onSelected: (newSt) {
                                             if (newSt == 'assign_pandit') {
                                               _assignPanditDialog(l);
+                                            } else if (newSt == 'pitch_panditji') {
+                                              _openWhatsApp(
+                                                l['phone']?.toString() ?? '',
+                                                leadName,
+                                                draft: '🕉️ *ॐ नमः शिवाय* 🙏\n\n$leadName जी, काशी के प्रमाणित पंडितजी द्वारा पूजा बुकिंग या *₹11 काशी गंगा दीपदान* संकल्प अभी बुक करें:\nhttps://onlinepuja.live/panditji-booking',
+                                              );
+                                            } else if (newSt == 'pitch_kundli') {
+                                              _openWhatsApp(
+                                                l['phone']?.toString() ?? '',
+                                                leadName,
+                                                draft: '📜 *निःशुल्क जन्म कुंडली एवं राशिफल*\n\n$leadName जी, अपनी निःशुल्क वैदिक कुंडली और दैनिक राशिफल अभी देखें:\n• कुंडली: https://onlinepuja.live/kundali\n• राशिफल: https://onlinepuja.live/horoscope',
+                                              );
                                             } else {
                                               _updateLeadStage(l['id'], newSt);
                                             }
                                           },
                                           itemBuilder: (ctx) => [
-                                            const PopupMenuItem(value: 'assign_pandit', child: Text('🔱 Assign Varanasi Pandit...')),
+                                            PopupMenuItem(value: 'pitch_panditji', child: Text(lang.bi('🙏 Pitch Panditji & ₹11 Deepdan', '🙏 पंडितजी व ₹11 दीपदान भेजें'))),
+                                            PopupMenuItem(value: 'pitch_kundli', child: Text(lang.bi('📜 Send Free Kundli & Horoscope', '📜 निःशुल्क कुंडली व राशिफल भेजें'))),
+                                            PopupMenuItem(value: 'assign_pandit', child: Text(lang.bi('🔱 Assign Varanasi Pandit...', '🔱 काशी पंडित असाइन करें...'))),
                                             const PopupMenuDivider(),
                                             const PopupMenuItem(value: 'new', child: Text('Move to: NEW')),
                                             const PopupMenuItem(value: 'contacted', child: Text('Move to: CONTACTED')),
@@ -864,6 +1066,7 @@ class _CrmHubScreenState extends State<CrmHubScreen> with SingleTickerProviderSt
                                 ),
                               ],
                             ),
+                          ),
                           );
                         },
                       ),

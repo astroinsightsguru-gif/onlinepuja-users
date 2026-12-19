@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:onlinepuja_manager/models/website_visitor_model.dart';
+import 'package:onlinepuja_manager/providers/call_provider.dart';
 import 'package:onlinepuja_manager/providers/language_provider.dart';
 import 'package:onlinepuja_manager/providers/website_radar_provider.dart';
 import 'package:onlinepuja_manager/services/manager_api_service.dart';
-import 'package:onlinepuja_manager/services/manager_auth_session.dart';
 import 'package:onlinepuja_manager/theme/manager_theme.dart';
+import '../agents/paperclip_squad_screen.dart';
 import '../blogs/vedic_seo_aeo_screen.dart';
+import '../growth/growth_ai_cockpit_screen.dart';
 import '../social/social_management_screen.dart';
 import '../bookings/master_bookings_screen.dart';
 import '../b2b/b2b_partner_hub_screen.dart';
 import '../campaigns/campaign_automation_screen.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 import '../agents/master_ai_assistant_sheet.dart';
 import '../../widgets/logout_confirm_dialog.dart';
 
@@ -157,24 +160,11 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
             color: const Color(0xFF1E293B),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             onSelected: (val) async {
-              final session = context.read<ManagerAuthSession>();
-              if (val == 'lock') {
-                session.lockApp();
-              } else if (val == 'logout') {
+              if (val == 'logout') {
                 await confirmAndLogoutManager(context);
               }
             },
             itemBuilder: (ctx) => [
-              const PopupMenuItem(
-                value: 'lock',
-                child: Row(
-                  children: [
-                    Icon(Icons.lock_outline_rounded, color: ManagerTheme.brandGold, size: 18),
-                    SizedBox(width: 10),
-                    Text('Lock Command Center', style: TextStyle(color: Colors.white, fontSize: 13)),
-                  ],
-                ),
-              ),
               const PopupMenuItem(
                 value: 'logout',
                 child: Row(
@@ -438,16 +428,17 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
   }
 
   Widget _buildBusinessControlTower() {
+    final lang = context.watch<LanguageProvider>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(Icons.hub_rounded, color: ManagerTheme.brandGold, size: 20),
-            SizedBox(width: 8),
+            const Icon(Icons.hub_rounded, color: ManagerTheme.brandGold, size: 20),
+            const SizedBox(width: 8),
             Text(
-              'OnlinePuja Command Center',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
+              lang.bi('OnlinePuja Command Center', 'ऑनलाइनपूजा कमांड सेंटर'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
             ),
           ],
         ),
@@ -456,8 +447,10 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
           children: [
             Expanded(
               child: _buildControlCard(
-                title: 'Vedic SEO & AEO',
-                subtitle: _seoArticlesCount > 0 ? '$_seoArticlesCount Live Blogs' : 'SEO & AI Search',
+                title: lang.bi('Vedic SEO & AEO', 'वैदिक SEO व AEO'),
+                subtitle: _seoArticlesCount > 0
+                    ? lang.bi('$_seoArticlesCount Live Blogs', '$_seoArticlesCount लाइव ब्लॉग')
+                    : lang.bi('SEO & AI Search', 'SEO व AI खोज'),
                 icon: Icons.auto_stories_rounded,
                 color: const Color(0xFFF59E0B),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VedicSeoAeoScreen())),
@@ -466,8 +459,10 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _buildControlCard(
-                title: 'Social Hub',
-                subtitle: _socialPostsCount > 0 ? '$_socialPostsCount Social Posts' : 'Reels & Posts',
+                title: lang.bi('Social Hub', 'सोशल हब'),
+                subtitle: _socialPostsCount > 0
+                    ? lang.bi('$_socialPostsCount Social Posts', '$_socialPostsCount सोशल पोस्ट')
+                    : lang.bi('Reels & Posts', 'रील्स व पोस्ट'),
                 icon: Icons.share_rounded,
                 color: const Color(0xFFE11D48),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SocialManagementScreen())),
@@ -480,8 +475,10 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
           children: [
             Expanded(
               child: _buildControlCard(
-                title: 'Bookings Ledger',
-                subtitle: _totalBookingsCount > 0 ? '$_totalBookingsCount Puja Orders' : 'Pujas & Consults',
+                title: lang.bi('Bookings Ledger', 'बुकिंग लेजर'),
+                subtitle: _totalBookingsCount > 0
+                    ? lang.bi('$_totalBookingsCount Puja Orders', '$_totalBookingsCount पूजा ऑर्डर')
+                    : lang.bi('Pujas & Consults', 'पूजा व परामर्श'),
                 icon: Icons.receipt_long_rounded,
                 color: const Color(0xFF10B981),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MasterBookingsScreen())),
@@ -490,8 +487,10 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _buildControlCard(
-                title: 'B2B Partners',
-                subtitle: _b2bLeadsCount > 0 ? '$_b2bLeadsCount B2B Leads' : 'Travel & Corp B2B',
+                title: lang.bi('B2B Partners', 'B2B पार्टनर्स'),
+                subtitle: _b2bLeadsCount > 0
+                    ? lang.bi('$_b2bLeadsCount B2B Leads', '$_b2bLeadsCount B2B लीड्स')
+                    : lang.bi('Travel & Corp B2B', 'ट्रैवल व कॉर्पोरेट B2B'),
                 icon: Icons.handshake_rounded,
                 color: const Color(0xFF6366F1),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const B2bPartnerHubScreen())),
@@ -501,11 +500,35 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
         ),
         const SizedBox(height: 10),
         _buildControlCard(
-          title: 'Marketing & Campaign Automation',
-          subtitle: 'Automated WhatsApp, Brevo Email & Push Drops',
+          title: lang.bi('Marketing & Campaign Automation', 'मार्केटिंग एवं अभियान ऑटोमेशन'),
+          subtitle: lang.bi('Automated WhatsApp, Brevo Email & Push Drops', 'स्वचालित व्हाट्सएप, ब्रेवो ईमेल व पुश अभियान'),
           icon: Icons.cell_tower_rounded,
           color: const Color(0xFF38BDF8),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CampaignAutomationScreen())),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildControlCard(
+                title: lang.bi('Growth & Traffic', 'ग्रोथ व ट्रैफिक'),
+                subtitle: lang.bi('60D Projections & GA4', '60-दिन अनुमान व GA4'),
+                icon: Icons.trending_up_rounded,
+                color: ManagerTheme.brandGold,
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GrowthAiCockpitScreen())),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildControlCard(
+                title: lang.bi('Paperclip AI Squad', 'पेपरक्लिप AI दस्ता'),
+                subtitle: lang.bi('8 Autonomous Agents', '8 स्वायत्त एआई एजेंट'),
+                icon: Icons.hub_rounded,
+                color: const Color(0xFFA78BFA),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaperclipSquadScreen())),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -860,17 +883,22 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.phone_in_talk_rounded, size: 14, color: Color(0xFF10B981)),
-                    label: const Text('Call Devotee', style: TextStyle(fontSize: 11, color: Colors.white)),
+                    label: Text(
+                      context.watch<LanguageProvider>().bi('Call Devotee', 'कॉल करें'),
+                      style: const TextStyle(fontSize: 11, color: Colors.white),
+                    ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       side: const BorderSide(color: Color(0xFF10B981)),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
-                    onPressed: () async {
-                      final url = Uri.parse('tel:${visitor.devoteePhone}');
-                      if (await canLaunchUrl(url)) {
-                        await launchUrl(url);
-                      }
+                    onPressed: () {
+                      context.read<CallProvider>().startCall(
+                            phoneNumber: visitor.devoteePhone!,
+                            customerName: visitor.devoteeName ?? 'Devotee',
+                            pujaInterest: visitor.pageTitle,
+                            gotra: visitor.gotra,
+                          );
                     },
                   ),
                 ),
@@ -878,21 +906,28 @@ class _LiveRadarScreenState extends State<LiveRadarScreen> {
                 Expanded(
                   child: ElevatedButton.icon(
                     icon: const Icon(Icons.chat_bubble_rounded, size: 14, color: Colors.black),
-                    label: const Text('WhatsApp', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black)),
+                    label: Text(
+                      context.watch<LanguageProvider>().bi('WhatsApp', 'व्हाट्सएप'),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF25D366),
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
-                    onPressed: () async {
-                      final cleanPhone = visitor.devoteePhone!.replaceAll(RegExp(r'[^0-9]'), '');
-                      final msg = Uri.encodeComponent(
-                        '🕉️ *ॐ नमः शिवाय* 🙏\n\n${visitor.devoteeName ?? "Devotee"} जी, OnlinePuja Varanasi sanctum here. We noticed you were viewing ${visitor.pageTitle}. How may our Purohit team assist with your Sankalp?',
+                    onPressed: () {
+                      final draft =
+                          '🕉️ *ॐ नमः शिवाय* 🙏\n\n${visitor.devoteeName ?? "Devotee"} जी, OnlinePuja Varanasi sanctum here. We noticed you were viewing ${visitor.pageTitle}. How may our Purohit team assist with your Sankalp?';
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => WhatsAppInboxScreen(
+                            initialPhone: visitor.devoteePhone,
+                            initialName: visitor.devoteeName,
+                            initialDraft: draft,
+                          ),
+                        ),
                       );
-                      final waUrl = Uri.parse('https://wa.me/$cleanPhone?text=$msg');
-                      if (await canLaunchUrl(waUrl)) {
-                        await launchUrl(waUrl, mode: LaunchMode.externalApplication);
-                      }
                     },
                   ),
                 ),

@@ -7,5 +7,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(OnlinePujaManagerApp), findsOneWidget);
+    // Fire the analytics HTTP timeout (5s) so no Timer is left pending
+    // when the fake-async test zone closes.
+    await tester.pump(const Duration(seconds: 6));
   });
 }

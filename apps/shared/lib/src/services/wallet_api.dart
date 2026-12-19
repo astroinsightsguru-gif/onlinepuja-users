@@ -1,4 +1,6 @@
-﻿import '../api/api_client.dart';
+﻿import 'dart:async';
+import '../api/api_client.dart';
+import 'analytics_service.dart';
 
 /// Wallet / payment endpoints. Contracts mirror the legacy apps
 /// (`getRechargeAmount`, `addpayment`, `withdrawlmethod/get`).
@@ -35,6 +37,11 @@ class WalletApi {
     String paymentGateway = 'razorpay',
     Map<String, dynamic>? extra,
   }) async {
+    unawaited(AnalyticsService.instance.logBeginCheckout(
+      itemName: 'Wallet Recharge',
+      value: amount,
+      category: 'wallet',
+    ));
     final decoded = await _api.post('/addpayment', body: {
       'amount': amount,
       'txn_id': txnId,

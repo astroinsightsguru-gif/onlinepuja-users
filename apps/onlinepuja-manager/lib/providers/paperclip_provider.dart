@@ -22,8 +22,11 @@ class PaperclipProvider extends ChangeNotifier {
   bool _isLoadingActivities = false;
   bool _isLoadingReports = false;
   bool _isDispatching = false;
+  DateTime? _lastSyncedAt;
   String? _errorMessage;
   String _statusFilter = 'all';
+  bool _hasFetched = false;
+  bool _hasAttemptedInitialLoad = false;
 
   PaperclipOverviewModel? get overview => _overview;
   List<PaperclipAgentModel> get agents => _agents;
@@ -53,8 +56,18 @@ class PaperclipProvider extends ChangeNotifier {
   bool get isLoadingActivities => _isLoadingActivities;
   bool get isLoadingReports => _isLoadingReports;
   bool get isDispatching => _isDispatching;
+  DateTime? get lastSyncedAt => _lastSyncedAt;
   String? get errorMessage => _errorMessage;
   String get statusFilter => _statusFilter;
+
+  Future<void> ensureLoaded() async {
+    if (_hasAttemptedInitialLoad || _isLoading) return;
+    _hasAttemptedInitialLoad = true;
+    await fetchAll();
+    if (_hasFetched) {
+      await Future.wait([fetchActivities(), fetchReports()]);
+    }
+  }
 
   PaperclipAgentModel? get chiefOfStaff {
     if (_overview?.chiefOfStaff != null) {
@@ -93,28 +106,31 @@ class PaperclipProvider extends ChangeNotifier {
           final id = c['id']?.toString() ?? '';
           final name = c['name']?.toString().toLowerCase() ?? '';
           final prefix = c['issuePrefix']?.toString().toUpperCase() ?? '';
-          return id == 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d' || prefix == 'ONL' || name.contains('onlinepuja');
+          return id == 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d' ||
+              prefix == 'ONL' ||
+              name.contains('onlinepuja');
         }).toList();
 
         if (onlinePujaOnly.isNotEmpty) {
           _companies = onlinePujaOnly;
-          _selectedCompanyId = _companies.first['id'] as String;
-          _selectedCompanyName = _companies.first['name'] as String? ?? 'OnlinePuja.live';
+          _selectedCompanyId =
+              _companies.first['id']?.toString() ?? _selectedCompanyId;
+          _selectedCompanyName =
+              _companies.first['name']?.toString() ?? 'OnlinePuja.live';
         } else {
-          _companies = [
-            {
-              'id': 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d',
-              'name': 'OnlinePuja.live',
-              'issuePrefix': 'ONL',
-              'description': 'OnlinePuja.live Sacred Vedic Spiritual Services & Devotional Ops',
-            }
-          ];
-          _selectedCompanyId = 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d';
-          _selectedCompanyName = 'OnlinePuja.live';
+          _errorMessage =
+              'Paperclip returned no OnlinePuja company. Check the company configuration.';
         }
         notifyListeners();
+      } else {
+        _errorMessage =
+            'Paperclip is unavailable or returned no companies. Live agent data was not loaded.';
+        notifyListeners();
       }
-    } catch (_) {}
+    } catch (e) {
+      _errorMessage = 'Paperclip connection failed: $e';
+      notifyListeners();
+    }
   }
 
   Future<bool> createCompany(String name, String description) async {
@@ -129,7 +145,8 @@ class PaperclipProvider extends ChangeNotifier {
     _isLoadingActivities = true;
     notifyListeners();
     try {
-      _activities = await _apiService.fetchPaperclipActivity(companyId: _selectedCompanyId);
+      _activities = await _apiService.fetchPaperclipActivity(
+          companyId: _selectedCompanyId);
     } catch (_) {
       _activities = [];
     } finally {
@@ -142,7 +159,8 @@ class PaperclipProvider extends ChangeNotifier {
     _isLoadingReports = true;
     notifyListeners();
     try {
-      _reports = await _apiService.fetchPaperclipReports(companyId: _selectedCompanyId);
+      _reports = await _apiService.fetchPaperclipReports(
+          companyId: _selectedCompanyId);
     } catch (_) {
       _reports = [];
     } finally {
@@ -165,37 +183,58 @@ class PaperclipProvider extends ChangeNotifier {
       }
 
       // 2. Fetch overview for selected company
-      final overviewRes = await _apiService.fetchPaperclipOverview(companyId: _selectedCompanyId);
+      final overviewRes = await _apiService.fetchPaperclipOverview(
+          companyId: _selectedCompanyId);
       if (overviewRes != null && overviewRes['ok'] == true) {
         _overview = PaperclipOverviewModel.fromJson(overviewRes);
         _agents = _overview!.agents;
         _issues = _overview!.recentIssues;
       } else {
-        final agentsRaw = await _apiService.fetchPaperclipAgents(companyId: _selectedCompanyId);
+        final agentsRaw = await _apiService.fetchPaperclipAgents(
+            companyId: _selectedCompanyId);
+        var loadedAgents = false;
         if (agentsRaw != null) {
           _agents = agentsRaw
               .whereType<Map<String, dynamic>>()
               .map((a) => PaperclipAgentModel.fromJson(a))
               .toList();
+          loadedAgents = true;
         }
 
-        final issuesRaw = await _apiService.fetchPaperclipIssues(companyId: _selectedCompanyId);
+        final issuesRaw = await _apiService.fetchPaperclipIssues(
+            companyId: _selectedCompanyId);
+        var loadedIssues = false;
         if (issuesRaw != null) {
           _issues = issuesRaw
               .whereType<Map<String, dynamic>>()
               .map((i) => PaperclipIssueModel.fromJson(i))
               .toList();
+          loadedIssues = true;
+        }
+        if (!loadedAgents || !loadedIssues) {
+          _errorMessage = overviewRes?['message']?.toString() ??
+              'Paperclip agent or mission data is unavailable. Live status is not confirmed.';
+          return;
         }
       }
       _errorMessage = null;
+      _hasFetched = true;
+      _lastSyncedAt = DateTime.now();
     } catch (e) {
-      _errorMessage = e.toString();
+      _hasFetched = false;
+      _errorMessage =
+          'Could not sync Paperclip right now. Check the connection and retry.';
     } finally {
       if (!silent) {
         _isLoading = false;
       }
       notifyListeners();
     }
+  }
+
+  Future<void> refreshAll() async {
+    _hasAttemptedInitialLoad = true;
+    await Future.wait([fetchAll(), fetchActivities(), fetchReports()]);
   }
 
   Future<bool> dispatchMission({
@@ -222,8 +261,8 @@ class PaperclipProvider extends ChangeNotifier {
         notifyListeners();
         return true;
       }
-    } catch (e) {
-      _errorMessage = e.toString();
+    } catch (_) {
+      _errorMessage = 'Mission dispatch failed. Please retry.';
     }
 
     _isDispatching = false;
@@ -231,7 +270,8 @@ class PaperclipProvider extends ChangeNotifier {
     return false;
   }
 
-  Future<bool> toggleAgentPause(String agentId, bool pause, {String? reason}) async {
+  Future<bool> toggleAgentPause(String agentId, bool pause,
+      {String? reason}) async {
     try {
       final success = await _apiService.togglePaperclipAgentPause(
         agentId: agentId,
@@ -242,7 +282,10 @@ class PaperclipProvider extends ChangeNotifier {
         await fetchAll(silent: true);
         return true;
       }
-    } catch (_) {}
+    } catch (_) {
+      _errorMessage = 'Could not update the agent state. Please retry.';
+      notifyListeners();
+    }
     return false;
   }
 
@@ -254,7 +297,10 @@ class PaperclipProvider extends ChangeNotifier {
         await fetchActivities();
         return true;
       }
-    } catch (_) {}
+    } catch (_) {
+      _errorMessage = 'Could not unblock the mission. Please retry.';
+      notifyListeners();
+    }
     return false;
   }
 }

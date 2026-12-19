@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:onlinepuja_manager/services/manager_api_service.dart';
 import 'package:onlinepuja_manager/theme/manager_theme.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SankalpFulfillmentScreen extends StatefulWidget {
@@ -86,12 +86,12 @@ class _SankalpFulfillmentScreenState extends State<SankalpFulfillmentScreen> {
 
     final message = '''🌸 *हर हर महादेव! जय श्री काशी विश्वनाथ* 🌸
 
-आदरणीय *${devotee}* जी,
+आदरणीय *$devotee* जी,
 
-आपके पावन *${gotra}* के नाम पर *${puja}* का पावन वैदिक संकल्प *${temple}* से आचार्यों द्वारा विधि-विधान से संपन्न करा दिया गया है। 🛕✨
+आपके पावन *$gotra* के नाम पर *$puja* का पावन वैदिक संकल्प *$temple* से आचार्यों द्वारा विधि-विधान से संपन्न करा दिया गया है। 🛕✨
 
 📹 *आपका पावन संकल्प एवं पूजा दर्शन वीडियो:*
-${video}
+$video
 
 📦 आपका अभिमंत्रित महाप्रसाद एवं रक्षा सूत्र भी शीघ्र प्रेषित किया जाएगा। 
 
@@ -99,17 +99,16 @@ ${video}
 
 — *OnlinePuja.live | वैदिक पूजा एवं संकल्प सेवा*''';
 
-    final uri = Uri.parse('https://wa.me/91$phone?text=${Uri.encodeComponent(message)}');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      Clipboard.setData(ClipboardData(text: message));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('WhatsApp message copied to clipboard!')),
-        );
-      }
-    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WhatsAppInboxScreen(
+          initialPhone: phone,
+          initialName: devotee.toString(),
+          initialDraft: message,
+        ),
+      ),
+    );
   }
 
   Future<void> _sendWhatsAppCourierTracking(Map<String, dynamic> item) async {
@@ -139,29 +138,28 @@ ${video}
 
     final message = '''📦 *जय श्री राम! महाप्रसाद प्रेषण सूचना* 🌸🙏
 
-आदरणीय *${devotee}* जी,
+आदरणीय *$devotee* जी,
 
-आपके *${puja}* का सिद्ध अभिमंत्रित महाप्रसाद, भस्म, एवं रक्षा सूत्र पवित्र धाम से आपके पते पर स्पीड पोस्ट/कूरियर द्वारा प्रेषित कर दिया गया है। 🚚🚩
+आपके *$puja* का सिद्ध अभिमंत्रित महाप्रसाद, भस्म, एवं रक्षा सूत्र पवित्र धाम से आपके पते पर स्पीड पोस्ट/कूरियर द्वारा प्रेषित कर दिया गया है। 🚚🚩
 
-🏷️ *कूरियर पार्टनर:* ${courier}
-📋 *ट्रैकिंग AWB नंबर:* ${awb}
+🏷️ *कूरियर पार्टनर:* $courier
+📋 *ट्रैकिंग AWB नंबर:* $awb
 🔗 *लाइव ट्रैकिंग:* https://www.indiapost.gov.in/_layouts/15/dpt.ptc.track/trackconsignment.aspx
 
 प्रसाद प्राप्त होने पर कृपया श्रद्धापूर्वक परिवार सहित ग्रहण करें। 🌺
 
 — *OnlinePuja.live | संकल्प डेस्क*''';
 
-    final uri = Uri.parse('https://wa.me/91$phone?text=${Uri.encodeComponent(message)}');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      Clipboard.setData(ClipboardData(text: message));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Courier tracking message copied to clipboard!')),
-        );
-      }
-    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WhatsAppInboxScreen(
+          initialPhone: phone,
+          initialName: devotee.toString(),
+          initialDraft: message,
+        ),
+      ),
+    );
   }
 
   void _showAttachVideoDialog(Map<String, dynamic> item) {

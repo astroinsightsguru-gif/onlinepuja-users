@@ -8,17 +8,18 @@ import 'providers/language_provider.dart';
 import 'providers/paperclip_provider.dart';
 import 'providers/quotation_provider.dart';
 import 'providers/website_radar_provider.dart';
+import 'services/manager_analytics_service.dart';
 import 'services/manager_api_service.dart';
 import 'services/manager_auth_session.dart';
 import 'theme/manager_theme.dart';
 import 'ui/screens/auth/manager_login_screen.dart';
-import 'ui/screens/auth/manager_pin_screen.dart';
 import 'ui/screens/manager_shell.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final authSession = ManagerAuthSession();
   await authSession.initialize();
+  await ManagerAnalyticsService.instance.init();
   runApp(OnlinePujaManagerApp(authSession: authSession));
 }
 
@@ -48,6 +49,7 @@ class OnlinePujaManagerApp extends StatelessWidget {
       child: Consumer<LanguageProvider>(
         builder: (context, lang, _) => MaterialApp(
           title: 'OnlinePuja Manager',
+          navigatorObservers: [ManagerAnalyticsService.instance.navigatorObserver()],
           debugShowCheckedModeBanner: false,
           locale: Locale(lang.currentLanguageCode),
           supportedLocales: const [Locale('en'), Locale('hi')],
@@ -90,17 +92,12 @@ class OnlinePujaManagerApp extends StatelessWidget {
               );
             }
 
-            // 2. Unauthenticated -> Executive Login Gate
+            // 2. Unauthenticated -> Executive Google Login Gate
             if (!session.isAuthenticated) {
               return const ManagerLoginScreen();
             }
 
-            // 3. Locked with Quick PIN -> PIN Unlock Screen
-            if (session.isLocked && session.hasPin) {
-              return const ManagerPinScreen();
-            }
-
-            // 4. Authenticated & Unlocked -> Executive Command Shell
+            // 3. Authenticated -> Executive Command Shell
             return const ManagerShell();
           },
         ),

@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../providers/language_provider.dart';
 import '../../../services/manager_api_service.dart';
 import '../../../theme/manager_theme.dart';
 import '../kundli/kundli_studio_screen.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 
 class DevoteeProfileDetailSheet extends StatefulWidget {
   final Map<String, dynamic> initialContact;
@@ -74,7 +79,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
       final res = await _api.fetchContactDetail(contactId);
       if (res != null && mounted) {
         setState(() {
-          _contact = res;
+          _contact = {..._contact, ...res};
           _gotraController.text = _contact['gotra']?.toString() ?? 'Kashyap';
           _kuldevtaController.text = _contact['kuldevta']?.toString() ?? '';
           if (_contact['family_members'] is List) {
@@ -144,24 +149,122 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
     });
   }
 
-  void _openQuickWhatsAppTemplate(String templateKey) {
-    Navigator.pop(context);
-    final phone = _contact['phone']?.toString() ?? '';
-    final clean = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    final jid = clean.length == 10 ? '91$clean@s.whatsapp.net' : '$clean@s.whatsapp.net';
-    final name = _contact['name']?.toString() ?? 'Devotee';
+  String _resolvePhone() {
+    for (final k in ['phone', 'contactNo', 'mobile', 'whatsapp_phone']) {
+      final v = _contact[k]?.toString().trim() ?? '';
+      if (v.isNotEmpty && v.toLowerCase() != 'null' && v.toUpperCase() != 'N/A') {
+        return v;
+      }
+    }
+    return '';
+  }
 
+  String _resolveName() {
+    final v = _contact['name']?.toString().trim() ?? '';
+    if (v.isNotEmpty && v.toLowerCase() != 'null') return v;
+    return 'Devotee';
+  }
+
+  String _resolveEmail() {
+    final v = _contact['email']?.toString().trim() ?? '';
+    if (v.isNotEmpty && v.toLowerCase() != 'null') return v;
+    return '';
+  }
+
+  String _buildTemplateText(String templateKey) {
+    final name = _resolveName();
+    final gotra = _gotraController.text.trim().isNotEmpty ? _gotraController.text.trim() : 'Kashyap';
+    final kuldevta = _kuldevtaController.text.trim();
+    switch (templateKey) {
+      case 'sankalp_verify':
+        return '🕉️ *ॐ नमः शिवाय* 🙏\n\n$name जी, कृपया अपने पावन संकल्प हेतु विवरण सत्यापित करें:\n• गोत्र: $gotra${kuldevta.isNotEmpty ? "\n• कुलदेवता: $kuldevta" : ""}\n\nहर हर महादेव! 🔱';
+      case 'live_puja_link':
+        return '🪔 *काशी विश्वनाथ लाइव पूजा दर्शन* 🙏\n\n$name जी ($gotra गोत्र), आपका वैदिक अनुष्ठान प्रारंभ हो रहा है। लाइव दर्शन एवं संकल्प लिंक: https://onlinepuja.live';
+      case 'prasad_tracking':
+        return '📦 *सिद्ध महाप्रसाद प्रेषण* 🙏\n\n$name जी, आपका पावन प्रसाद भारतीय डाक (Speed Post) द्वारा प्रेषित किया जा चुका है। ट्रैक करें: https://www.indiapost.gov.in';
+      case 'muhurta_blessing':
+        return '✨ *शुभ मुहूर्त मंगलकामना — OnlinePuja.live* 🙏\n\n$name जी, काशी विश्वनाथ भगवान की कृपा आपके एवं आपके पूरे परिवार ($gotra गोत्र) पर सदैव बनी रहे।';
+      case 'panditji_deepdan':
+        return '🙏 *काशी पंडितजी बुकिंग एवं ₹11 गंगा दीपदान* 🪔\n\n$name जी, घर या काशी मंदिर में प्रमाणित पंडितजी द्वारा पूजा या ₹11 दीपदान संकल्प अभी बुक करें:\nhttps://onlinepuja.live/panditji-booking';
+      case 'free_kundli':
+        return '📜 *निःशुल्क जन्म कुंडली एवं दैनिक राशिफल*\n\n$name जी, अपनी निःशुल्क वैदिक कुंडली और राशिफल अभी देखें:\n• कुंडली: https://onlinepuja.live/kundali\n• राशिफल: https://onlinepuja.live/horoscope';
+      default:
+        return '';
+    }
+  }
+
+  Future<void> _callDevotee() async {
+    final phone = _resolvePhone();
+    if (phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No phone number available to call.')),
+      );
+      return;
+    }
+    final uri = Uri.parse('tel:$phone');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    }
+  }
+
+  Future<void> _openQuickWhatsAppTemplate(String templateKey) async {
+    final phone = _resolvePhone();
+    final clean = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (clean.length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No valid WhatsApp phone number for this contact.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+    final jid = clean.length == 10 ? '91$clean@s.whatsapp.net' : '$clean@s.whatsapp.net';
+    final name = _resolveName();
+    final tpl = _buildTemplateText(templateKey);
+    if (tpl.isNotEmpty) {
+      await Clipboard.setData(ClipboardData(text: tpl));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('📋 Template copied! Opening WhatsApp chat...'),
+            backgroundColor: Color(0xFF25D366),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+
+    if (!mounted) return;
+    Navigator.pop(context);
     if (widget.onOpenChat != null) {
       widget.onOpenChat!(jid, name, phone);
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => WhatsAppInboxScreen(
+            initialPhone: phone,
+            initialName: name,
+            initialDraft: tpl.isNotEmpty ? tpl : null,
+          ),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<LanguageProvider>();
     final height = MediaQuery.of(context).size.height * 0.88;
     final isDevotee = (_contact['role'] ?? widget.initialContact['role']) == 'devotee';
-    final tier = _contact['tier']?.toString() ?? (isDevotee ? 'Regular Devotee' : 'Acharya');
+    final tier = _contact['tier']?.toString() ?? (isDevotee ? lang.bi('Regular Devotee', 'नियमित श्रद्धालु') : lang.bi('Acharya', 'आचार्य'));
     final tierBadge = _contact['tier_badge']?.toString() ?? (isDevotee ? '🪔' : '🕉️');
+    final displayName = _resolveName();
+    final rawPhone = _resolvePhone();
+    final displayPhone = rawPhone.isEmpty ? lang.bi('No phone', 'फ़ोन नहीं') : (rawPhone.startsWith('+') ? rawPhone : '+$rawPhone');
+    final rawEmail = _resolveEmail();
+    final displayEmail = rawEmail.isEmpty ? lang.bi('No email', 'ईमेल नहीं') : rawEmail;
 
     return Container(
       height: height,
@@ -181,7 +284,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
                   radius: 26,
                   backgroundColor: ManagerTheme.brandGold.withValues(alpha: 0.15),
                   child: Text(
-                    (_contact['name']?.toString() ?? 'D')[0].toUpperCase(),
+                    displayName[0].toUpperCase(),
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: ManagerTheme.brandGold),
                   ),
                 ),
@@ -194,7 +297,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
                         children: [
                           Flexible(
                             child: Text(
-                              _contact['name']?.toString() ?? 'Devotee Profile',
+                              displayName,
                               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -223,12 +326,19 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '+${_contact['phone'] ?? 'N/A'} • ${_contact['email'] ?? 'No email'}',
+                        '$displayPhone • $displayEmail',
                         style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.6)),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
+                if (rawPhone.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(Icons.call_rounded, color: Colors.greenAccent),
+                    tooltip: lang.bi('Call Devotee', 'कॉल करें'),
+                    onPressed: _callDevotee,
+                  ),
                 IconButton(
                   icon: const Icon(Icons.close_rounded, color: Colors.white70),
                   onPressed: () => Navigator.pop(context),
@@ -246,7 +356,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
                     padding: const EdgeInsets.all(20),
                     children: [
                       // 1. Devotional Stats Card
-                      _buildDevotionalStatsCard(isDevotee),
+                      _buildDevotionalStatsCard(isDevotee, lang),
                       const SizedBox(height: 14),
 
                       // 1b. Instant Janampatri PDF Generator Button
@@ -260,7 +370,13 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                           icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
-                          label: const Text('📜 Generate Vedic Janampatri PDF (WhatsApp Delivery)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                          label: Text(
+                            lang.bi(
+                              '📜 Generate Vedic Janampatri PDF (WhatsApp Delivery)',
+                              '📜 वैदिक जन्मपत्रिका PDF बनाएं (व्हाट्सएप डिलीवरी)',
+                            ),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                          ),
                           onPressed: () {
                             Navigator.pop(context);
                             Navigator.push(
@@ -270,21 +386,51 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
                           },
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: ManagerTheme.brandGold,
+                            side: BorderSide(color: ManagerTheme.brandGold.withValues(alpha: 0.6)),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          icon: const Icon(Icons.temple_hindu_rounded, size: 18),
+                          label: Text(
+                            lang.bi(
+                              '🙏 Quick-Book Panditji / ₹11 Deepdan (Pre-filled)',
+                              '🙏 तुरंत पंडितजी / ₹11 दीपदान बुक करें',
+                            ),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                          ),
+                          onPressed: () async {
+                            final uri = Uri.https('onlinepuja.live', '/panditji-booking', {
+                              'name': displayName,
+                              if (rawPhone.isNotEmpty) 'phone': rawPhone,
+                              if (_gotraController.text.trim().isNotEmpty) 'gotra': _gotraController.text.trim(),
+                            });
+                            if (await canLaunchUrl(uri)) {
+                              await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            }
+                          },
+                        ),
+                      ),
                       const SizedBox(height: 20),
 
                       // 2. Sacred Gotra & Family Sankalp Vault (If Devotee)
                       if (isDevotee) ...[
-                        _buildGotraVaultSection(),
+                        _buildGotraVaultSection(lang),
                         const SizedBox(height: 20),
                       ],
 
                       // 3. 1-Tap WhatsApp Spiritual Action Templates
-                      _buildQuickWhatsAppActions(),
+                      _buildQuickWhatsAppActions(lang),
                       const SizedBox(height: 20),
 
                       // 4. Recent Puja Orders & Sankalp History
                       if (isDevotee) ...[
-                        _buildRecentOrdersHistory(),
+                        _buildRecentOrdersHistory(lang),
                         const SizedBox(height: 20),
                       ],
                     ],
@@ -295,7 +441,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
     );
   }
 
-  Widget _buildDevotionalStatsCard(bool isDevotee) {
+  Widget _buildDevotionalStatsCard(bool isDevotee, LanguageProvider lang) {
     final totalSpent = _contact['total_spent'] ?? _contact['total_gmv'] ?? 0;
     final ordersCount = _contact['orders_count'] ?? 0;
     final city = _contact['city'] ?? 'India';
@@ -310,13 +456,13 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.insights_rounded, color: ManagerTheme.brandGold, size: 18),
-              SizedBox(width: 8),
+              const Icon(Icons.insights_rounded, color: ManagerTheme.brandGold, size: 18),
+              const SizedBox(width: 8),
               Text(
-                'Devotional Lifetime Matrix',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                lang.bi('Devotional Lifetime Matrix', 'भक्ति एवं ऑर्डर विवरण'),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ],
           ),
@@ -325,25 +471,25 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
             children: [
               Expanded(
                 child: _buildMetricTile(
-                  isDevotee ? 'Lifetime GMV' : 'Consultation Rate',
-                  isDevotee ? '₹$totalSpent' : '₹${_contact['rate_per_min'] ?? 0}/min',
+                  isDevotee ? lang.bi('Total GMV', 'कुल GMV') : lang.bi('Rate', 'शुल्क'),
+                  isDevotee ? '₹$totalSpent' : '₹${_contact['rate_per_min'] ?? 0}/m',
                   Icons.currency_rupee_rounded,
                   ManagerTheme.brandGold,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: _buildMetricTile(
-                  isDevotee ? 'Pujas Performed' : 'Availability',
-                  isDevotee ? '$ordersCount Pujas' : (_contact['status'] ?? 'Online').toUpperCase(),
+                  isDevotee ? lang.bi('Pujas', 'पूजाएं') : lang.bi('Status', 'स्थिति'),
+                  isDevotee ? '$ordersCount' : (_contact['status'] ?? 'Online').toUpperCase(),
                   isDevotee ? Icons.auto_stories_rounded : Icons.radio_button_checked_rounded,
                   Colors.greenAccent,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: _buildMetricTile(
-                  'Location',
+                  lang.bi('City', 'शहर'),
                   city.toString(),
                   Icons.location_on_rounded,
                   Colors.lightBlueAccent,
@@ -391,7 +537,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
     );
   }
 
-  Widget _buildGotraVaultSection() {
+  Widget _buildGotraVaultSection(LanguageProvider lang) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -406,10 +552,10 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
             children: [
               const Icon(Icons.account_balance_rounded, color: ManagerTheme.brandGold, size: 18),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Sacred Gotra & Family Sankalp Vault',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                  lang.bi('Sacred Gotra & Family Sankalp Vault', 'पावन गोत्र एवं परिवार संकल्प वॉल्ट'),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
                 ),
               ),
               if (_isSavingGotra)
@@ -421,7 +567,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
               else
                 TextButton.icon(
                   icon: const Icon(Icons.check_circle_rounded, size: 16, color: ManagerTheme.brandGold),
-                  label: const Text('Save Vault', style: TextStyle(color: ManagerTheme.brandGold, fontWeight: FontWeight.bold, fontSize: 12)),
+                  label: Text(lang.bi('Save Vault', 'सहेजें'), style: const TextStyle(color: ManagerTheme.brandGold, fontWeight: FontWeight.bold, fontSize: 12)),
                   onPressed: _saveGotraVault,
                 ),
             ],
@@ -600,11 +746,14 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
             ),
             icon: const Icon(Icons.copy_rounded, size: 16),
             label: const Text('Copy for Pandit WhatsApp', style: TextStyle(fontWeight: FontWeight.bold)),
-            onPressed: () {
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              await Clipboard.setData(ClipboardData(text: formattedText));
+              if (!ctx.mounted) return;
               Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
+              messenger.showSnackBar(
                 const SnackBar(
-                  content: Text('📋 Sankalp Patra copied! Ready to send to Varanasi Pandit.'),
+                  content: Text('📋 Sankalp Patra copied to clipboard! Ready to send to Varanasi Pandit.'),
                   backgroundColor: Color(0xFF25D366),
                 ),
               );
@@ -615,7 +764,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
     );
   }
 
-  Widget _buildQuickWhatsAppActions() {
+  Widget _buildQuickWhatsAppActions(LanguageProvider lang) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -626,13 +775,13 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.chat_bubble_rounded, color: Color(0xFF25D366), size: 18),
-              SizedBox(width: 8),
+              const Icon(Icons.chat_bubble_rounded, color: Color(0xFF25D366), size: 18),
+              const SizedBox(width: 8),
               Text(
-                '1-Tap WhatsApp Spiritual Action Center',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                lang.bi('1-Tap WhatsApp Spiritual Action Center', '1-टैप व्हाट्सएप आध्यात्मिक एक्शन सेंटर'),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ],
           ),
@@ -641,17 +790,19 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
             spacing: 8,
             runSpacing: 8,
             children: [
-                            ActionChip(
+              ActionChip(
                 avatar: const Icon(Icons.print_rounded, size: 14, color: Colors.black),
                 backgroundColor: ManagerTheme.brandGold,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                label: const Text('📜 1-Click संकल्प पत्र (Pandit Copy)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black)),
+                label: Text(lang.bi('📜 1-Click संकल्प पत्र (Pandit Copy)', '📜 1-क्लिक संकल्प पत्र (पंडित कॉपी)'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black)),
                 onPressed: _showSankalpPatraDialog,
               ),
-              _buildTemplateChip('🕉️ Sankalp Verification', 'sankalp_verify'),
-              _buildTemplateChip('🪔 Live Puja Link', 'live_puja_link'),
-              _buildTemplateChip('📦 Prasad Dispatch Tracking', 'prasad_tracking'),
-              _buildTemplateChip('✨ Auspicious Muhurta Greeting', 'muhurta_blessing'),
+              _buildTemplateChip(lang.bi('🙏 Panditji & ₹11 Deepdan', '🙏 पंडितजी व ₹11 दीपदान'), 'panditji_deepdan'),
+              _buildTemplateChip(lang.bi('📜 Free Kundli Link', '📜 निःशुल्क कुंडली लिंक'), 'free_kundli'),
+              _buildTemplateChip(lang.bi('🕉️ Sankalp Verification', '🕉️ संकल्प सत्यापन'), 'sankalp_verify'),
+              _buildTemplateChip(lang.bi('🪔 Live Puja Link', '🪔 लाइव पूजा लिंक'), 'live_puja_link'),
+              _buildTemplateChip(lang.bi('📦 Prasad Tracking', '📦 प्रसाद ट्रैकिंग'), 'prasad_tracking'),
+              _buildTemplateChip(lang.bi('✨ Muhurta Blessing', '✨ शुभ मुहूर्त आशीर्वाद'), 'muhurta_blessing'),
             ],
           ),
           const SizedBox(height: 14),
@@ -665,7 +816,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               icon: const Icon(Icons.chat_bubble_rounded, size: 18),
-              label: const Text('Open Direct WhatsApp Chat Thread', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              label: Text(lang.bi('Open Direct WhatsApp Chat Thread', 'सीधी व्हाट्सएप चैट खोलें'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
               onPressed: () => _openQuickWhatsAppTemplate('direct_chat'),
             ),
           ),
@@ -686,7 +837,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
     );
   }
 
-  Widget _buildRecentOrdersHistory() {
+  Widget _buildRecentOrdersHistory(LanguageProvider lang) {
     final orders = (_contact['orders'] is List) ? List<Map<String, dynamic>>.from(_contact['orders'] as List) : [];
 
     return Container(
@@ -704,7 +855,7 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
               const Icon(Icons.history_rounded, color: ManagerTheme.brandGold, size: 18),
               const SizedBox(width: 8),
               Text(
-                'Recent Puja Sankalps (${orders.length})',
+                lang.bi('Recent Puja Sankalps (${orders.length})', 'हालिया पूजा संकल्प (${orders.length})'),
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ],
@@ -757,6 +908,61 @@ class _DevoteeProfileDetailSheetState extends State<DevoteeProfileDetailSheet> {
                               'Gotra: ${o['sankalp_gotra'] ?? 'Kashyap'} • Package: ${o['package_name'] ?? 'Sanctum'}',
                               style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.6)),
                             ),
+                            if ((o['puja_video']?.toString().trim().isNotEmpty == true) ||
+                                (o['prasad_tracking_number']?.toString().trim().isNotEmpty == true)) ...[
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  if (o['puja_video']?.toString().trim().isNotEmpty == true)
+                                    InkWell(
+                                      onTap: () async {
+                                        final v = o['puja_video'].toString().trim();
+                                        final u = Uri.tryParse(v.startsWith('http') ? v : 'https://onlinepuja.live/$v');
+                                        if (u != null && await canLaunchUrl(u)) {
+                                          await launchUrl(u, mode: LaunchMode.externalApplication);
+                                        }
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: Colors.blueAccent.withValues(alpha: 0.16),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.4)),
+                                        ),
+                                        child: Text(
+                                          lang.bi('🎬 Sankalp Video', '🎬 संकल्प वीडियो'),
+                                          style: const TextStyle(fontSize: 10, color: Colors.lightBlueAccent, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                    ),
+                                  if (o['prasad_tracking_number']?.toString().trim().isNotEmpty == true)
+                                    InkWell(
+                                      onTap: () async {
+                                        final messenger = ScaffoldMessenger.of(context);
+                                        final awb = o['prasad_tracking_number'].toString().trim();
+                                        await Clipboard.setData(ClipboardData(text: awb));
+                                        messenger.showSnackBar(
+                                          SnackBar(content: Text('📦 AWB copied: $awb'), duration: const Duration(seconds: 2)),
+                                        );
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: Colors.amber.withValues(alpha: 0.16),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+                                        ),
+                                        child: Text(
+                                          '📦 AWB: ${o['prasad_tracking_number']}',
+                                          style: const TextStyle(fontSize: 10, color: Colors.amberAccent, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       ),

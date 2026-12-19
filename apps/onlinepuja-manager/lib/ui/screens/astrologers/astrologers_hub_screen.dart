@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../providers/call_provider.dart';
 import '../../../providers/language_provider.dart';
 import '../../../services/manager_api_service.dart';
 import '../../../theme/manager_theme.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 import '../agents/master_ai_assistant_sheet.dart';
 import '../kundli/kundli_studio_screen.dart';
 
@@ -56,12 +56,16 @@ class _AstrologersHubScreenState extends State<AstrologersHubScreen> {
         'We have a sacred devotee Sankalp consultation request for Kashi Vishwanath Dham. '
         'Kindly confirm your availability for an upcoming phone/video Sankalp path.';
 
-    final uri = Uri.parse('https://wa.me/91$phone?text=${Uri.encodeComponent(text)}');
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    } catch (_) {}
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WhatsAppInboxScreen(
+          initialPhone: phone,
+          initialName: name.toString(),
+          initialDraft: text,
+        ),
+      ),
+    );
   }
 
   void _callAstrologer(Map<String, dynamic> astro) {
@@ -400,8 +404,8 @@ class _AstrologersHubScreenState extends State<AstrologersHubScreen> {
                       style: const TextStyle(fontSize: 11, color: Colors.white70),
                     ),
                     const SizedBox(height: 6),
-                    Row(
-                      children: const [
+                    const Row(
+                      children: [
                         Icon(Icons.star_rounded, size: 14, color: Colors.amber),
                         SizedBox(width: 4),
                         Text('5.0 (2,450+ Consultations)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.amber)),

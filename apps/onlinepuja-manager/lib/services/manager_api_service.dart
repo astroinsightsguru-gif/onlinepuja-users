@@ -8,10 +8,133 @@ class ManagerApiService {
 
   ManagerApiService({this.baseUrl = defaultBaseUrl});
 
+  Future<Map<String, dynamic>?> fetchContentStudio() async {
+    try {
+      final res = await http.get(Uri.parse('$baseUrl/social/content-studio'),
+          headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 20));
+      final body = jsonDecode(res.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    } catch (e) { return {'success': false, 'error': e.toString()}; }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> createContentStudioDraft(Map<String, dynamic> brief) async {
+    try {
+      final res = await http.post(Uri.parse('$baseUrl/social/content-studio'),
+          headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+          body: jsonEncode({
+            'title': brief['title'], 'caption': brief['caption'],
+            'source_note': brief['source_note'], 'scenes': brief['scenes'],
+          })).timeout(const Duration(seconds: 20));
+      final body = jsonDecode(res.body);
+      if (body is Map) return Map<String, dynamic>.from(body);
+    } catch (e) { return {'success': false, 'error': e.toString()}; }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> fetchGoogleSuiteStatus() async {
+    try {
+      final res = await http
+          .get(Uri.parse('$baseUrl/google-suite/status'))
+          .timeout(const Duration(seconds: 12));
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 200 && data is Map && data['success'] == true) {
+        return Map<String, dynamic>.from(data);
+      }
+      if (data is Map) return Map<String, dynamic>.from(data);
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, dynamic>> startGoogleSuiteConnect(String provider) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/google-suite/connect/$provider'),
+        headers: {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 12));
+      final data = jsonDecode(res.body);
+      if (data is Map) return Map<String, dynamic>.from(data);
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+    return {
+      'success': false,
+      'message': 'Could not start Google authorization.'
+    };
+  }
+
+  Future<Map<String, dynamic>?> fetchGoogleAdsCampaigns(
+      {String period = 'LAST_30_DAYS'}) async {
+    try {
+      final uri = Uri.parse('$baseUrl/google-suite/google-ads/campaigns')
+          .replace(queryParameters: {'period': period});
+      final res = await http.get(uri).timeout(const Duration(seconds: 35));
+      final data = jsonDecode(res.body);
+      if (data is Map) return Map<String, dynamic>.from(data);
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>> requestGoogleAdsReview(
+      {String period = 'LAST_30_DAYS'}) async {
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/google-suite/google-ads/review'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({'period': period}),
+          )
+          .timeout(const Duration(seconds: 50));
+      final data = jsonDecode(res.body);
+      if (data is Map) return Map<String, dynamic>.from(data);
+    } catch (e) {
+      return {'success': false, 'message': e.toString()};
+    }
+    return {'success': false, 'message': 'AI review could not be generated.'};
+  }
+
+  Future<Map<String, dynamic>?> fetchGoogleAnalyticsReport(
+      {int days = 30}) async {
+    try {
+      final res = await http
+          .get(Uri.parse('$baseUrl/google-suite/ga4/report?days=$days'))
+          .timeout(const Duration(seconds: 35));
+      final data = jsonDecode(res.body);
+      if (data is Map) return Map<String, dynamic>.from(data);
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> fetchSearchConsoleReport(
+      {int days = 28}) async {
+    try {
+      final res = await http
+          .get(Uri.parse(
+              '$baseUrl/google-suite/search-console/report?days=$days'))
+          .timeout(const Duration(seconds: 35));
+      final data = jsonDecode(res.body);
+      if (data is Map) return Map<String, dynamic>.from(data);
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> disconnectGoogleSuite(String provider) async {
+    await http
+        .delete(Uri.parse('$baseUrl/google-suite/connect/$provider'))
+        .timeout(const Duration(seconds: 12));
+  }
+
   // 1. Fetch Live Radar Data
   Future<Map<String, dynamic>?> fetchLiveRadar() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/radar')).timeout(const Duration(seconds: 8));
+      final res = await http
+          .get(Uri.parse('$baseUrl/radar'))
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['success'] == true && decoded['data'] != null) {
@@ -27,7 +150,9 @@ class ManagerApiService {
   // 1b. Fetch Real-time Live Devotee Visitors
   Future<List<Map<String, dynamic>>> fetchLiveRadarVisitors() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/radar/visitors')).timeout(const Duration(seconds: 8));
+      final res = await http
+          .get(Uri.parse('$baseUrl/radar/visitors'))
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['success'] == true && decoded['visitors'] is List) {
@@ -41,7 +166,9 @@ class ManagerApiService {
   // 1c. Fetch Vedic SEO & AEO Overview
   Future<Map<String, dynamic>?> fetchVedicSeoOverview() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/seo/overview')).timeout(const Duration(seconds: 12));
+      final res = await http
+          .get(Uri.parse('$baseUrl/seo/overview'))
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>?;
       }
@@ -52,11 +179,16 @@ class ManagerApiService {
   // 1d. Auto-Fix AEO Quotability on Article
   Future<Map<String, dynamic>?> fixAeoArticle(int id) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/seo/aeo-fix'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({'id': id}),
-      ).timeout(const Duration(seconds: 25));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/seo/aeo-fix'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({'id': id}),
+          )
+          .timeout(const Duration(seconds: 25));
 
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>?;
@@ -68,11 +200,16 @@ class ManagerApiService {
   // 1e. Generate New Vedic Article Draft
   Future<Map<String, dynamic>?> generateVedicDraft(String topic) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/seo/generate-draft'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({'topic': topic}),
-      ).timeout(const Duration(seconds: 35));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/seo/generate-draft'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({'topic': topic}),
+          )
+          .timeout(const Duration(seconds: 35));
 
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>?;
@@ -89,20 +226,24 @@ class ManagerApiService {
     String platform = 'youtube_shorts',
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/social/generate-reel'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'topic': topic,
-          'hook': hook,
-          'script': script,
-          'platform': platform,
-        }),
-      ).timeout(const Duration(seconds: 20));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/social/generate-reel'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'topic': topic,
+              'hook': hook,
+              'script': script,
+              'platform': platform,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
 
-      if (res.statusCode == 200) {
-        return jsonDecode(res.body) as Map<String, dynamic>?;
-      }
+      final body = jsonDecode(res.body);
+      if (body is Map<String, dynamic>) return body;
     } catch (_) {}
     return null;
   }
@@ -114,15 +255,20 @@ class ManagerApiService {
     String ratio = '4:5',
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/social/generate-poster'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'prompt': prompt,
-          'headline': headline,
-          'ratio': ratio,
-        }),
-      ).timeout(const Duration(seconds: 20));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/social/generate-poster'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'prompt': prompt,
+              'headline': headline,
+              'ratio': ratio,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
 
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>?;
@@ -134,7 +280,9 @@ class ManagerApiService {
   // 2. Fetch Banners
   Future<List<Map<String, dynamic>>> fetchBanners() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/banners')).timeout(const Duration(seconds: 8));
+      final res = await http
+          .get(Uri.parse('$baseUrl/banners'))
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['banners'] is List) {
@@ -153,16 +301,18 @@ class ManagerApiService {
     int bannerTypeId = 1,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/banners'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'bannerImage': bannerImage,
-          'fromDate': fromDate,
-          'toDate': toDate,
-          'bannerTypeId': bannerTypeId,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/banners'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'bannerImage': bannerImage,
+              'fromDate': fromDate,
+              'toDate': toDate,
+              'bannerTypeId': bannerTypeId,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -177,16 +327,18 @@ class ManagerApiService {
     String courierPartner = 'India Post Speed Post',
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/sankalp/fulfill'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'order_id': orderId,
-          'video_url': videoUrl,
-          'awb_code': awbCode,
-          'courier_partner': courierPartner,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/sankalp/fulfill'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'order_id': orderId,
+              'video_url': videoUrl,
+              'awb_code': awbCode,
+              'courier_partner': courierPartner,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -196,19 +348,27 @@ class ManagerApiService {
   // 5. Trigger AI / Growth Brain Action
   Future<String> triggerGrowthAction(String action) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/growth/run-action'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'action': action}),
-      ).timeout(const Duration(seconds: 25));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/growth/run-action'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'action': action}),
+          )
+          .timeout(const Duration(seconds: 25));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
-        return decoded['output'] ?? 'Executed successfully.';
+        if (decoded is Map && decoded['success'] == true) {
+          final output = decoded['output']?.toString().trim();
+          return output == null || output.isEmpty
+              ? 'The command returned success without output. Verify the result.'
+              : output;
+        }
+        return 'Action failed: ${decoded is Map ? decoded['message'] ?? 'The server did not confirm success.' : 'Invalid server response.'}';
       }
+      return 'Action failed: server returned HTTP ${res.statusCode}.';
     } catch (e) {
-      return 'Network trigger: Command queued on server.';
+      return 'Action failed: $e';
     }
-    return 'Action executed.';
   }
 
   // 6. Broadcast Push Notification
@@ -218,16 +378,22 @@ class ManagerApiService {
     String target = 'all',
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/growth/broadcast'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'title': title,
-          'body': body,
-          'target': target,
-        }),
-      ).timeout(const Duration(seconds: 10));
-      return res.statusCode == 200;
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/growth/broadcast'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'title': title,
+              'body': body,
+              'target': target,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode != 202) return false;
+      final decoded = jsonDecode(res.body);
+      return decoded is Map &&
+          decoded['success'] == true &&
+          decoded['accepted'] == true;
     } catch (_) {
       return false;
     }
@@ -236,7 +402,9 @@ class ManagerApiService {
   // 7. Fetch AI Agents Fleet
   Future<List<Map<String, dynamic>>> fetchAgents() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/agents')).timeout(const Duration(seconds: 8));
+      final res = await http
+          .get(Uri.parse('$baseUrl/agents'))
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['success'] == true && decoded['data'] is List) {
@@ -263,11 +431,13 @@ class ManagerApiService {
   // 9. Update Agent Configuration
   Future<bool> updateAgentConfig(int id, Map<String, dynamic> data) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/agents/$id/update'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(data),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/agents/$id/update'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(data),
+          )
+          .timeout(const Duration(seconds: 10));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -291,7 +461,8 @@ class ManagerApiService {
   }
 
   // 11. Fetch Agent Outputs
-  Future<List<Map<String, dynamic>>> fetchAgentOutputs({int? agentId, String? status}) async {
+  Future<List<Map<String, dynamic>>> fetchAgentOutputs(
+      {int? agentId, String? status}) async {
     try {
       String url = '$baseUrl/agents/outputs';
       List<String> queryParams = [];
@@ -299,7 +470,8 @@ class ManagerApiService {
       if (status != null) queryParams.add('status=$status');
       if (queryParams.isNotEmpty) url += '?${queryParams.join('&')}';
 
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+      final res =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['success'] == true && decoded['data'] is List) {
@@ -326,7 +498,9 @@ class ManagerApiService {
   // 13. Fetch Live Pending Sankalps
   Future<List<Map<String, dynamic>>> fetchSankalps() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/sankalps')).timeout(const Duration(seconds: 8));
+      final res = await http
+          .get(Uri.parse('$baseUrl/sankalps'))
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['sankalps'] is List) {
@@ -340,26 +514,37 @@ class ManagerApiService {
   // 14. Fetch Live Banners & Bookable Pujas
   Future<Map<String, dynamic>> fetchBannersAndPujas() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/banners')).timeout(const Duration(seconds: 8));
+      final res = await http
+          .get(Uri.parse('$baseUrl/banners'))
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         return {
-          'banners': decoded['banners'] is List ? List<Map<String, dynamic>>.from(decoded['banners']) : <Map<String, dynamic>>[],
-          'pujas': decoded['pujas'] is List ? List<Map<String, dynamic>>.from(decoded['pujas']) : <Map<String, dynamic>>[],
+          'banners': decoded['banners'] is List
+              ? List<Map<String, dynamic>>.from(decoded['banners'])
+              : <Map<String, dynamic>>[],
+          'pujas': decoded['pujas'] is List
+              ? List<Map<String, dynamic>>.from(decoded['pujas'])
+              : <Map<String, dynamic>>[],
         };
       }
     } catch (_) {}
-    return {'banners': <Map<String, dynamic>>[], 'pujas': <Map<String, dynamic>>[]};
+    return {
+      'banners': <Map<String, dynamic>>[],
+      'pujas': <Map<String, dynamic>>[]
+    };
   }
 
   // 14b. Update Bookable Puja Price
   Future<bool> updatePujaPrice(int id, double price) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/puja/$id/price'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'price': price}),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/puja/$id/price'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'price': price}),
+          )
+          .timeout(const Duration(seconds: 10));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -369,7 +554,9 @@ class ManagerApiService {
   // 15. Fetch Upcoming Festivals & Milestone Countdown
   Future<List<Map<String, dynamic>>> fetchFestivals() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/festivals')).timeout(const Duration(seconds: 8));
+      final res = await http
+          .get(Uri.parse('$baseUrl/festivals'))
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['festivals'] is List) {
@@ -387,15 +574,17 @@ class ManagerApiService {
     String deity = 'Vedic Devata',
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/festivals/schedule'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'name': name,
-          'date': date,
-          'deity': deity,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/festivals/schedule'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'name': name,
+              'date': date,
+              'deity': deity,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -403,27 +592,45 @@ class ManagerApiService {
   }
 
   // 17. Fetch B2B Leads Directory (with Category, City & Search)
-  Future<Map<String, dynamic>> fetchB2bLeads({String? city, String? category, String? search}) async {
+  Future<Map<String, dynamic>> fetchB2bLeads(
+      {String? city, String? category, String? search}) async {
     try {
       final queryParams = <String, String>{};
       if (city != null && city != 'all') queryParams['city'] = city;
-      if (category != null && category != 'all') queryParams['category'] = category;
-      if (search != null && search.trim().isNotEmpty) queryParams['search'] = search.trim();
+      if (category != null && category != 'all') {
+        queryParams['category'] = category;
+      }
+      if (search != null && search.trim().isNotEmpty) {
+        queryParams['search'] = search.trim();
+      }
 
-      final uri = Uri.parse('$baseUrl/b2b/leads').replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      final uri = Uri.parse('$baseUrl/b2b/leads').replace(
+          queryParameters: queryParams.isNotEmpty ? queryParams : null);
       final res = await http.get(uri).timeout(const Duration(seconds: 10));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         return {
           'total': decoded['total_leads'] ?? 0,
           'returned_count': decoded['returned_count'] ?? 0,
-          'cities': decoded['cities'] is List ? List<Map<String, dynamic>>.from(decoded['cities']) : <Map<String, dynamic>>[],
-          'categories': decoded['categories'] is List ? List<Map<String, dynamic>>.from(decoded['categories']) : <Map<String, dynamic>>[],
-          'leads': decoded['leads'] is List ? List<Map<String, dynamic>>.from(decoded['leads']) : <Map<String, dynamic>>[],
+          'cities': decoded['cities'] is List
+              ? List<Map<String, dynamic>>.from(decoded['cities'])
+              : <Map<String, dynamic>>[],
+          'categories': decoded['categories'] is List
+              ? List<Map<String, dynamic>>.from(decoded['categories'])
+              : <Map<String, dynamic>>[],
+          'leads': decoded['leads'] is List
+              ? List<Map<String, dynamic>>.from(decoded['leads'])
+              : <Map<String, dynamic>>[],
         };
       }
     } catch (_) {}
-    return {'total': 0, 'returned_count': 0, 'cities': <Map<String, dynamic>>[], 'categories': <Map<String, dynamic>>[], 'leads': <Map<String, dynamic>>[]};
+    return {
+      'total': 0,
+      'returned_count': 0,
+      'cities': <Map<String, dynamic>>[],
+      'categories': <Map<String, dynamic>>[],
+      'leads': <Map<String, dynamic>>[]
+    };
   }
 
   // 18. Fetch B2B Proposal Pitch
@@ -432,30 +639,14 @@ class ManagerApiService {
       String url = '$baseUrl/b2b/pitch';
       if (leadId != null) url += '/$leadId';
 
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+      final res =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         return decoded['pitch'] as Map<String, dynamic>?;
       }
     } catch (_) {}
     return null;
-  }
-
-  // 19. Dispatch B2B Campaign
-  Future<Map<String, dynamic>> dispatchB2bCampaign({String city = 'all'}) async {
-    try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/b2b/dispatch'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'city': city}),
-      ).timeout(const Duration(seconds: 15));
-      if (res.statusCode == 200) {
-        return jsonDecode(res.body) as Map<String, dynamic>;
-      }
-    } catch (e) {
-      return {'success': false, 'message': 'Network error: $e'};
-    }
-    return {'success': false, 'message': 'Failed to dispatch B2B campaign.'};
   }
 
   // 19B. Scan Live Google Maps Places Radar (Lead Finder)
@@ -466,22 +657,32 @@ class ManagerApiService {
     String? customQuery,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/b2b/radar/scan'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'city': city,
-          'category': category,
-          'limit': limit,
-          if (customQuery != null && customQuery.trim().isNotEmpty) 'custom_query': customQuery.trim(),
-        }),
-      ).timeout(const Duration(seconds: 45));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/b2b/radar/scan'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'city': city,
+              'category': category,
+              'limit': limit,
+              if (customQuery != null && customQuery.trim().isNotEmpty)
+                'custom_query': customQuery.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 45));
 
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>;
       } else {
         final err = jsonDecode(res.body);
-        return {'status': res.statusCode, 'success': false, 'error': err['error'] ?? 'Radar scan failed'};
+        return {
+          'status': res.statusCode,
+          'success': false,
+          'error': err['error'] ?? 'Radar scan failed'
+        };
       }
     } catch (e) {
       return {'status': 500, 'success': false, 'error': e.toString()};
@@ -495,15 +696,20 @@ class ManagerApiService {
     String? notes,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/b2b/status'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'id': id,
-          'status': status,
-          if (notes != null && notes.isNotEmpty) 'notes': notes,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/b2b/status'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'id': id,
+              'status': status,
+              if (notes != null && notes.isNotEmpty) 'notes': notes,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -521,32 +727,36 @@ class ManagerApiService {
     String ctaUrl = 'https://onlinepuja.live',
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/growth/omnichannel-broadcast'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'headline': headline,
-          'body': body,
-          'channel': channel,
-          'segment': segment,
-          'media_url': mediaUrl,
-          'cta_text': ctaText,
-          'cta_url': ctaUrl,
-        }),
-      ).timeout(const Duration(seconds: 15));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/growth/omnichannel-broadcast'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'headline': headline,
+              'body': body,
+              'channel': channel,
+              'segment': segment,
+              'media_url': mediaUrl,
+              'cta_text': ctaText,
+              'cta_url': ctaUrl,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>;
       }
     } catch (e) {
       return {'success': false, 'message': 'Network error: $e'};
     }
-    return {'success': false, 'message': 'Failed to send broadcast.'};
+    return {'success': false, 'message': 'Broadcast request failed.'};
   }
 
   // 21. Fetch Live Blogs
   Future<List<Map<String, dynamic>>> fetchBlogs() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/blogs')).timeout(const Duration(seconds: 8));
+      final res = await http
+          .get(Uri.parse('$baseUrl/blogs'))
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['blogs'] is List) {
@@ -571,11 +781,13 @@ class ManagerApiService {
   }
 
   // 23. Fetch Social Media Posts
-  Future<List<Map<String, dynamic>>> fetchSocialPosts({String? platform}) async {
+  Future<List<Map<String, dynamic>>> fetchSocialPosts(
+      {String? platform}) async {
     try {
       String url = '$baseUrl/social/posts';
       if (platform != null && platform != 'all') url += '?platform=$platform';
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+      final res =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['posts'] is List) {
@@ -614,17 +826,20 @@ class ManagerApiService {
   }
 
   // 24c. Update Social Post
-  Future<bool> updateSocialPost(int id, {String? caption, String? hashtags, String? scheduledAt}) async {
+  Future<bool> updateSocialPost(int id,
+      {String? caption, String? hashtags, String? scheduledAt}) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/social/posts/$id/update'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          if (caption != null) 'caption': caption,
-          if (hashtags != null) 'hashtags': hashtags,
-          if (scheduledAt != null) 'scheduled_at': scheduledAt,
-        }),
-      ).timeout(const Duration(seconds: 8));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/social/posts/$id/update'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              if (caption != null) 'caption': caption,
+              if (hashtags != null) 'hashtags': hashtags,
+              if (scheduledAt != null) 'scheduled_at': scheduledAt,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -634,13 +849,15 @@ class ManagerApiService {
   // 24d. Generate AI Visual Banner for Post
   Future<String?> generateSocialPostBanner(int id, {String? prompt}) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/social/posts/$id/generate-banner'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          if (prompt != null) 'prompt': prompt,
-        }),
-      ).timeout(const Duration(seconds: 25));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/social/posts/$id/generate-banner'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              if (prompt != null) 'prompt': prompt,
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         return decoded['image_url']?.toString();
@@ -659,18 +876,23 @@ class ManagerApiService {
     String? imagePrompt,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/social/posts/create'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'platform': platform,
-          'caption': caption,
-          'hashtags': hashtags ?? '',
-          'schedule_at': scheduleAt,
-          'generate_ai_image': generateAiImage,
-          'image_prompt': imagePrompt ?? '',
-        }),
-      ).timeout(const Duration(seconds: 25));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/social/posts/create'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'platform': platform,
+              'caption': caption,
+              'hashtags': hashtags ?? '',
+              'schedule_at': scheduleAt,
+              'generate_ai_image': generateAiImage,
+              'image_prompt': imagePrompt ?? '',
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -682,7 +904,10 @@ class ManagerApiService {
     try {
       final res = await http.post(
         Uri.parse('$baseUrl/social/posts/$id/retry'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
       ).timeout(const Duration(seconds: 25));
       return res.statusCode == 200;
     } catch (_) {
@@ -696,21 +921,72 @@ class ManagerApiService {
     String hook = 'Har Har Mahadev',
     String script = '',
     bool publishNow = false,
+    String engine = 'ffmpeg',
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/social/broadcast-reel'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'topic': topic,
-          'hook': hook,
-          'script': script,
-          'publish_now': publishNow,
-        }),
-      ).timeout(const Duration(seconds: 60));
-      if (res.statusCode == 200) {
-        return jsonDecode(res.body) as Map<String, dynamic>?;
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/social/generate-reel'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'topic': topic,
+              'hook': hook,
+              'script': script,
+              'publish_now': publishNow,
+              'engine': engine,
+            }),
+          )
+          .timeout(const Duration(seconds: 60));
+      final body = jsonDecode(res.body);
+      if (body is Map<String, dynamic>) return body;
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> saveVideoEpisode(
+      Map<String, dynamic> episode) async {
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/social/video-episodes'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode(episode),
+          )
+          .timeout(const Duration(seconds: 20));
+      final body = jsonDecode(res.body);
+      if (body is Map<String, dynamic>) return body;
+    } catch (_) {}
+    return null;
+  }
+
+  Future<List<Map<String, dynamic>>> listVideoEpisodes() async {
+    try {
+      final res = await http.get(
+        Uri.parse('$baseUrl/social/video-episodes'),
+        headers: {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 20));
+      final body = jsonDecode(res.body);
+      if (body['episodes'] is List) {
+        return List<Map<String, dynamic>>.from(body['episodes']);
       }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<Map<String, dynamic>?> getSocialVideoJob(int jobId) async {
+    try {
+      final res = await http.get(
+        Uri.parse('$baseUrl/social/video-jobs/$jobId'),
+        headers: {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 15));
+      final body = jsonDecode(res.body);
+      if (body is Map<String, dynamic>) return body;
     } catch (_) {}
     return null;
   }
@@ -721,17 +997,21 @@ class ManagerApiService {
     bool publish = true,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/social/synthesize-master-video'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'type': type,
-          'publish': publish,
-        }),
-      ).timeout(const Duration(seconds: 120));
-      if (res.statusCode == 200) {
-        return jsonDecode(res.body) as Map<String, dynamic>?;
-      }
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/social/synthesize-master-video'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'type': type,
+              'publish': publish,
+            }),
+          )
+          .timeout(const Duration(seconds: 120));
+      final body = jsonDecode(res.body);
+      if (body is Map<String, dynamic>) return body;
     } catch (_) {}
     return null;
   }
@@ -751,7 +1031,8 @@ class ManagerApiService {
   }
 
   // 25. Fetch Master Bookings Ledger
-  Future<List<Map<String, dynamic>>> fetchMasterBookings({String? type, String? status}) async {
+  Future<List<Map<String, dynamic>>> fetchMasterBookings(
+      {String? type, String? status}) async {
     try {
       String url = '$baseUrl/bookings';
       List<String> q = [];
@@ -759,7 +1040,8 @@ class ManagerApiService {
       if (status != null && status != 'all') q.add('status=$status');
       if (q.isNotEmpty) url += '?${q.join('&')}';
 
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+      final res =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['bookings'] is List) {
@@ -771,11 +1053,13 @@ class ManagerApiService {
   }
 
   // 26. Fetch CRM Contacts (Devotees & Astrologers)
-  Future<Map<String, dynamic>> fetchContacts({String type = 'all', String search = ''}) async {
+  Future<Map<String, dynamic>> fetchContacts(
+      {String type = 'all', String search = ''}) async {
     try {
       String url = '$baseUrl/contacts?type=$type';
       if (search.isNotEmpty) url += '&search=${Uri.encodeComponent(search)}';
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+      final res =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
@@ -786,7 +1070,9 @@ class ManagerApiService {
   // 27. Fetch Contact Detail
   Future<Map<String, dynamic>?> fetchContactDetail(String id) async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/contacts/$id')).timeout(const Duration(seconds: 8));
+      final res = await http
+          .get(Uri.parse('$baseUrl/contacts/$id'))
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
@@ -795,22 +1081,31 @@ class ManagerApiService {
   }
 
   // 28. Fetch WhatsApp Gateway Status
-  Future<Map<String, dynamic>> fetchWhatsappStatus({bool requestQr = false}) async {
+  Future<Map<String, dynamic>> fetchWhatsappStatus(
+      {bool requestQr = false}) async {
     try {
       String url = '$baseUrl/whatsapp/status';
       if (requestQr) url += '?request_qr=true';
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 12));
+      final res =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
     } catch (_) {}
-    return {'success': false, 'is_connected': false, 'connection_state': 'offline'};
+    return {
+      'success': false,
+      'is_connected': false,
+      'connection_state': 'offline'
+    };
   }
 
   // 28b. Fetch Pairing Code
-  Future<Map<String, dynamic>> fetchWhatsappPairingCode({String phone = '917007158014'}) async {
+  Future<Map<String, dynamic>> fetchWhatsappPairingCode(
+      {String phone = '917007158014'}) async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/whatsapp/pair-code?phone=$phone')).timeout(const Duration(seconds: 15));
+      final res = await http
+          .get(Uri.parse('$baseUrl/whatsapp/pair-code?phone=$phone'))
+          .timeout(const Duration(seconds: 15));
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
@@ -821,7 +1116,9 @@ class ManagerApiService {
   // 28c. Restart WhatsApp Instance
   Future<bool> restartWhatsappInstance() async {
     try {
-      final res = await http.post(Uri.parse('$baseUrl/whatsapp/restart')).timeout(const Duration(seconds: 15));
+      final res = await http
+          .post(Uri.parse('$baseUrl/whatsapp/restart'))
+          .timeout(const Duration(seconds: 15));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -829,20 +1126,25 @@ class ManagerApiService {
   }
 
   // 29. Fetch WhatsApp Threads
-  Future<List<Map<String, dynamic>>> fetchWhatsappThreads({String search = ''}) async {
+  Future<List<Map<String, dynamic>>> fetchWhatsappThreads(
+      {String search = ''}) async {
     try {
       String url = '$baseUrl/whatsapp/threads';
       if (search.isNotEmpty) url += '?search=${Uri.encodeComponent(search)}';
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
+      final res =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map && decoded['threads'] is List) {
-          return (decoded['threads'] as List).map((t) {
-            if (t is Map) {
-              return Map<String, dynamic>.from(t);
-            }
-            return <String, dynamic>{};
-          }).where((m) => m.isNotEmpty).toList();
+          return (decoded['threads'] as List)
+              .map((t) {
+                if (t is Map) {
+                  return Map<String, dynamic>.from(t);
+                }
+                return <String, dynamic>{};
+              })
+              .where((m) => m.isNotEmpty)
+              .toList();
         }
       }
     } catch (_) {}
@@ -856,17 +1158,22 @@ class ManagerApiService {
     bool isPoll = false,
   }) async {
     try {
-      final url = '$baseUrl/whatsapp/messages/${Uri.encodeComponent(jid)}?limit=$limit${isPoll ? '&poll=1' : ''}';
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 12));
+      final url =
+          '$baseUrl/whatsapp/messages/${Uri.encodeComponent(jid)}?limit=$limit${isPoll ? '&poll=1' : ''}';
+      final res =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map && decoded['messages'] is List) {
-          return (decoded['messages'] as List).map((m) {
-            if (m is Map) {
-              return Map<String, dynamic>.from(m);
-            }
-            return <String, dynamic>{};
-          }).where((m) => m.isNotEmpty).toList();
+          return (decoded['messages'] as List)
+              .map((m) {
+                if (m is Map) {
+                  return Map<String, dynamic>.from(m);
+                }
+                return <String, dynamic>{};
+              })
+              .where((m) => m.isNotEmpty)
+              .toList();
         }
       }
     } catch (_) {}
@@ -882,17 +1189,20 @@ class ManagerApiService {
     String? mediaType,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/whatsapp/send'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'jid': jid,
-          if (phone != null && phone.isNotEmpty) 'phone': phone,
-          'message': message,
-          if (mediaUrl != null && mediaUrl.isNotEmpty) 'media_url': mediaUrl,
-          if (mediaType != null) 'media_type': mediaType,
-        }),
-      ).timeout(const Duration(seconds: 12));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/whatsapp/send'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'jid': jid,
+              if (phone != null && phone.isNotEmpty) 'phone': phone,
+              'message': message,
+              if (mediaUrl != null && mediaUrl.isNotEmpty)
+                'media_url': mediaUrl,
+              if (mediaType != null) 'media_type': mediaType,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map) {
@@ -907,16 +1217,19 @@ class ManagerApiService {
   }
 
   // 32. Toggle AI Bot on WhatsApp Thread
-  Future<bool> toggleWhatsappAi({required String jid, required bool enable}) async {
+  Future<bool> toggleWhatsappAi(
+      {required String jid, required bool enable}) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/whatsapp/toggle-ai'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'jid': jid,
-          'is_ai_handling': enable,
-        }),
-      ).timeout(const Duration(seconds: 8));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/whatsapp/toggle-ai'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'jid': jid,
+              'is_ai_handling': enable,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -924,16 +1237,19 @@ class ManagerApiService {
   }
 
   // 32b. Persist Devotee Pipeline Stage
-  Future<bool> updateWhatsappStage({required String jid, required String stage}) async {
+  Future<bool> updateWhatsappStage(
+      {required String jid, required String stage}) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/whatsapp/stage'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'jid': jid,
-          'stage': stage,
-        }),
-      ).timeout(const Duration(seconds: 8));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/whatsapp/stage'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'jid': jid,
+              'stage': stage,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -941,11 +1257,13 @@ class ManagerApiService {
   }
 
   // 33. Fetch Leads Pipeline
-  Future<Map<String, dynamic>> fetchLeads({String stage = 'all', String search = ''}) async {
+  Future<Map<String, dynamic>> fetchLeads(
+      {String stage = 'all', String search = ''}) async {
     try {
       String url = '$baseUrl/leads?stage=$stage';
       if (search.isNotEmpty) url += '&search=${Uri.encodeComponent(search)}';
-      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+      final res =
+          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
@@ -956,11 +1274,13 @@ class ManagerApiService {
   // 34. Create Lead
   Future<bool> createLead(Map<String, dynamic> data) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/leads'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(data),
-      ).timeout(const Duration(seconds: 8));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/leads'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(data),
+          )
+          .timeout(const Duration(seconds: 8));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -970,11 +1290,13 @@ class ManagerApiService {
   // 35. Update Lead Stage
   Future<bool> updateLeadStage(int id, String stage) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/leads/$id/stage'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'stage': stage}),
-      ).timeout(const Duration(seconds: 8));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/leads/$id/stage'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'stage': stage}),
+          )
+          .timeout(const Duration(seconds: 8));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -984,11 +1306,13 @@ class ManagerApiService {
   // 36. Add Lead Note
   Future<bool> addLeadNote(int id, String note) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/leads/$id/note'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'note': note}),
-      ).timeout(const Duration(seconds: 8));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/leads/$id/note'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'note': note}),
+          )
+          .timeout(const Duration(seconds: 8));
       return res.statusCode == 200;
     } catch (_) {
       return false;
@@ -998,7 +1322,9 @@ class ManagerApiService {
   // 37. Fetch Real Marketing & Growth Campaigns Telemetry
   Future<Map<String, dynamic>> fetchCampaignAutomations() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/campaigns')).timeout(const Duration(seconds: 8));
+      final res = await http
+          .get(Uri.parse('$baseUrl/campaigns'))
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
@@ -1009,42 +1335,38 @@ class ManagerApiService {
   // 38. Trigger Campaign Automation
   Future<bool> triggerCampaignAutomation(String campaignId) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/campaigns/trigger'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'id': campaignId}),
-      ).timeout(const Duration(seconds: 20));
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  // 38b. Persist Campaign Automation Active Toggle
-  Future<bool> toggleCampaignAutomation(String campaignId, bool isActive) async {
-    try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/campaigns/toggle'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'id': campaignId, 'is_active': isActive}),
-      ).timeout(const Duration(seconds: 10));
-      return res.statusCode == 200;
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/campaigns/trigger'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'id': campaignId}),
+          )
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) return false;
+      final decoded = jsonDecode(res.body);
+      return decoded is Map && decoded['success'] == true;
     } catch (_) {
       return false;
     }
   }
 
   // 🔮 Master AI Executive Assistant & Ops Copilot
-  Future<Map<String, dynamic>?> chatWithMasterAi(String message, {List<Map<String, String>>? history}) async {
+  Future<Map<String, dynamic>?> chatWithMasterAi(String message,
+      {List<Map<String, String>>? history}) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/ai/chat'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'message': message,
-          'history': history ?? [],
-        }),
-      ).timeout(const Duration(seconds: 30));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/ai/chat'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'message': message,
+              'history': history ?? [],
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -1059,21 +1381,27 @@ class ManagerApiService {
   }
 
   // 🪔 Save Devotee Sacred Gotra Vault & Family Members
-  Future<bool> updateGotraVault(String contactId, {
+  Future<bool> updateGotraVault(
+    String contactId, {
     required String gotra,
     String? kuldevta,
     List<Map<String, dynamic>>? familyMembers,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/contacts/devotee/$contactId/gotra-vault'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'gotra': gotra,
-          'kuldevta': kuldevta ?? '',
-          'family_members': familyMembers ?? [],
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/contacts/devotee/$contactId/gotra-vault'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'gotra': gotra,
+              'kuldevta': kuldevta ?? '',
+              'family_members': familyMembers ?? [],
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -1086,11 +1414,16 @@ class ManagerApiService {
   // 🚩 Assign Pandit to Lead
   Future<bool> assignPanditToLead(int leadId, int panditId) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/leads/$leadId/assign-pandit'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({'pandit_id': panditId}),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/leads/$leadId/assign-pandit'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({'pandit_id': panditId}),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -1140,14 +1473,19 @@ class ManagerApiService {
 
   Future<bool> createPaperclipCompany(String name, String description) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/paperclip/companies'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'name': name,
-          'description': description,
-        }),
-      ).timeout(const Duration(seconds: 15));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/paperclip/companies'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'name': name,
+              'description': description,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -1157,7 +1495,8 @@ class ManagerApiService {
     return false;
   }
 
-  Future<List<Map<String, dynamic>>> fetchPaperclipActivity({String? companyId}) async {
+  Future<List<Map<String, dynamic>>> fetchPaperclipActivity(
+      {String? companyId}) async {
     try {
       String url = '$baseUrl/paperclip/activity';
       if (companyId != null) url += '?company_id=$companyId';
@@ -1168,15 +1507,33 @@ class ManagerApiService {
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
-        if (decoded['ok'] == true && decoded['activities'] is List) {
-          return List<Map<String, dynamic>>.from(decoded['activities']);
+        if (decoded['ok'] == true) {
+          final rawActivities = decoded['activities'] ?? decoded['activity'];
+          if (rawActivities is List) {
+            return rawActivities
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList();
+          }
+          if (rawActivities is Map) {
+            final nested = rawActivities['activities'] ??
+                rawActivities['data'] ??
+                rawActivities['items'];
+            if (nested is List) {
+              return nested
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList();
+            }
+          }
         }
       }
     } catch (_) {}
     return [];
   }
 
-  Future<List<Map<String, dynamic>>> fetchPaperclipReports({String? companyId}) async {
+  Future<List<Map<String, dynamic>>> fetchPaperclipReports(
+      {String? companyId}) async {
     try {
       String url = '$baseUrl/paperclip/reports';
       if (companyId != null) url += '?company_id=$companyId';
@@ -1195,7 +1552,8 @@ class ManagerApiService {
     return [];
   }
 
-  Future<Map<String, dynamic>?> fetchPaperclipOverview({String? companyId}) async {
+  Future<Map<String, dynamic>?> fetchPaperclipOverview(
+      {String? companyId}) async {
     try {
       String url = '$baseUrl/paperclip/overview';
       if (companyId != null) url += '?company_id=$companyId';
@@ -1256,16 +1614,21 @@ class ManagerApiService {
     String? assigneeId,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/paperclip/dispatch'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'title': title,
-          'description': description,
-          'priority': priority,
-          if (assigneeId != null) 'assigneeId': assigneeId,
-        }),
-      ).timeout(const Duration(seconds: 15));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/paperclip/dispatch'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'title': title,
+              'description': description,
+              'priority': priority,
+              if (assigneeId != null) 'assigneeId': assigneeId,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>?;
@@ -1280,34 +1643,24 @@ class ManagerApiService {
     String? reason,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/paperclip/pause-agent'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'agentId': agentId,
-          'pause': pause,
-          if (reason != null) 'reason': reason,
-        }),
-      ).timeout(const Duration(seconds: 15));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/paperclip/pause-agent'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'agentId': agentId,
+              'pause': pause,
+              if (reason != null) 'reason': reason,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
 
-      return res.statusCode == 200;
-    } catch (_) {}
-    return false;
-  }
-
-  // 🛑 34b. Emergency Master Swarm Halt / Freeze
-  Future<bool> emergencyHaltSwarm({required bool halt}) async {
-    try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/paperclip/emergency-halt'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({'halt': halt}),
-      ).timeout(const Duration(seconds: 15));
-
-      if (res.statusCode == 200) {
-        final decoded = jsonDecode(res.body);
-        return decoded['ok'] == true;
-      }
+      if (res.statusCode != 200) return false;
+      final decoded = jsonDecode(res.body);
+      return decoded is Map && decoded['ok'] == true;
     } catch (_) {}
     return false;
   }
@@ -1315,11 +1668,16 @@ class ManagerApiService {
   // 🔓 34c. Unblock & Retry Blocked Mission
   Future<bool> unblockPaperclipIssue(String issueId) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/paperclip/unblock-issue'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({'issueId': issueId}),
-      ).timeout(const Duration(seconds: 15));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/paperclip/unblock-issue'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({'issueId': issueId}),
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -1330,7 +1688,8 @@ class ManagerApiService {
   }
 
   // 🔍 34d. Fetch Detailed Issue Diagnostics & Deliverables
-  Future<Map<String, dynamic>?> fetchPaperclipIssueDetails(String issueId) async {
+  Future<Map<String, dynamic>?> fetchPaperclipIssueDetails(
+      String issueId) async {
     try {
       final res = await http.get(
         Uri.parse('$baseUrl/paperclip/issue-details/$issueId'),
@@ -1367,16 +1726,21 @@ class ManagerApiService {
     List<Map<String, String>>? history,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/paperclip/agent-chat'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'agentId': agentId,
-          'agentName': agentName,
-          'message': message,
-          'history': history ?? [],
-        }),
-      ).timeout(const Duration(seconds: 45));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/paperclip/agent-chat'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'agentId': agentId,
+              'agentName': agentName,
+              'message': message,
+              'history': history ?? [],
+            }),
+          )
+          .timeout(const Duration(seconds: 45));
 
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>?;
@@ -1390,7 +1754,10 @@ class ManagerApiService {
         return {'ok': false, 'error': 'Server returned HTTP ${res.statusCode}'};
       }
     } catch (e) {
-      return {'ok': false, 'error': 'Connection timeout or network latency. Please retry.'};
+      return {
+        'ok': false,
+        'error': 'Connection timeout or network latency. Please retry.'
+      };
     }
   }
 
@@ -1401,15 +1768,20 @@ class ManagerApiService {
     required String type, // blog, reel, campaign
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/paperclip/sync-deliverable'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'title': title,
-          'content': content,
-          'type': type,
-        }),
-      ).timeout(const Duration(seconds: 15));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/paperclip/sync-deliverable'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'title': title,
+              'content': content,
+              'type': type,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (res.statusCode == 200) {
         return jsonDecode(res.body) as Map<String, dynamic>?;
@@ -1421,7 +1793,9 @@ class ManagerApiService {
   // 💱 35. Fetch Puja Financial Hub & Ledger Overview
   Future<Map<String, dynamic>?> fetchFinanceOverview() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/finance/overview')).timeout(const Duration(seconds: 10));
+      final res = await http
+          .get(Uri.parse('$baseUrl/finance/overview'))
+          .timeout(const Duration(seconds: 10));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['success'] == true && decoded['data'] != null) {
@@ -1437,10 +1811,14 @@ class ManagerApiService {
     try {
       final clean = phone.replaceAll(RegExp(r'[^0-9]'), '');
       if (clean.length < 4) return null;
-      final res = await http.get(Uri.parse('$baseUrl/contacts?search=${Uri.encodeComponent(clean)}')).timeout(const Duration(seconds: 6));
+      final res = await http
+          .get(Uri.parse(
+              '$baseUrl/contacts?search=${Uri.encodeComponent(clean)}'))
+          .timeout(const Duration(seconds: 6));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
-        if (decoded['contacts'] is List && (decoded['contacts'] as List).isNotEmpty) {
+        if (decoded['contacts'] is List &&
+            (decoded['contacts'] as List).isNotEmpty) {
           return Map<String, dynamic>.from(decoded['contacts'][0]);
         }
       }
@@ -1451,7 +1829,9 @@ class ManagerApiService {
   // 📧 37. Fetch Brevo Email Campaigns & Audience Lists Overview
   Future<Map<String, dynamic>?> fetchEmailOverview() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/email/overview')).timeout(const Duration(seconds: 10));
+      final res = await http
+          .get(Uri.parse('$baseUrl/email/overview'))
+          .timeout(const Duration(seconds: 10));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['success'] == true && decoded['data'] != null) {
@@ -1463,25 +1843,36 @@ class ManagerApiService {
   }
 
   // 🔄 38. Sync Devotees or B2B Partners to Brevo Email Audience
-  Future<Map<String, dynamic>> syncEmailContacts({String target = 'devotees'}) async {
+  Future<Map<String, dynamic>> syncEmailContacts(
+      {String target = 'devotees'}) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/email/sync'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({'target': target}),
-      ).timeout(const Duration(seconds: 25));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/email/sync'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({'target': target}),
+          )
+          .timeout(const Duration(seconds: 25));
 
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
     } catch (_) {}
-    return {'success': false, 'message': 'Failed to communicate with Brevo service.'};
+    return {
+      'success': false,
+      'message': 'Failed to communicate with Brevo service.'
+    };
   }
 
-  // 🚀 39. Fetch Anti-Ban B2B WhatsApp Campaign Cockpit Data
+  // 39. Fetch B2B WhatsApp Campaign Cockpit Data
   Future<Map<String, dynamic>?> fetchB2bCampaignCockpit() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/campaigns/b2b/cockpit')).timeout(const Duration(seconds: 12));
+      final res = await http
+          .get(Uri.parse('$baseUrl/campaigns/b2b/cockpit'))
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['success'] == true && decoded['data'] != null) {
@@ -1500,16 +1891,21 @@ class ManagerApiService {
     String? templateBody,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/campaigns/b2b/mark-contacted'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'id': id,
-          'notes': notes ?? 'Contacted via Speed-Dial Campaign Runner',
-          'category': category,
-          'template_body': templateBody,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/campaigns/b2b/mark-contacted'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'id': id,
+              'notes': notes ?? 'Contacted via Speed-Dial Campaign Runner',
+              'category': category,
+              'template_body': templateBody,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
@@ -1521,7 +1917,9 @@ class ManagerApiService {
   // 📱 41. Fetch WhatsApp QR Code or Connection State
   Future<Map<String, dynamic>?> fetchWhatsAppQr() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/whatsapp/status?request_qr=true')).timeout(const Duration(seconds: 12));
+      final res = await http
+          .get(Uri.parse('$baseUrl/whatsapp/status?request_qr=true'))
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
@@ -1540,19 +1938,24 @@ class ManagerApiService {
     bool dispatchWhatsapp = true,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/kundli/generate'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'name': name,
-          'gender': gender,
-          'dob': dob,
-          'tob': tob,
-          'pob': pob,
-          'phone': phone,
-          'dispatch_whatsapp': dispatchWhatsapp,
-        }),
-      ).timeout(const Duration(seconds: 25));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/kundli/generate'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'name': name,
+              'gender': gender,
+              'dob': dob,
+              'tob': tob,
+              'pob': pob,
+              'phone': phone,
+              'dispatch_whatsapp': dispatchWhatsapp,
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
 
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
@@ -1564,7 +1967,9 @@ class ManagerApiService {
   // 👥 43. Fetch Team Members List
   Future<Map<String, dynamic>?> fetchTeamList() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/team')).timeout(const Duration(seconds: 10));
+      final res = await http
+          .get(Uri.parse('$baseUrl/team'))
+          .timeout(const Duration(seconds: 10));
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
@@ -1575,7 +1980,9 @@ class ManagerApiService {
   // 👥 44. Fetch Team Roles and Available Modules
   Future<Map<String, dynamic>?> fetchTeamRolesAndModules() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/team/roles')).timeout(const Duration(seconds: 10));
+      final res = await http
+          .get(Uri.parse('$baseUrl/team/roles'))
+          .timeout(const Duration(seconds: 10));
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(jsonDecode(res.body));
       }
@@ -1593,18 +2000,23 @@ class ManagerApiService {
     List<String> permissions = const [],
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/team/create'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'name': name.trim(),
-          'email': email.trim(),
-          'contactNo': contactNo?.trim(),
-          'password': password,
-          'roleId': roleId,
-          'permissions': permissions,
-        }),
-      ).timeout(const Duration(seconds: 15));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/team/create'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'name': name.trim(),
+              'email': email.trim(),
+              'contactNo': contactNo?.trim(),
+              'password': password,
+              'roleId': roleId,
+              'permissions': permissions,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
 
       final decoded = jsonDecode(res.body);
       if (decoded is Map) {
@@ -1627,19 +2039,24 @@ class ManagerApiService {
     List<String> permissions = const [],
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/team/update'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'id': id,
-          'name': name.trim(),
-          'email': email.trim(),
-          'contactNo': contactNo?.trim(),
-          'password': password,
-          'roleId': roleId,
-          'permissions': permissions,
-        }),
-      ).timeout(const Duration(seconds: 15));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/team/update'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'id': id,
+              'name': name.trim(),
+              'email': email.trim(),
+              'contactNo': contactNo?.trim(),
+              'password': password,
+              'roleId': roleId,
+              'permissions': permissions,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
 
       final decoded = jsonDecode(res.body);
       if (decoded is Map) {
@@ -1657,14 +2074,19 @@ class ManagerApiService {
     required bool isActive,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/team/toggle-status'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'id': id,
-          'isActive': isActive,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/team/toggle-status'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'id': id,
+              'isActive': isActive,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
       final decoded = jsonDecode(res.body);
       if (decoded is Map) {
@@ -1679,11 +2101,16 @@ class ManagerApiService {
   // 👥 48. Soft Delete Team Member
   Future<Map<String, dynamic>> deleteTeamMember(int id) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/team/delete'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({'id': id}),
-      ).timeout(const Duration(seconds: 10));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/team/delete'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({'id': id}),
+          )
+          .timeout(const Duration(seconds: 10));
 
       final decoded = jsonDecode(res.body);
       if (decoded is Map) {
@@ -1695,12 +2122,39 @@ class ManagerApiService {
     return {'ok': false, 'error': 'Server communication error'};
   }
 
-  // 📈 49. Fetch Real Keyword Intelligence & Clusters
-  Future<Map<String, dynamic>?> fetchKeywordIntel({int limit = 60, String? cluster}) async {
+  // Build a copy preview without dispatching any messages.
+  Future<Map<String, dynamic>> previewFestivalCampaign(int festivalId) async {
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/growth/festival-campaign-preview'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({'festival_id': festivalId}),
+          )
+          .timeout(const Duration(seconds: 12));
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {}
+    return {
+      'success': false,
+      'message':
+          'Could not load the campaign preview. Check your connection and try again.'
+    };
+  }
+
+  // 49. Fetch Real Keyword Intelligence & Clusters
+  Future<Map<String, dynamic>?> fetchKeywordIntel(
+      {int limit = 60, String? cluster}) async {
     try {
       var uri = Uri.parse('$baseUrl/growth/keyword-intel?limit=$limit');
       if (cluster != null && cluster.isNotEmpty) {
-        uri = Uri.parse('$baseUrl/growth/keyword-intel?limit=$limit&cluster=${Uri.encodeComponent(cluster)}');
+        uri = Uri.parse(
+            '$baseUrl/growth/keyword-intel?limit=$limit&cluster=${Uri.encodeComponent(cluster)}');
       }
       final res = await http.get(uri).timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
@@ -1716,7 +2170,9 @@ class ManagerApiService {
   // 📈 50. Fetch Multi-Horizon Predictive Traffic Forecast
   Future<Map<String, dynamic>?> fetchTrafficForecast({int days = 60}) async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/growth/traffic-forecast?days=$days')).timeout(const Duration(seconds: 12));
+      final res = await http
+          .get(Uri.parse('$baseUrl/growth/traffic-forecast?days=$days'))
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map && decoded['data'] != null) {
@@ -1730,7 +2186,9 @@ class ManagerApiService {
   // 📈 51. Fetch Live Growth Goal Audits
   Future<Map<String, dynamic>?> fetchGoalStatus() async {
     try {
-      final res = await http.get(Uri.parse('$baseUrl/growth/goal-status')).timeout(const Duration(seconds: 12));
+      final res = await http
+          .get(Uri.parse('$baseUrl/growth/goal-status'))
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map && decoded['data'] != null) {
@@ -1746,7 +2204,10 @@ class ManagerApiService {
     try {
       final res = await http.post(
         Uri.parse('$baseUrl/growth/trigger-catchup'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
       ).timeout(const Duration(seconds: 25));
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -1758,22 +2219,28 @@ class ManagerApiService {
     return null;
   }
 
-  // 💬 53. Dispatch WhatsApp Devotee Blast with Anti-Ban Presence
+  // 53. Dispatch opted-in WhatsApp Devotee Broadcast
   Future<Map<String, dynamic>> dispatchWhatsappDevoteeBlast({
     required String message,
     String? mediaUrl,
     int limit = 25,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/growth/whatsapp-devotee-blast'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'message': message,
-          if (mediaUrl != null && mediaUrl.isNotEmpty) 'media_url': mediaUrl,
-          'limit': limit,
-        }),
-      ).timeout(const Duration(seconds: 35));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/growth/whatsapp-devotee-blast'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'message': message,
+              if (mediaUrl != null && mediaUrl.isNotEmpty)
+                'media_url': mediaUrl,
+              'limit': limit,
+            }),
+          )
+          .timeout(const Duration(seconds: 35));
 
       final decoded = jsonDecode(res.body);
       if (decoded is Map) {
@@ -1785,7 +2252,7 @@ class ManagerApiService {
     return {'ok': false, 'error': 'Server communication error'};
   }
 
-  // 💬 54. Send Single Imported Contact with Anti-Ban Pacing & CRM Upsert
+  // 54. Send to one opted-in imported contact and upsert CRM state
   Future<Map<String, dynamic>> sendImportedWhatsappContact({
     required String phone,
     String name = '',
@@ -1794,17 +2261,23 @@ class ManagerApiService {
     bool saveToCrm = true,
   }) async {
     try {
-      final res = await http.post(
-        Uri.parse('$baseUrl/growth/whatsapp-import-send'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({
-          'phone': phone,
-          if (name.isNotEmpty) 'name': name,
-          'message': message,
-          if (mediaUrl != null && mediaUrl.isNotEmpty) 'media_url': mediaUrl,
-          'save_to_crm': saveToCrm,
-        }),
-      ).timeout(const Duration(seconds: 20));
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/growth/whatsapp-import-send'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({
+              'phone': phone,
+              if (name.isNotEmpty) 'name': name,
+              'message': message,
+              if (mediaUrl != null && mediaUrl.isNotEmpty)
+                'media_url': mediaUrl,
+              'save_to_crm': saveToCrm,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
       final decoded = jsonDecode(res.body);
       if (decoded is Map) {
         return Map<String, dynamic>.from(decoded);
@@ -1813,5 +2286,29 @@ class ManagerApiService {
       return {'dispatched': false, 'error': e.toString()};
     }
     return {'dispatched': false, 'error': 'Network error'};
+  }
+
+  // 📥 55. Bulk Sync Parsed CSV/VCF Contacts to Backend CRM
+  Future<Map<String, dynamic>> syncImportedContactsToCrm(
+      List<Map<String, String>> contacts) async {
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/growth/import-contacts'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: jsonEncode({'contacts': contacts}),
+          )
+          .timeout(const Duration(seconds: 25));
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+    return {'success': false, 'error': 'Network error'};
   }
 }

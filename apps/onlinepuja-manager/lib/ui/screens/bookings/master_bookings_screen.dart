@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:onlinepuja_manager/services/manager_api_service.dart';
 import 'package:onlinepuja_manager/theme/manager_theme.dart';
+import '../whatsapp/whatsapp_inbox_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../fulfillment/sankalp_fulfillment_screen.dart';
 
@@ -71,13 +71,18 @@ class _MasterBookingsScreenState extends State<MasterBookingsScreen> {
     final devotee = b['devotee'] ?? 'Devotee';
     final title = b['title'] ?? 'OnlinePuja Service';
     final id = b['id'] ?? '';
-    final msg = Uri.encodeComponent(
-      '🌸 *हर हर महादेव! जय श्री राम*\n\nआदरणीय $devotee जी, OnlinePuja.live से आपके ऑर्डर *$id* ($title) के संबंध में सूचना। हम आपकी किस प्रकार सहायता कर सकते हैं? 🙏',
+    final msg =
+        '🌸 *हर हर महादेव! जय श्री राम*\n\nआदरणीय $devotee जी, OnlinePuja.live से आपके ऑर्डर *$id* ($title) के संबंध में सूचना। हम आपकी किस प्रकार सहायता कर सकते हैं? 🙏';
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WhatsAppInboxScreen(
+          initialPhone: clean,
+          initialName: devotee.toString(),
+          initialDraft: msg,
+        ),
+      ),
     );
-    final uri = Uri.parse('https://wa.me/91$clean?text=$msg');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
   }
 
   @override
