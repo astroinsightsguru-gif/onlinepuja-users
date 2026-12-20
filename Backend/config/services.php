@@ -25,6 +25,12 @@ return [
         'token' => env('POSTMARK_TOKEN'),
     ],
 
+    'paperclip' => [
+        'base_url' => env('PAPERCLIP_API_BASE_URL', 'http://127.0.0.1:3300/api'),
+        'fallback_url' => env('PAPERCLIP_API_FALLBACK_URL', 'https://agents.vmstudio.digital/api'),
+        'token' => env('PAPERCLIP_API_TOKEN'),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
