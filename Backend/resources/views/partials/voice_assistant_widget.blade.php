@@ -478,13 +478,23 @@
     } catch (_) {}
   };
 
-  function trackLeadCaptured() {
+  function trackLeadCaptured(data) {
     try {
+      const txId = data && data.lead_id ? ('lead_' + data.lead_id) : undefined;
+      const payload = { event: 'chat_lead', event_source: 'kashi_seva_desk' };
+      if (txId) payload.transaction_id = txId;
       window.dataLayer = window.dataLayer || [];
       if (window.google_tag_manager || typeof window.gtag !== 'function') {
-        window.dataLayer.push({event:'chat_lead', event_source:'kashi_seva_desk'});
-      } else window.gtag('event','chat_lead',{event_source:'kashi_seva_desk'});
-      if (typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'Kashi Seva Desk WhatsApp Lead' });
+        window.dataLayer.push(payload);
+      } else {
+        const gtagPayload = { event_source: 'kashi_seva_desk' };
+        if (txId) gtagPayload.transaction_id = txId;
+        window.gtag('event', 'chat_lead', gtagPayload);
+      }
+      if (typeof fbq === 'function') {
+        if (txId) fbq('track', 'Lead', { content_name: 'Kashi Seva Desk WhatsApp Lead' }, { eventID: txId });
+        else fbq('track', 'Lead', { content_name: 'Kashi Seva Desk WhatsApp Lead' });
+      }
     } catch (_) {}
   }
 
@@ -627,7 +637,7 @@
       history.push({ role: 'bot', text: reply });
       if (history.length > 10) history.shift();
 
-      if (data.lead_created && data.lead_id && !data.idempotent_replay) trackLeadCaptured();
+      if (data.lead_created && data.lead_id && !data.idempotent_replay) trackLeadCaptured(data);
       if (data.lead_captured && extraPhone) {
         leadCaptureRequestId = null;
 
