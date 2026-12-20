@@ -287,12 +287,17 @@ $aiAstrologer = $systemFlags->get('AiAstrologer');
                         </a>
                         @endif
                     </div>
+                    <div class="mt-3">
+                        <a href="tel:+917007158014" class="d-inline-flex align-items-center text-decoration-none" style="background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(5,150,105,.28));border:1px solid rgba(16,185,129,.55);color:#6EE7B7;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(16,185,129,.18);" title="Call Kashi Helpline 24x7">
+                            <i class="fa-solid fa-phone-volume mr-2"></i><span>Call +91 70071 58014</span>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
     </section>
 
-    @if(!empty($aiAstrologer->value))
+    @if(false && !empty($aiAstrologer->value)) {{-- Disabled in favor of Pandit Ji Voice AI --}}
     <div id="sf_chat_button1" role="button" class="sf_chat_button1">
         <button data-bs-toggle="tooltip" title="Chat with master Astrologer" data-bs-placement="top" class="rounded-circle border-0 bg-transparent">
             <a class="shadow-md d-inline checkBalance" id="checkBalance">
@@ -325,13 +330,14 @@ $aiAstrologer = $systemFlags->get('AiAstrologer');
             </ul>
         </div>
 
-        <!-- 🕉️ Footer Language Selection -->
-        <div class="footer-lang-container notranslate my-2 my-md-0 mx-md-3">
-            <div class="footer-lang-row">
-                <span class="text-muted font-12"><i class="fa-solid fa-globe text-warning"></i> भाषा:</span>
-                <button type="button" class="footer-lang-btn active" data-lang="en" onclick="window.switchLanguage('en')">English</button>
-                <span class="text-muted font-12">|</span>
-                <button type="button" class="footer-lang-btn" data-lang="hi" onclick="window.switchLanguage('hi')">🇮🇳 हिन्दी</button>
+        <div class="dropup footer-lang-container notranslate my-2 my-md-0 mx-md-3">
+            <button type="button" class="lang-globe-btn" id="footerLanguageDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Choose language" title="Language">
+                <i class="fa-solid fa-globe" aria-hidden="true"></i>
+            </button>
+            <div class="dropdown-menu dropdown-menu-right lang-switcher-panel" aria-labelledby="footerLanguageDropdown">
+                <span class="lang-switcher-label">Language / &#2349;&#2366;&#2359;&#2366;</span>
+                <button type="button" class="lang-panel-btn active" data-lang="en" onclick="window.switchLanguage('en')">English</button>
+                <button type="button" class="lang-panel-btn" data-lang="hi" onclick="window.switchLanguage('hi')">&#127470;&#127475; &#2361;&#2367;&#2344;&#2381;&#2342;&#2368;</button>
             </div>
         </div>
 

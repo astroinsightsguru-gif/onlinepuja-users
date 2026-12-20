@@ -108,7 +108,7 @@ class Vault
             'cloudflare_account_id'  => self::get('cloudflare_account_id', env('CLOUDFLARE_ACCOUNT_ID', '')),
             'cloudflare_api_token'   => self::get('cloudflare_api_token', env('CLOUDFLARE_API_TOKEN', '')),
             'pexels_api_key'         => self::get('pexels_api_key', env('PEXELS_API_KEY', '')),
-            'ai_worker_token'        => self::get('ai_worker_token', 'onlinepuja_kgl_worker_sec_2026'),
+            'ai_worker_token'        => self::get('ai_worker_token', ''),
             'model_omniroute'        => self::get('model_omniroute', 'auto/gemini'),
             'model_omniroute_image'  => self::get('model_omniroute_image', 'gemini-3.1-flash-image'),
             'model_omniroute_video'  => self::get('model_omniroute_video', 'fal-ai/xai/grok-imagine-video/text-to-video'),

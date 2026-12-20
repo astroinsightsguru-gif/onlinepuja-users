@@ -153,9 +153,17 @@ class OmniRouteDriver implements TextProvider, ImageProvider
         if ($cachedData === null) {
             try {
                 $res = Http::withToken($this->key())->timeout(20)->get($this->base().'/models');
-                $cachedData = (array) $res->json('data');
+                $res->throw();
+                $data = $res->json('data');
+                if (! is_array($data)) {
+                    throw new \RuntimeException('OmniRoute returned an invalid model catalogue.');
+                }
+                $cachedData = $data;
             } catch (\Throwable $e) {
-                $cachedData = [];
+                // Do not turn a gateway outage into a successful empty sync.
+                // ProviderManager must retain the previous catalogue and show
+                // an error instead of marking stale rows as current.
+                throw new \RuntimeException('OmniRoute model catalogue request failed: '.$e->getMessage(), 0, $e);
             }
         }
 

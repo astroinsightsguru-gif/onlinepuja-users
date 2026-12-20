@@ -1,6 +1,11 @@
 @extends('pages.growth-os.layout')
 
 @section('growth_content')
+<div style="background:#101e31;color:#fff;padding:18px 22px;border-radius:14px;margin-bottom:20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+ <div><strong>Marketing Shorts and Reels</strong><p style="color:#d1deea;margin:4px 0">Use Video Studio for scenes, Hindi narration, captions and preview approval.</p></div>
+ <a href="{{ route('growth-os.video') }}" style="background:#eeb657;color:#142238;padding:10px 16px;border-radius:8px;font-weight:700">Open Video Studio</a>
+</div>
+
 @php
     $creds = $creds ?? [];
     $omniTextModels = $omniTextModels ?? collect();
@@ -612,6 +617,9 @@
         </div>
     </div>
 
+    @include('pages.growth-os.google-ads-panel')
+    <p style="margin:0 0 20px"><a class="ai-btn-gold" href="{{ route('growth-os.marketing', ['tab'=>'tracking']) }}">Tag Manager &amp; booking attribution →</a></p>
+
     {{-- SECTION 3: Live Model Pickers & AI Vault Settings --}}
     <form method="POST" action="{{ route('growth-os.ai.vault') }}" id="vault" class="ai-box">
         @csrf
@@ -726,10 +734,16 @@
                         <label style="font-size: 11px; font-weight: 700; color: #475569; margin: 0;">OmniRoute API Key</label>
                         <button type="button" class="toggle-secret-btn" data-target="omniroute_key" style="background: none; border: none; font-size: 11px; color: #2563eb; font-weight: 700; cursor: pointer;">Show</button>
                     </div>
-                    <input type="password" id="omniroute_key" name="omniroute_key" value="{{ $creds['omniroute_key'] ?? '' }}" class="ai-input" style="font-family: monospace;" placeholder="sk-omni-…">
+                    <input type="password" id="omniroute_key" name="omniroute_key" value="" autocomplete="new-password" class="ai-input" style="font-family: monospace;" placeholder="sk-omni-…">
                 </div>
             </div>
 
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;">
+                <strong style="color:#0f172a;font-size:13px;">Kaggle video worker</strong>
+                <label for="ai_worker_token">Worker secret</label>
+                <input type="password" id="ai_worker_token" name="ai_worker_token" class="ai-input" autocomplete="new-password" placeholder="Enter a new random secret">
+                <small>Use the same secret in your private Kaggle Notebook. Leave blank to keep the current secret.</small>
+            </div>
             {{-- 1.5. ComfyUI Dedicated GPU Studio Node --}}
             <div style="background: #f8fafc; border: 1.5px solid #fed7aa; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
                 <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -787,14 +801,14 @@
                         <label style="font-size: 11px; font-weight: 700; color: #475569; margin: 0;">Google Gemini Key (15 RPM Free)</label>
                         <button type="button" class="toggle-secret-btn" data-target="gemini_key" style="background: none; border: none; font-size: 11px; color: #2563eb; font-weight: 700; cursor: pointer;">Show</button>
                     </div>
-                    <input type="password" id="gemini_key" name="gemini_key" value="{{ $creds['gemini_key'] ?? '' }}" class="ai-input" style="font-family: monospace;" placeholder="AIzaSy…">
+                    <input type="password" id="gemini_key" name="gemini_key" value="" autocomplete="new-password" class="ai-input" style="font-family: monospace;" placeholder="AIzaSy…">
                 </div>
                 <div>
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
                         <label style="font-size: 11px; font-weight: 700; color: #475569; margin: 0;">OpenRouter API Key (Free Models)</label>
                         <button type="button" class="toggle-secret-btn" data-target="openrouter_key" style="background: none; border: none; font-size: 11px; color: #2563eb; font-weight: 700; cursor: pointer;">Show</button>
                     </div>
-                    <input type="password" id="openrouter_key" name="openrouter_key" value="{{ $creds['openrouter_key'] ?? '' }}" class="ai-input" style="font-family: monospace;" placeholder="sk-or-v1-…">
+                    <input type="password" id="openrouter_key" name="openrouter_key" value="" autocomplete="new-password" class="ai-input" style="font-family: monospace;" placeholder="sk-or-v1-…">
                 </div>
                 <div>
                     <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px;">OpenRouter Fallback Model</label>
@@ -819,14 +833,14 @@
                         <label style="font-size: 11px; font-weight: 700; color: #475569; margin: 0;">Cloudflare Workers AI Token</label>
                         <button type="button" class="toggle-secret-btn" data-target="cloudflare_api_token" style="background: none; border: none; font-size: 11px; color: #2563eb; font-weight: 700; cursor: pointer;">Show</button>
                     </div>
-                    <input type="password" id="cloudflare_api_token" name="cloudflare_api_token" value="{{ $creds['cloudflare_api_token'] ?? '' }}" class="ai-input" style="font-family: monospace;" placeholder="Cloudflare API Token">
+                    <input type="password" id="cloudflare_api_token" name="cloudflare_api_token" value="" autocomplete="new-password" class="ai-input" style="font-family: monospace;" placeholder="Cloudflare API Token">
                 </div>
                 <div>
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
                         <label style="font-size: 11px; font-weight: 700; color: #475569; margin: 0;">Hugging Face Token (Free Serverless)</label>
                         <button type="button" class="toggle-secret-btn" data-target="huggingface_token" style="background: none; border: none; font-size: 11px; color: #2563eb; font-weight: 700; cursor: pointer;">Show</button>
                     </div>
-                    <input type="password" id="huggingface_token" name="huggingface_token" value="{{ $creds['huggingface_token'] ?? '' }}" class="ai-input" style="font-family: monospace;" placeholder="hf_…">
+                    <input type="password" id="huggingface_token" name="huggingface_token" value="" autocomplete="new-password" class="ai-input" style="font-family: monospace;" placeholder="hf_…">
                 </div>
             </div>
 
@@ -847,7 +861,7 @@
                         <label style="font-size: 11px; font-weight: 700; color: #475569; margin: 0;">Evolution API Key</label>
                         <button type="button" class="toggle-secret-btn" data-target="evolution_api_key" style="background: none; border: none; font-size: 11px; color: #2563eb; font-weight: 700; cursor: pointer;">Show</button>
                     </div>
-                    <input type="password" id="evolution_api_key" name="evolution_api_key" value="{{ $creds['evolution_api_key'] ?? '' }}" class="ai-input" style="font-family: monospace;" placeholder="Global API Key">
+                    <input type="password" id="evolution_api_key" name="evolution_api_key" value="" autocomplete="new-password" class="ai-input" style="font-family: monospace;" placeholder="Global API Key">
                 </div>
                 <div>
                     <label style="display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px;">Instance Name</label>
@@ -876,7 +890,7 @@
                         <label style="font-size: 11px; font-weight: 700; color: #475569; margin: 0;">Brevo API v3 Key</label>
                         <button type="button" class="toggle-secret-btn" data-target="brevo_api_key" style="background: none; border: none; font-size: 11px; color: #2563eb; font-weight: 700; cursor: pointer;">Show</button>
                     </div>
-                    <input type="password" id="brevo_api_key" name="brevo_api_key" value="{{ $creds['brevo_api_key'] ?? '' }}" class="ai-input" style="font-family: monospace;" placeholder="xkeysib-…">
+                    <input type="password" id="brevo_api_key" name="brevo_api_key" value="" autocomplete="new-password" class="ai-input" style="font-family: monospace;" placeholder="xkeysib-…">
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div>
@@ -999,6 +1013,25 @@
                 </div>
             </div>
         </div>
+
+        {{-- Google Growth Suite Credentials --}}
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin-bottom:20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                <span style="font-size:12px;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:.04em;">Google Growth Suite · encrypted server credentials</span>
+                <span style="font-size:10px;color:#64748b;">Connect account: astroinsights.guru@gmail.com</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+                <div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">OAuth Web Client ID</label><input name="google_oauth_client_id" value="{{ $googleSuiteSettings['client_id'] ?? '' }}" class="ai-input" style="font-family:monospace;" placeholder="...apps.googleusercontent.com"></div>
+                <div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">OAuth Client Secret · {{ !empty($googleSuiteSettings['client_secret_configured']) ? 'configured; blank keeps existing' : 'not configured' }}</label><input type="password" name="google_oauth_client_secret" value="" class="ai-input" style="font-family:monospace;" placeholder="{{ !empty($googleSuiteSettings['client_secret_configured']) ? 'Stored securely · enter only to replace' : 'Enter OAuth client secret' }}"></div>
+                <div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">Google Ads Developer Token · {{ !empty($googleSuiteSettings['ads_developer_token_configured']) ? 'configured; blank keeps existing' : 'not configured' }}</label><input type="password" name="google_ads_developer_token" value="" class="ai-input" style="font-family:monospace;" placeholder="Enter Ads API developer token"></div>
+                <div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">Google Ads Customer ID</label><input name="google_ads_customer_id" value="{{ $googleSuiteSettings['ads_customer_id'] ?? '' }}" class="ai-input" style="font-family:monospace;" placeholder="10 digits, no dashes"></div>
+                <div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">Ads Currency</label><input name="google_ads_currency" value="{{ $googleSuiteSettings['ads_currency'] ?? 'INR' }}" class="ai-input" style="font-family:monospace;" placeholder="INR"></div>
+                <div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">GA4 Property ID</label><input name="ga4_property_id" value="{{ $googleSuiteSettings['ga4_property_id'] ?? '' }}" class="ai-input" style="font-family:monospace;" placeholder="Numeric property ID"></div>
+                <div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">Search Console Property</label><input name="gsc_site_url" value="{{ $googleSuiteSettings['gsc_site_url'] ?? 'https://onlinepuja.live/' }}" class="ai-input" style="font-family:monospace;" placeholder="https://onlinepuja.live/"></div>
+            </div>
+            <p style="margin:10px 0 0;color:#64748b;font-size:10px;">Register redirect URI <code>https://onlinepuja.live/api/manager/google-suite/callback</code>. Gmail OAuth may require Google verification. Empty secret fields preserve existing credentials.</p>
+        </div>
+
 
         {{-- Fallback Chain Order Configuration --}}
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 20px;">
@@ -1225,9 +1258,11 @@
 
     if (runBtn) {
         runBtn.addEventListener('click', function() {
+            var requestedMode = currentMode;
             var p = promptInp.value.trim();
             if (!p) {
                 if (typeof toastr !== 'undefined') toastr.warning('Please enter a prompt to test.');
+                else alert('Enter a prompt to test.');
                 return;
             }
             resetOutput();
@@ -1248,7 +1283,7 @@
                 },
                 body: JSON.stringify({
                     action: 'test_ai_engine',
-                    engine: currentMode,
+                    engine: requestedMode,
                     prompt: p
                 })
             })
@@ -1270,9 +1305,9 @@
                 runBtn.innerHTML = origHtml;
                 loading.classList.add('hidden');
                 var d = res.data || {};
-                var hasContent = (currentMode === 'text' && d.text) || 
-                                 (currentMode === 'image' && (d.url || d.binary)) || 
-                                 (currentMode === 'video' && (d.video_url || d.url));
+                var hasContent = (requestedMode === 'text' && d.text) || 
+                                 (requestedMode === 'image' && (d.url || d.binary)) || 
+                                 (requestedMode === 'video' && (d.video_url || d.url));
 
                 if (res.ok && hasContent) {
                     // Show telemetry
@@ -1282,13 +1317,13 @@
                         telemetryBadge.classList.remove('hidden');
                     }
 
-                    if (currentMode === 'text') {
+                    if (requestedMode === 'text') {
                         textResult.innerHTML = escapeHtml(d.text || '').replace(/\n/g, '<br>');
                         textResult.classList.remove('hidden');
-                    } else if (currentMode === 'image') {
+                    } else if (requestedMode === 'image') {
                         imgResult.src = d.url;
                         imgResult.classList.remove('hidden');
-                    } else if (currentMode === 'video') {
+                    } else if (requestedMode === 'video') {
                         var vUrl = d.video_url || d.url;
                         if (vUrl && (vUrl.includes('.mp4') || vUrl.includes('video'))) {
                             videoResult.src = vUrl;

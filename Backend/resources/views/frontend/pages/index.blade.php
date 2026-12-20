@@ -25,18 +25,25 @@
     {
       "@type": "LocalBusiness",
       "@id": "{{ url('/') }}/#organization",
-      "name": "OnlinePuja",
+      "name": "OnlinePuja.live — Varanasi Online Pandit, Puja Booking & Astrology Apps Platform",
       "url": "{{ url('/') }}",
       "logo": "{{ asset('build/assets/images/logo.png') }}",
       "image": "{{ asset('build/assets/images/logo.png') }}",
-      "telephone": "+91-9999999999",
+      "telephone": "+917007158014",
+      "email": "care@onlinepuja.live",
+      "founder": {
+        "@type": "Person",
+        "name": "Pt Maheswar Dixit",
+        "jobTitle": "Main Panditji & Chief Vedic Acharya",
+        "email": "Panditji@onlinepuja.live"
+      },
       "priceRange": "₹500 - ₹21000",
       "address": {
         "@type": "PostalAddress",
-        "streetAddress": "Dashashwamedh Ghat Road",
+        "streetAddress": "30/92-1, Nagwa, Lanka Rd",
         "addressLocality": "Varanasi",
         "addressRegion": "Uttar Pradesh",
-        "postalCode": "221001",
+        "postalCode": "221005",
         "addressCountry": "IN"
       },
       "geo": {
@@ -251,27 +258,27 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
             <!-- Left Side: Content & CTA -->
             <div class="col-lg-6 hero-content-left text-lg-left text-center">
                 <div class="badge-tagline mb-3">
-                    <span class="icon">✨</span> First Session with {{ $pt }} is <strong class="ml-1"> FREE!</strong>
+                    <span class="icon">🕉️</span> Varanasi's Verified Kashi Pandits · <strong class="ml-1">First Session FREE!</strong>
                 </div>
                 <h1 class="hero-title">
-                    Talk to <span class="gradient-text">{{ $pt }}s</span><br>right now.
+                    Kashi's Trusted <span class="gradient-text">Online Pandit</span>,<br>Puja &amp; Astrology.
                 </h1>
                 <p class="hero-subtitle">
-                    Connect with verified experts online. Get instant and accurate guidance for career, marriage, love, and finance from India's best {{ strtolower($pt) }}s.
+                    Book verified Varanasi Pandits for Rudrabhishek, Pitru Dosh &amp; Griha Pravesh, or consult India's top Vedic {{ strtolower($pt) }}s 24×7.
                 </p>
                 <div class="hero-buttons d-flex flex-sm-row flex-column justify-content-lg-start justify-content-center align-items-center gap-3">
-                    <a href="{{ route('front.chatList') }}" class="btn-hero-cta btn-chat-now">
+                    <a href="{{ url('/panditji-booking') }}" class="btn-hero-cta btn-chat-now">
+                        <span class="btn-icon"><i class="fa-solid fa-om"></i></span>
+                        <div class="btn-text">
+                            <span class="title">Book Kashi Panditji</span>
+                            <span class="subtitle">Puja &amp; ₹11 Deepdan</span>
+                        </div>
+                    </a>
+                    <a href="{{ route('front.chatList') }}" class="btn-hero-cta btn-call-now">
                         <span class="btn-icon"><i class="fa-solid fa-comment-dots"></i></span>
                         <div class="btn-text">
                             <span class="title">Chat with {{ $pt }}</span>
                             <span class="subtitle">First session free</span>
-                        </div>
-                    </a>
-                    <a href="{{ route('front.talkList') }}" class="btn-hero-cta btn-call-now">
-                        <span class="btn-icon"><i class="fa-solid fa-phone"></i></span>
-                        <div class="btn-text">
-                            <span class="title">Call with {{ $pt }}</span>
-                            <span class="subtitle">Talk to experts instantly</span>
                         </div>
                     </a>
                 </div>
@@ -280,7 +287,10 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
                         <i class="fa-solid fa-user-shield"></i> 100% Private
                     </div>
                     <div class="trust-badge">
-                        <i class="fa-solid fa-circle-check"></i> Verified Experts
+                        <i class="fa-solid fa-circle-check"></i> Verified Kashi Pandits
+                    </div>
+                    <div class="trust-badge">
+                        <i class="fa-solid fa-om"></i> Pt Maheswar Dixit
                     </div>
                     <div class="trust-badge">
                         <i class="fa-solid fa-lock"></i> Safe Payments
@@ -978,141 +988,31 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
     </div>
 </section>
 
-{{-- ─── Why Astrology? Reader Section ──────────────────────────────────────── --}}
+{{-- ─── Varanasi Kashi Seva & Pt Maheswar Dixit Section ──────────────────────── --}}
 <section class="why-astrology-reader-section">
     <div class="container">
-        {{-- ── Section Hero Header ──────────────────────────────────── --}}
         <div class="reader-hero-header">
-            <span class="reader-eyebrow">THE {{ strtoupper($an) }} READER</span>
-            <h2 class="reader-main-title">WHY ASTROLOGY?<br>Astrology Reveals the Will of God</h2>
-            <p class="reader-intro-desc">A short read on the philosophy behind Vedic guidance, how an online consultation actually works, and what makes our {{ $pt }}s worth your time.</p>
+            <span class="reader-eyebrow">VARANASI ONLINE PANDIT &amp; PUJA PLATFORM</span>
+            <h2 class="reader-main-title">Authentic Kashi Pujas &amp; Vedic Jyotish</h2>
+            <p class="reader-intro-desc">Led by Main Panditji <strong>Pt Maheswar Dixit</strong> from Varanasi, {{ $an }} connects devotees worldwide with verified Kashi Acharyas, live temple Sankalp, and energized spiritual remedies.</p>
         </div>
 
-        {{-- ── Chapter 01 · The Why ─────────────────────────────────── --}}
-        <div class="reader-chapter-block">
+        <div class="reader-chapter-block mb-0">
             <div class="row align-items-start">
                 <div class="col-lg-7 order-lg-1 order-2">
-                    <span class="chapter-label">CHAPTER 01 · THE WHY</span>
-                    <h3 class="chapter-title">Astrology reveals the will of God.</h3>
-                    <p class="chapter-body chapter-dropcap">Have you ever felt that things in life sometimes happen at just the right time, like someone is silently guiding you? Astrology helps us understand this. It shows how God's energy flows through planets and stars, shaping our daily lives. This old and trusted knowledge explains that nothing is random; everything has a reason.</p>
-                    <p class="chapter-body">The stars often hold clues about our purpose and future. Astrology invites us to see these signs, giving comfort, direction, and a deeper sense of meaning to those who feel unsure about life choices — whether it's work, love, family, or spiritual growth.</p>
-                </div>
-                <div class="col-lg-5 order-lg-2 order-1 mb-4 mb-lg-0 d-flex justify-content-center">
-                    <div class="chapter-illustration ch-illus-sunrise">
-                        <div class="ch-illus-orb"></div>
-                        <span class="ch-illus-sparkle s1">✦</span>
-                        <span class="ch-illus-sparkle s2">+</span>
-                        <span class="ch-illus-sparkle s3">✦</span>
+                    <span class="chapter-label">WHY {{ strtoupper($an) }} · VARANASI</span>
+                    <h3 class="chapter-title">Sacred Kashi Rituals &amp; 24×7 Jyotish Guidance.</h3>
+                    <div class="reader-fact-cards mt-3">
+                        <div class="reader-fact-card"><strong>🕉️ Verified Kashi Pandits &amp; Sankalp:</strong> Book Rudrabhishek, Pitru Dosh, Mahamrityunjay Jaap, Griha Pravesh &amp; ₹11 Ganga Deepdan with live video &amp; Prasad delivery.</div>
+                        <div class="reader-fact-card"><strong>🔮 Instant Kundli &amp; 24×7 {{ ucfirst($pt) }}s:</strong> Generate your free Janam Kundli, check today's Varanasi Panchang, and consult verified Jyotish Acharyas privately.</div>
+                        <div class="reader-fact-card"><strong>📱 Customer &amp; Partner Apps:</strong> Seamless Puja tracking, AI Kundli insights, and instant consultations on Android via <a href="{{ url('/app-hub/') }}" style="color:#F59E0B;font-weight:700;">OnlinePuja App Hub</a>.</div>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- ── Chapter 02 · The How ─────────────────────────────────── --}}
-        <div class="reader-chapter-block">
-            <div class="row align-items-start">
-                <div class="col-lg-5 order-lg-1 order-1 mb-4 mb-lg-0 d-flex justify-content-center">
-                    <div class="chapter-illustration ch-illus-cosmos">
-                        <div class="ch-illus-ring ring-1"></div>
-                        <div class="ch-illus-ring ring-2"></div>
-                        <div class="ch-illus-center-dot"></div>
+                    <div class="d-flex flex-wrap gap-3 mt-4">
+                        <a href="{{ url('/panditji-booking') }}" class="btn-conclusion-chat">Book Kashi Panditji →</a>
+                        <a href="tel:+917007158014" class="sidebar-cta-btn ml-md-2" style="width:auto;padding:12px 20px;">Call +91 70071 58014</a>
                     </div>
-                </div>
-                <div class="col-lg-7 order-lg-2 order-2">
-                    <span class="chapter-label">CHAPTER 02 · THE HOW</span>
-                    <h3 class="chapter-title">How an online consultation works.</h3>
-                    <p class="chapter-body">At {{ $an }}, connecting with a trusted {{ $pt }} takes just a few taps. Share your date, time, and place of birth — and our experts will prepare your personalised birth chart (Kundli) in seconds.</p>
-                    <p class="chapter-body">Choose a {{ $pt }} by specialty, language, or ratings. Then start an instant chat, call, or video session. No appointments needed — our {{ $pt }}s are available around the clock, ready to guide you through career decisions, relationships, health concerns, and more.</p>
-                </div>
-            </div>
-        </div>
-
-        {{-- ── Chapter 03 · The Shift ───────────────────────────────── --}}
-        <div class="reader-chapter-block">
-            <div class="row align-items-start">
-                <div class="col-lg-7 order-lg-1 order-2">
-                    <span class="chapter-label">CHAPTER 03 · THE SHIFT</span>
-                    <h3 class="chapter-title">Why Should You Choose an Online {{ ucfirst($pt) }}?</h3>
-                    <p class="chapter-body">Online {{ $pt }}s are just as wise as traditional ones, but give you the comfort of easy access and pocket-friendly prices that suit today's busy life. Connecting with an {{ $pt }} online brings both ancient knowledge and modern convenience into your spiritual practice.</p>
-                    <p class="chapter-body">With online {{ $pt }} services, you can connect with experts from all over the country, even if you don't have any nearby. These digital consultations usually cost less than face-to-face meetings, yet the quality of advice stays just as good.</p>
-                    <p class="chapter-body">{{ $an }}'s free chat lets you try out different {{ $pt }}s to see who matches your energy and style before choosing a full session. The {{ $an }} free chat feature is perfect for first-timers who want to explore options comfortably and without pressure.</p>
-                    <p class="chapter-body">This way, you feel more sure and relaxed about who's guiding you. Most online platforms also check the {{ $pt }}s' qualifications and experience, so you know you're in safe hands.</p>
-                    <p class="chapter-body">When using astrology online, your privacy is protected, which helps when dealing with personal matters like love or work. You don't have to worry about others finding out. Many sessions are also recorded, so you can replay and understand them better later.</p>
                 </div>
                 <div class="col-lg-5 order-lg-2 order-1 mb-4 mb-lg-0">
-                    {{-- Astrologer Store Sidebar --}}
-                    <div class="reader-sidebar-card">
-                        <span class="sidebar-card-eyebrow">THE {{ strtoupper($an) }} STORE</span>
-                        <div class="sidebar-astrologer-list">
-                            @php $sidebarAstros = $getAstrologer->take(4); @endphp
-                            @foreach($sidebarAstros as $sa)
-                            @php
-                            $saImg = imgSrc($sa->profileImage ?? null, $defaultImg);
-                            $saSkills = $sa->primarySkill ? implode(', ', array_slice(explode(',', $sa->primarySkill), 0, 3)) : 'Vedic Astrology';
-                            $saLangs = $sa->languageKnown ? implode(', ', array_slice(explode(',', $sa->languageKnown), 0, 3)) : 'English, Hindi';
-                            @endphp
-                            <div class="sidebar-astro-row">
-                                <img src="{{ $saImg }}" alt="{{ $sa->name }}" class="sidebar-astro-avatar" width="46" height="46" loading="lazy" decoding="async">
-                                <div class="sidebar-astro-info">
-                                    <h5 class="sidebar-astro-name">{{ $sa->name }}</h5>
-                                    <p class="sidebar-astro-skill">{{ $saSkills }}</p>
-                                    <p class="sidebar-astro-lang">{{ $saLangs }}</p>
-                                </div>
-                            </div>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- ── Chapter 04 · The Daily ───────────────────────────────── --}}
-        <div class="reader-chapter-block">
-            <div class="row align-items-start">
-                <div class="col-lg-5 order-lg-1 order-1 mb-4 mb-lg-0 d-flex justify-content-center">
-                    {{-- Zodiac Wheel Illustration --}}
-                    <div class="reader-zodiac-panel">
-                        <div class="reader-zodiac-wheel">
-                            @php
-                            $zodiacSymbols = ['♈︎','♉︎','♊︎','♋︎','♌︎','♍︎','♎︎','♏︎','♐︎','♑︎','♒︎','♓︎'];
-                            @endphp
-                            <div class="rzw-ring"></div>
-                            <div class="rzw-center-sun"></div>
-                            @foreach($zodiacSymbols as $i => $zs)
-                            <span class="rzw-symbol" style="--zangle: {{ $i * 30 }}deg">{{ $zs }}</span>
-                            @endforeach
-                        </div>
-                        <p class="reader-zodiac-caption"><em>Twelve signs · One sky</em></p>
-                    </div>
-                </div>
-                <div class="col-lg-7 order-lg-2 order-2">
-                    <span class="chapter-label">CHAPTER 04 · THE DAILY</span>
-                    <h3 class="chapter-title">How to Stay Updated With Daily Horoscope Predictions & Zodiac Signs?</h3>
-                    <p class="chapter-body">Daily horoscopes are a quiet ritual — a 30-second check-in with the planetary weather for your sign.</p>
-                    <div class="reader-fact-cards">
-                        <div class="reader-fact-card">Daily horoscope readings help you understand how the stars and planets are affecting your zodiac sign today. This helps you make better choices and avoid small troubles.</div>
-                        <div class="reader-fact-card">There are 12 zodiac signs – Aries, Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio, Sagittarius, Capricorn, Aquarius, and Pisces. Each one reacts differently to the movements in the sky.</div>
-                        <div class="reader-fact-card">These daily messages guide your actions based on your sign's natural energy and ruling planets.</div>
-                        <div class="reader-fact-card">With free horoscope online tools, it's easy to begin your day with guidance about love, career, health, and even your spiritual growth.</div>
-                        <div class="reader-fact-card">Many astrology apps give daily updates based on your birth details. This makes the advice feel personal and helpful.</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- ── Chapter 05 · The Team ────────────────────────────────── --}}
-        <div class="reader-chapter-block">
-            <div class="row align-items-start">
-                <div class="col-lg-7 order-lg-1 order-2">
-                    <span class="chapter-label">CHAPTER 05 · THE TEAM</span>
-                    <h3 class="chapter-title">Why Choose Our Astrology Experts?</h3>
-                    <p class="chapter-body">Our certified astrology experts blend the ancient wisdom of Vedic astrology with a modern understanding of life and emotions. Each online {{ $pt }} in our team is carefully selected to make sure they truly know astrology and speak with kindness. They also keep learning new things to stay updated through teamwork and regular training.</p>
-                    <p class="chapter-body">At the {{ $an }} store, you'll find spiritual items like gemstones, yantras, and puja tools picked by your {{ $pt }}. These products are 100% original and help you connect better with the energies of the planets. Our experts also give you easy, step-by-step instructions to use them safely and correctly.</p>
-                    <p class="chapter-body">Your satisfaction is our top priority. That's why we offer different types of consultations to match your style and budget — like simple chats, detailed reports, or quick answers. Our accurate astrology predictions are based on deep study and real experience.</p>
-                    <p class="chapter-body">You can also try our free 5-minute astrology session to see how it works before spending more. With honest pricing and a smooth login system, starting your spiritual journey has never been easier.</p>
-                </div>
-                <div class="col-lg-5 order-lg-2 order-1 mb-4 mb-lg-0">
-                    {{-- Store Products Sidebar --}}
                     <div class="reader-sidebar-card">
                         <span class="sidebar-card-eyebrow">THE {{ strtoupper($an) }} STORE</span>
                         <div class="sidebar-product-grid">
@@ -1137,31 +1037,11 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
                                 <p class="sp-desc">Sacred wood for prosperity and protection</p>
                             </div>
                         </div>
-                        <a href="{{ route('front.chatList') }}" class="sidebar-cta-btn">
-                            Talk To {{ ucfirst($pt) }}s <span>→</span>
+                        <a href="{{ route('front.getproducts') }}" class="sidebar-cta-btn">
+                            Explore AstroMall Store <span>→</span>
                         </a>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-{{-- ─── Reader Conclusion Section ────────────────────────────────────────── --}}
-<section class="reader-conclusion-section pb-5">
-    <div class="container">
-        <div class="reader-conclusion-card">
-            <span class="conclusion-label">IN CLOSING</span>
-            <h4 class="conclusion-title">Conclusion</h4>
-            <div class="conclusion-body">
-                <p>Astrology helps us understand God's plan by showing how divine energy flows through our lives and the world. This ancient knowledge brings comfort in tough times and helps us make better choices in love, work, family, and spiritual growth. Thanks to online astrology services, this wisdom is now easy to access from anywhere.</p>
-                <p>Your spiritual path becomes easier with the help of expert {{ $pt }}s who understand old traditions and today's challenges. They guide you in reading signs from the universe and acting in tune with cosmic energy for peace and success. Horoscope readings help you stay connected with this flow.</p>
-                <p>Astrology doesn't take away your power — it helps you make wise decisions by understanding the stars and combining faith with action.</p>
-            </div>
-            <div class="text-center mt-4">
-                <a href="{{ route('front.chatList') }}" class="btn-conclusion-chat">
-                    Begin a free chat →
-                </a>
             </div>
         </div>
     </div>
@@ -1257,8 +1137,7 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
                                 <div class="position-absolute bottom-part w-100 p-2">
                                     <div class="d-flex h-100 align-items-center">
                                         <div class="position-relative profile-pic bg-white d-none d-md-flex align-items-center justify-content-center">
-                                            <img src="{{ $liveImg }}"
-
+                                            <img src="{{ $liveImg }}" alt="{{ $live->name }}"
                                                 width="38" height="38" loading="lazy">
                                         </div>
                                         <div class="ml-2">
@@ -1338,16 +1217,8 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
 <script>
     // ─── Shared config ────────────────────────────────────────────────────────────
     var TOKEN = "{{ session('token') }}";
-    var IS_AUTH = {
-        {
-            authcheck() ? 'true' : 'false'
-        }
-    };
-    var IS_FREE = {
-        {
-            $isFreeAvailable ? 'true' : 'false'
-        }
-    };
+    var IS_AUTH = {{ authcheck() ? 'true' : 'false' }};
+    var IS_FREE = {{ $isFreeAvailable ? 'true' : 'false' }};
     var WALLET = "{{ authcheck() ? (authcheck()['totalWalletAmount'] ?? 0) : 0 }}";
     var NEXT_PAGE = "{{ $getAstrologer->nextPageUrl() ?? '' }}";
 
@@ -1485,7 +1356,7 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
                                 <ul class="list-unstyled d-flex mb-0">
                                     <li class="mr-3 position-relative psychic-presence status-online">
                                         <div class="psyich-img position-relative">
-                                            <img src="${imgSrc}" width="85" height="85" style="border-radius:50%;" loading="lazy"
+                                            <img src="${imgSrc}" alt="${a.name || 'Astrologer'}" width="85" height="85" style="border-radius:50%;" loading="lazy"
                                                >
                                         </div>
                                         ${statusBadge}
@@ -1495,15 +1366,15 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
                                             ${a.name}
                                         </span>
                                         <span class="font-13 d-block color-red">
-                                            <img src="{{ asset('public/frontend/homeimage/horoscope2.svg') }}" height="16" width="16">
+                                            <img src="{{ asset('public/frontend/homeimage/horoscope2.svg') }}" alt="" height="16" width="16">
                                             ${a.primarySkill ? a.primarySkill.split(',').slice(0,3).join(' | ') : ''}
                                         </span>
                                         <span class="font-13 d-block exp-language">
-                                            <img src="{{ asset('public/frontend/homeimage/language-icon.svg') }}" height="16" width="16">
+                                            <img src="{{ asset('public/frontend/homeimage/language-icon.svg') }}" alt="" height="16" width="16">
                                             ${a.languageKnown ? a.languageKnown.split(',').slice(0,3).join(' • ') : ''}
                                         </span>
                                         <span class="font-13 d-block">
-                                            <img src="{{ asset('public/frontend/homeimage/experience-expert-icon.svg') }}" height="16" width="16">
+                                            <img src="{{ asset('public/frontend/homeimage/experience-expert-icon.svg') }}" alt="" height="16" width="16">
                                             Experience : ${a.experienceInYears} Years
                                         </span>
                                         ${priceBadge}

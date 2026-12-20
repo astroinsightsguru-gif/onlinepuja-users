@@ -205,118 +205,99 @@ class ProviderManager
         $report = ['providers' => [], 'total' => 0, 'errors' => []];
         $now = now();
 
+        $syncKind = function (string $slug, string $kind, array $models) use (&$report, $now): int {
+            $uniqueModels = [];
+            foreach ($models as $model) {
+                if (! empty($model['id'])) {
+                    $uniqueModels[$model['id']] = $model;
+                }
+            }
+
+            // An empty result from a configured provider is usually an outage
+            // or a bad response. Keep its previous rows and report the failure.
+            if ($uniqueModels === []) {
+                throw new \RuntimeException('The configured provider returned no models; its existing catalogue was retained.');
+            }
+
+            $rows = [];
+            foreach ($uniqueModels as $model) {
+                $rows[] = [
+                    'provider' => $slug,
+                    'kind' => $kind,
+                    'model_id' => $model['id'],
+                    'label' => $model['label'] ?? $model['id'],
+                    'enabled' => true,
+                    'last_synced_at' => $now,
+                ];
+            }
+
+            \DB::transaction(function () use ($rows, $slug, $kind, $uniqueModels) {
+                foreach (array_chunk($rows, 300) as $chunk) {
+                    try {
+                        \DB::table('ai_models')->upsert(
+                            $chunk,
+                            ['provider', 'kind', 'model_id'],
+                            ['label', 'enabled', 'last_synced_at']
+                        );
+                    } catch (\Throwable $upsertError) {
+                        // Retain compatibility with databases lacking the
+                        // composite unique index, but never swallow write errors.
+                        foreach ($chunk as $row) {
+                            \DB::table('ai_models')->updateOrInsert(
+                                ['provider' => $row['provider'], 'kind' => $row['kind'], 'model_id' => $row['model_id']],
+                                ['label' => $row['label'], 'enabled' => $row['enabled'], 'last_synced_at' => $row['last_synced_at']]
+                            );
+                        }
+                    }
+                }
+
+                // Delete rows that disappeared from this successfully fetched
+                // provider/kind, so catalogue totals do not grow stale forever.
+                $existingRows = \DB::table('ai_models')
+                    ->where('provider', $slug)
+                    ->where('kind', $kind)
+                    ->select('id', 'model_id')
+                    ->get();
+                $staleIds = $existingRows
+                    ->filter(fn ($row) => ! array_key_exists($row->model_id, $uniqueModels))
+                    ->pluck('id')
+                    ->all();
+                foreach (array_chunk($staleIds, 500) as $staleChunk) {
+                    \DB::table('ai_models')->whereIn('id', $staleChunk)->delete();
+                }
+            });
+
+            $count = count($uniqueModels);
+            $report['providers'][$slug] = ($report['providers'][$slug] ?? 0) + $count;
+            $report['total'] += $count;
+
+            return $count;
+        };
+
         foreach ($this->textProviders() as $slug => $p) {
             if (! $p->isConfigured()) {
                 continue;
             }
 
             try {
-                $models = $p->models();
+                $syncKind($slug, 'text', $p->models());
             } catch (\Throwable $e) {
                 $report['errors'][$slug] = $e->getMessage();
                 continue;
             }
-
-            $uniqueModels = [];
-            foreach ($models as $m) {
-                if (!empty($m['id'])) {
-                    $uniqueModels[$m['id']] = $m;
-                }
-            }
-
-            $rows = [];
-            foreach ($uniqueModels as $m) {
-                $rows[] = [
-                    'provider'       => $slug,
-                    'kind'           => 'text',
-                    'model_id'       => $m['id'],
-                    'label'          => $m['label'] ?? $m['id'],
-                    'enabled'        => true,
-                    'last_synced_at' => $now,
-                ];
-            }
-
-            foreach (array_chunk($rows, 300) as $chunk) {
-                try {
-                    \DB::table('ai_models')->upsert(
-                        $chunk,
-                        ['provider', 'kind', 'model_id'],
-                        ['label', 'enabled', 'last_synced_at']
-                    );
-                } catch (\Throwable $e) {
-                    // Fallback to row-by-row if upsert unique index is missing
-                    foreach ($chunk as $row) {
-                        try {
-                            \DB::table('ai_models')->updateOrInsert(
-                                ['provider' => $row['provider'], 'kind' => $row['kind'], 'model_id' => $row['model_id']],
-                                ['label' => $row['label'], 'enabled' => $row['enabled'], 'last_synced_at' => $row['last_synced_at']]
-                            );
-                        } catch (\Throwable $e2) {}
-                    }
-                }
-            }
-
-            $report['providers'][$slug] = count($uniqueModels);
-            $report['total'] += count($uniqueModels);
         }
 
         // Image & Video models via OmniRoute
         $omni = new OmniRouteDriver();
 
         if ($omni->isConfigured()) {
-            $imageRows = [];
-            foreach ($omni->models('image') as $m) {
-                $imageRows[] = [
-                    'provider'       => 'omniroute',
-                    'kind'           => 'image',
-                    'model_id'       => $m['id'],
-                    'label'          => $m['label'] ?? $m['id'],
-                    'enabled'        => true,
-                    'last_synced_at' => $now,
-                ];
-            }
-            foreach (array_chunk($imageRows, 300) as $chunk) {
+            foreach (['image', 'video'] as $kind) {
                 try {
-                    \DB::table('ai_models')->upsert($chunk, ['provider', 'kind', 'model_id'], ['label', 'enabled', 'last_synced_at']);
+                    $syncKind('omniroute', $kind, $omni->models($kind));
                 } catch (\Throwable $e) {
-                    foreach ($chunk as $row) {
-                        try {
-                            \DB::table('ai_models')->updateOrInsert(
-                                ['provider' => $row['provider'], 'kind' => $row['kind'], 'model_id' => $row['model_id']],
-                                ['label' => $row['label'], 'enabled' => $row['enabled'], 'last_synced_at' => $row['last_synced_at']]
-                            );
-                        } catch (\Throwable $e2) {}
-                    }
+                    $report['errors']["omniroute:{$kind}"] = $e->getMessage();
                 }
             }
-            $report['total'] += count($imageRows);
-
-            $videoRows = [];
-            foreach ($omni->models('video') as $m) {
-                $videoRows[] = [
-                    'provider'       => 'omniroute',
-                    'kind'           => 'video',
-                    'model_id'       => $m['id'],
-                    'label'          => $m['label'] ?? $m['id'],
-                    'enabled'        => true,
-                    'last_synced_at' => $now,
-                ];
-            }
-            foreach (array_chunk($videoRows, 300) as $chunk) {
-                try {
-                    \DB::table('ai_models')->upsert($chunk, ['provider', 'kind', 'model_id'], ['label', 'enabled', 'last_synced_at']);
-                } catch (\Throwable $e) {
-                    foreach ($chunk as $row) {
-                        try {
-                            \DB::table('ai_models')->updateOrInsert(
-                                ['provider' => $row['provider'], 'kind' => $row['kind'], 'model_id' => $row['model_id']],
-                                ['label' => $row['label'], 'enabled' => $row['enabled'], 'last_synced_at' => $row['last_synced_at']]
-                            );
-                        } catch (\Throwable $e2) {}
-                    }
-                }
-            }
-            $report['total'] += count($videoRows);
         }
 
         \DB::table('brain_memories')->updateOrInsert(

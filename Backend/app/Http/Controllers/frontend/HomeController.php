@@ -39,7 +39,11 @@ class HomeController extends Controller
         $trackingParams = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid', 'gclid', '_ga', 'ref'];
         $hasAppFilter = !empty(array_diff($queryKeys, $trackingParams)) || $request->has('astrologerCategoryId') || $request->has('sortBy') || $request->has('s');
         $canServeGuestCache = $isGuest && !$hasAppFilter;
-        $cacheKey = 'homepage_guest_html_v3';
+        $cacheKey = 'homepage_guest_html_v5_'.sha1(implode('|',[
+            filemtime(resource_path('views/partials/voice_assistant_widget.blade.php')),
+            \App\Brain\Vault::get('gtm_container_id'),
+            \App\Brain\Vault::get('ga4_measurement_id')
+        ]));
         if ($canServeGuestCache && Cache::has($cacheKey)) {
             return response(Cache::get($cacheKey));
         }

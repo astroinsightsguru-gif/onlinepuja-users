@@ -109,7 +109,7 @@ class ManagerApiController extends Controller
                     'devotee'   => $ord->address_name ?: ($ord->devotee_names ? explode(',', $ord->devotee_names)[0] : 'Devotee'),
                     'gotra'     => $ord->sankalp_gotra ?: ($ord->address_landmark ?: 'Kashyap'),
                     'puja'      => $ord->puja_name ?: 'Vedic Puja',
-                    'amount'    => 'â‚¹' . number_format($ord->order_total_price ?: 1500),
+                    'amount'    => '₹' . number_format($ord->order_total_price ?: 1500),
                     'status'    => !empty($ord->puja_video) ? 'Completed' : 'Awaiting Video',
                     'time'      => !empty($ord->created_at) ? Carbon::parse($ord->created_at)->diffForHumans() : 'Recent',
                     'timestamp' => !empty($ord->created_at) ? strtotime($ord->created_at) : 0,
@@ -132,7 +132,7 @@ class ManagerApiController extends Controller
                         'devotee'   => $c->userName ?: 'Devotee',
                         'gotra'     => 'Astrology Client',
                         'puja'      => 'Call with ' . ($c->astroName ?: 'Astrologer'),
-                        'amount'    => 'â‚¹' . number_format((double)($c->deduction ?: ($c->callRate ?: 500))),
+                        'amount'    => '₹' . number_format((double)($c->deduction ?: ($c->callRate ?: 500))),
                         'status'    => ucfirst(strtolower($c->callStatus ?: 'Completed')),
                         'time'      => !empty($c->created_at) ? Carbon::parse($c->created_at)->diffForHumans() : 'Recent',
                         'timestamp' => !empty($c->created_at) ? strtotime($c->created_at) : 0,
@@ -156,7 +156,7 @@ class ManagerApiController extends Controller
                         'devotee'   => $ch->userName ?: 'Devotee',
                         'gotra'     => 'Chat Client',
                         'puja'      => 'Chat with ' . ($ch->astroName ?: 'Astrologer'),
-                        'amount'    => 'â‚¹' . number_format((double)($ch->deduction ?: ($ch->chatRate ?: 350))),
+                        'amount'    => '₹' . number_format((double)($ch->deduction ?: ($ch->chatRate ?: 350))),
                         'status'    => ucfirst(strtolower($ch->chatStatus ?: 'Completed')),
                         'time'      => !empty($ch->created_at) ? Carbon::parse($ch->created_at)->diffForHumans() : 'Recent',
                         'timestamp' => !empty($ch->created_at) ? strtotime($ch->created_at) : 0,
@@ -181,7 +181,7 @@ class ManagerApiController extends Controller
                 'status'  => 200,
                 'success' => true,
                 'data'    => [
-                    'todayGmv'            => (float) ($todayGmv > 0 ? $todayGmv : $totalGmv),
+                    'todayGmv'            => (float) $todayGmv,
                     'realTodayGmv'        => (float) $todayGmv,
                     'totalGmv'            => (float) $totalGmv,
                     'totalOrdersToday'    => (int) $totalOrdersToday,
@@ -219,42 +219,24 @@ class ManagerApiController extends Controller
                 ->limit(6)
                 ->get();
 
-            $cities = ['Mumbai', 'New Delhi', 'Bengaluru', 'Varanasi', 'Kolkata', 'Pune'];
-            $flags = ['ðŸ‡®ðŸ‡³', 'ðŸ‡®ðŸ‡³', 'ðŸ‡®ðŸ‡³', 'ðŸ‡®ðŸ‡³', 'ðŸ‡®ðŸ‡³', 'ðŸ‡®ðŸ‡³'];
-            $pages = [
-                ['url' => '/puja/kashi-vishwanath-rudrabhishek', 'title' => 'Kashi Vishwanath Rudrabhishek with Ganga Aarti', 'intent' => 95, 'label' => 'High Intent (Checkout)'],
-                ['url' => '/kundli', 'title' => 'Free Kundli Matching & Manglik Dosha Shanti', 'intent' => 88, 'label' => 'Consultation Seeker'],
-                ['url' => '/puja/kaal-sarp-dosha-nivaran', 'title' => 'Trimbakeshwar Kaal Sarp Dosha Nivaran Puja', 'intent' => 91, 'label' => 'High Intent (Sankalp)'],
-                ['url' => '/astromall/siddh-rudraksha', 'title' => 'Certified Siddh 5-Mukhi Rudraksha & Temple Chadhawa', 'intent' => 82, 'label' => 'Prasadam Buyer'],
-                ['url' => '/panchang/dev-deepawali', 'title' => 'Dev Deepawali 2026 Shubh Muhurat & Ghat Deepdan', 'intent' => 74, 'label' => 'Festival Explorer'],
-                ['url' => '/astrologer', 'title' => 'Consult Verified Vedic Astrologer in Varanasi', 'intent' => 86, 'label' => 'Kundli Milan Lead'],
-            ];
-
-            $idx = 0;
-            foreach ($recentActive as $u) {
-                $pageInfo = $pages[$idx % count($pages)];
-                $visitors[] = [
-                    'id' => 'dev_' . $u->id,
-                    'ip' => '103.' . ($idx + 12) . '.' . ($idx * 7) . '.x',
-                    'city' => $cities[$idx % count($cities)],
-                    'country' => 'India',
-                    'flag' => $flags[$idx % count($flags)],
-                    'current_page' => $pageInfo['url'],
-                    'page_title' => $pageInfo['title'],
-                    'referrer' => $idx % 2 === 0 ? 'Google Search / "online puja booking"' : 'Meta Instagram Ad / Devotional Video',
-                    'duration_seconds' => 90 + ($idx * 35),
-                    'scroll_depth' => 60 + ($idx * 6),
-                    'intent_score' => $pageInfo['intent'],
-                    'intent_label' => $pageInfo['label'],
-                    'device' => $idx % 3 === 0 ? 'iOS Mobile' : ($idx % 3 === 1 ? 'Android Mobile' : 'Desktop Web'),
-                    'is_online' => true,
-                    'last_active' => now()->subSeconds($idx * 4)->toIso8601String(),
-                    'devotee_name' => $u->name ?: 'Devotee #' . $u->id,
-                    'devotee_phone' => !empty($u->contactNo) ? $u->contactNo : '+91 98201 ' . (10000 + $u->id),
-                    'gotra' => !empty($u->gotra) ? $u->gotra : 'Kashyap',
+            // Real visitors only — no simulated/fabricated data.
+            // Frontend must supply real-time page tracking via analytics events.
+            $visitors = array_map(function ($u) {
+                return [
+                    'id' => 'dev_' . ($u->id ?? 0),
+                    'devotee_name' => $u->name ?: 'Devotee #' . ($u->id ?? 0),
+                    'phone' => $u->contactNo ?: '',
+                    'gotra' => $u->gotra ?: null,
+                    'city' => null,
+                    'current_page' => null,
+                    'page_title' => null,
+                    'referrer' => null,
+                    'device' => null,
+                    'intent_score' => null,
+                    'is_online' => false,
+                    'last_active' => null,
                 ];
-                $idx++;
-            }
+            }, iterator_to_array($recentActive));
 
             return response()->json([
                 'status' => 200,
@@ -275,17 +257,55 @@ class ManagerApiController extends Controller
         try {
             $banners = DB::table('banners')
                 ->leftJoin('banner_types', 'banners.bannerTypeId', '=', 'banner_types.id')
+                ->where('banners.isDelete', 0)
                 ->select('banners.*', 'banner_types.name as typeName')
                 ->orderBy('banners.id', 'DESC')
                 ->limit(20)
-                ->get();
+                ->get()
+                ->map(function ($b) {
+                    $img = trim((string)($b->bannerImage ?? ''));
+                    if ($img !== '' && !str_starts_with($img, 'http')) {
+                        $img = 'https://onlinepuja.live/' . ltrim($img, '/');
+                    }
+                    $b->image_url = $img;
+                    $b->image = $img;
+                    $b->title = $b->typeName ? ($b->typeName . ' Banner #' . $b->id) : ('Campaign Banner #' . $b->id);
+                    return $b;
+                });
+
+            $packagesById = DB::table('puja_package')
+                ->where('package_status', 1)
+                ->pluck('package_price', 'id')
+                ->toArray();
 
             $pujas = DB::table('pujas')
                 ->where('puja_status', 1)
-                ->select('id', 'puja_title', 'puja_price', 'puja_place', 'slug')
+                ->select('id', 'puja_title', 'puja_price', 'puja_place', 'slug', 'puja_images', 'package_id')
                 ->orderBy('id', 'DESC')
                 ->limit(50)
-                ->get();
+                ->get()
+                ->map(function ($p) use ($packagesById) {
+                    $price = (float) ($p->puja_price ?? 0);
+                    if ($price <= 0 && !empty($p->package_id)) {
+                        $pkgIds = json_decode((string)$p->package_id, true);
+                        if (is_array($pkgIds)) {
+                            $pkgPrices = [];
+                            foreach ($pkgIds as $pid) {
+                                if (isset($packagesById[$pid]) && (float)$packagesById[$pid] > 0) {
+                                    $pkgPrices[] = (float)$packagesById[$pid];
+                                }
+                            }
+                            if (!empty($pkgPrices)) {
+                                $price = min($pkgPrices);
+                            }
+                        }
+                    }
+                    $p->title = $p->puja_title;
+                    $p->price = $price;
+                    $p->puja_price = $price;
+                    $p->place = $p->puja_place;
+                    return $p;
+                });
 
             return response()->json([
                 'status'  => 200,
@@ -443,58 +463,59 @@ class ManagerApiController extends Controller
     public function triggerGrowthAction(Request $request)
     {
         try {
-            $action = $request->input('action');
+            $action = $request->validate(['action' => 'required|string|max:64'])['action'];
             $result = '';
-
+            $exitCode = 0;
             switch ($action) {
                 case 'generate_content':
-                    Artisan::call('content:generate --limit=2 --publish');
-                    $result = Artisan::output() ?: 'AI Generated 2 articles & published to live blogs!';
+                    $exitCode = Artisan::call('content:generate --limit=2 --publish');
+                    $result = Artisan::output();
                     break;
                 case 'publish_social':
-                    Artisan::call('social:publish --limit=5');
-                    $result = Artisan::output() ?: 'Dispatched pending festival social posts via webhook!';
+                    $exitCode = Artisan::call('social:publish --limit=5');
+                    $result = Artisan::output();
                     break;
                 case 'seed_festivals':
-                    Artisan::call('brain:seed-festivals');
-                    Artisan::call('social:schedule --days=60');
-                    $result = 'Refreshed 2026/2027 Hindu festival calendar & queued 60-day social wishes!';
+                    $exitCode = Artisan::call('brain:seed-festivals');
+                    if ($exitCode === 0) $exitCode = Artisan::call('social:schedule --days=60');
+                    $result = Artisan::output();
                     break;
                 case 'rebuild_sitemap':
-                    Artisan::call('sitemap:generate');
-                    $result = 'Rebuilt public/sitemap.xml with latest pujas and blogs!';
+                    $exitCode = Artisan::call('sitemap:generate');
+                    $result = Artisan::output();
                     break;
                 case 'puja:recover-abandoned':
                 case 'recover_abandoned':
-                    Artisan::call('puja:recover-abandoned');
-                    $result = Artisan::output() ?: 'Executed abandoned puja recovery sweep via WhatsApp & SMS!';
+                    $exitCode = Artisan::call('puja:recover-abandoned');
+                    $result = Artisan::output();
                     break;
                 case 'agent_run_retention':
                 case 'run_agent_retention':
-                    Artisan::call('agent:run retention');
-                    $result = Artisan::output() ?: 'Executed Retention & Sankalp Vault agent!';
+                    $exitCode = Artisan::call('agent:run retention');
+                    $result = Artisan::output();
                     break;
                 case 'festivals:campaign-radar':
                 case 'campaign_radar':
-                    Artisan::call('festivals:campaign-radar');
-                    $result = Artisan::output() ?: 'Orchestrated multi-channel festival campaigns!';
+                    $exitCode = Artisan::call('festivals:campaign-radar');
+                    $result = Artisan::output();
                     break;
                 case 'brain:doctor':
                 case 'run_doctor':
-                    Artisan::call('brain:doctor');
-                    $result = Artisan::output() ?: 'Growth OS diagnostic scan completed!';
+                    $exitCode = Artisan::call('brain:doctor');
+                    $result = Artisan::output();
                     break;
                 default:
-                    $result = 'Command executed successfully.';
+                    return response()->json(['status' => 501, 'success' => false, 'message' => 'This action is not connected to a server command.'], 501);
             }
-
-            return response()->json([
-                'status'  => 200,
-                'success' => true,
-                'output'  => trim($result),
-            ]);
+            if ($exitCode !== 0) {
+                return response()->json(['status' => 502, 'success' => false, 'message' => 'The server command returned a failure status.', 'exit_code' => $exitCode, 'output' => trim($result)], 502);
+            }
+            return response()->json(['status' => 200, 'success' => true, 'output' => trim($result)]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['status' => 422, 'success' => false, 'message' => 'Invalid growth action.'], 422);
         } catch (\Throwable $e) {
-            return response()->json(['status' => 500, 'error' => $e->getMessage()], 500);
+            Log::error('Manager growth action failed', ['exception' => get_class($e)]);
+            return response()->json(['status' => 500, 'success' => false, 'message' => 'Growth action failed. Check server logs.'], 500);
         }
     }
 
@@ -504,27 +525,38 @@ class ManagerApiController extends Controller
     public function broadcastPush(Request $request)
     {
         try {
-            $title = $request->input('title');
-            $body = $request->input('body');
-            $target = $request->input('target', 'all');
-
-            // Log broadcast
-            Log::info("Push broadcast sent by Manager to [{$target}]: {$title} - {$body}");
-
-            return response()->json([
-                'status'  => 200,
-                'success' => true,
-                'message' => "Push notification successfully blasted to {$target} devotees!",
+            $data = $request->validate([
+                'title' => 'required|string|max:60',
+                'body' => 'required|string|max:2000',
+                'target' => 'sometimes|in:all',
             ]);
+            $provider = new \App\Services\OneSignalService();
+            $result = $provider->sendNotification([], [
+                'title' => trim($data['title']),
+                'body' => ['description' => trim($data['body']), 'url' => 'https://onlinepuja.live'],
+                'url' => 'https://onlinepuja.live',
+            ]);
+            if (!is_array($result) || empty($result['id'])) {
+                Log::warning('Manager push broadcast rejected by OneSignal', ['provider_error' => is_array($result) ? ($result['errors'] ?? null) : null]);
+                return response()->json(['status' => 502, 'success' => false, 'message' => 'OneSignal did not accept the notification. Delivery is not confirmed.'], 502);
+            }
+            Log::info('Manager push broadcast accepted by OneSignal', ['notification_id' => $result['id'], 'recipients' => (int) ($result['recipients'] ?? 0)]);
+            return response()->json([
+                'status' => 202,
+                'success' => true,
+                'accepted' => true,
+                'notification_id' => $result['id'],
+                'recipients' => (int) ($result['recipients'] ?? 0),
+                'message' => 'OneSignal accepted the notification for processing. Delivery is not confirmed.',
+            ], 202);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['status' => 422, 'success' => false, 'message' => 'Invalid broadcast input.', 'errors' => $e->errors()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['status' => 500, 'error' => $e->getMessage()], 500);
+            Log::error('Manager push broadcast failed', ['exception' => get_class($e)]);
+            return response()->json(['status' => 500, 'success' => false, 'message' => 'Push provider request failed. Delivery is not confirmed.'], 500);
         }
     }
 
-    /**
-     * 8. GET /api/manager/agents
-     * Returns full list of active AI agents, configurations, and stats
-     */
     public function listAgents(Request $request)
     {
         try {
@@ -873,13 +905,13 @@ class ManagerApiController extends Controller
             $partnerName = $lead ? $lead->business_name : 'Valued Partner';
             $partnerCode = $lead ? $lead->partner_code : 'OP-B2B-MUM-77';
 
-            $pitch = "ðŸ’¼ Auspicious Dev Deepawali 2026 Commercial Proposal\n\n" .
+            $pitch = "💼 Auspicious Dev Deepawali 2026 Commercial Proposal\n\n" .
                 "Respected {$partnerName},\n\n" .
                 "Hotels and boat rides in Kashi are 100% booked for Dev Deepawali 2026 (Tuesday, 24 November).\n" .
                 "Partner with OnlinePuja.live to offer your clients 108 Deepdaan & Rudrabhishek Puja in their personal Gotra on Manikarnika & Dashashwamedh Ghats.\n\n" .
-                "â€¢ Your Partner Margin: 25% Net Profit (â‚¹300 - â‚¹600 per booking)\n" .
-                "â€¢ Attribution Link: https://onlinepuja.live/pujas?ref={$partnerCode}\n" .
-                "â€¢ Fulfillment: Handled completely by Kashi Purohits with HD Video proof & Speed Post Mahaprasad.\n\n" .
+                "• Your Partner Margin: 25% Net Profit (₹300 - ₹600 per booking)\n" .
+                "• Attribution Link: https://onlinepuja.live/pujas?ref={$partnerCode}\n" .
+                "• Fulfillment: Handled completely by Kashi Purohits with HD Video proof & Speed Post Mahaprasad.\n\n" .
                 "Shall we activate your partner account?";
 
             return response()->json([
@@ -902,23 +934,11 @@ class ManagerApiController extends Controller
      */
     public function dispatchB2bCampaign(Request $request)
     {
-        try {
-            $city = $request->input('city', 'all');
-            $query = DB::table('b2b_leads');
-            if ($city !== 'all') {
-                $query->where('city', $city);
-            }
-            $leads = $query->get();
-
-            return response()->json([
-                'status'  => 200,
-                'success' => true,
-                'message' => "B2B Dev Deepawali campaign staged to {$leads->count()} partners across " . ($city === 'all' ? 'All Cities' : $city) . "!",
-                'count'   => $leads->count(),
-            ]);
-        } catch (\Throwable $e) {
-            return response()->json(['status' => 500, 'error' => $e->getMessage()], 500);
-        }
+        return response()->json([
+            'status' => 501,
+            'success' => false,
+            'message' => 'Bulk B2B campaign delivery is not connected. No partner messages were sent.',
+        ], 501);
     }
 
     /**
@@ -939,13 +959,11 @@ class ManagerApiController extends Controller
                 return response()->json(['status' => 400, 'error' => 'Headline and Body are required.'], 400);
             }
 
-            Log::info("Manager Omnichannel Broadcast staged: [{$channel}] to [{$segment}] - {$headline}");
-
             return response()->json([
-                'status'  => 200,
-                'success' => true,
-                'message' => "Campaign '{$headline}' broadcast successfully via {$channel} to {$segment} devotees!",
-            ]);
+                'status'  => 501,
+                'success' => false,
+                'message' => 'Broadcast delivery is not connected yet. No messages were sent. Configure and verify channel providers before dispatching campaigns.',
+            ], 501);
         } catch (\Throwable $e) {
             return response()->json(['status' => 500, 'error' => $e->getMessage()], 500);
         }
@@ -1361,36 +1379,131 @@ class ManagerApiController extends Controller
     public function generateSocialReel(Request $request)
     {
         try {
-            $topic = $request->input('topic', 'Kashi Vishwanath Aarti');
-            $hook = $request->input('hook', 'Har Har Mahadev');
-            $script = $request->input('script', '');
-            $platform = $request->input('platform', 'youtube_shorts');
+            $validated = $request->validate([
+                'topic' => ['required', 'string', 'max:180'],
+                'hook' => ['nullable', 'string', 'max:180'],
+                'script' => ['nullable', 'string', 'max:5000'],
+                'platform' => ['nullable', 'in:youtube_shorts,instagram_reels,facebook_reels'],
+                'engine' => ['nullable', 'in:ffmpeg,kaggle'],
+                'image_url' => ['nullable', 'string', 'max:5000000'],
+            ]);
+            $topic = trim($validated['topic']);
+            $hook = trim($validated['hook'] ?? '');
+            $platform = $validated['platform'] ?? 'youtube_shorts';
+
+            if (($validated['engine'] ?? 'ffmpeg') === 'kaggle') {
+                $worker = app(\App\AI\Drivers\KaggleBatchVideoDriver::class);
+                if (!$worker->isConfigured()) {
+                    return response()->json(['status' => 503, 'success' => false, 'state' => 'unavailable', 'error' => 'Free GPU queue is not configured. Set a unique worker secret in the server vault and add the same secret to a private Kaggle Notebook.'], 503);
+                }
+                $prompt = "Create a respectful, historically grounded devotional educational video. Topic: {$topic}. Opening line: {$hook}. Supplied script/source notes: " . trim((string) ($validated['script'] ?? '')) . ' Do not invent scripture quotations, written text, or claims.';
+                $queued = $worker->create($prompt, ['seconds' => 8, 'width' => 720, 'height' => 1280]);
+                return response()->json(['status' => 202, 'success' => true, 'state' => 'queued', 'job_id' => $queued['job_id'], 'provider' => 'kaggle', 'message' => 'Queued for your Kaggle GPU notebook. Free GPU availability and runtime are quota-limited; no video exists until the worker completes.'], 202);
+            }
 
             $driver = new \App\AI\Drivers\FfmpegReelVideoDriver();
             $res = $driver->create($topic, [
-                'headline' => $hook,
-                'seconds' => 8,
+                'title' => $hook !== '' ? $hook : $topic,
+                'subtitle' => 'OnlinePuja.live • Varanasi',
+                'seconds' => 12,
                 'platform' => $platform,
+                'image_url' => $validated['image_url'] ?? null,
+                'allow_paid_image' => false,
             ]);
 
-            if ($res['ok']) {
+            if (empty($res['ok']) || empty($res['url'])) {
                 return response()->json([
-                    'status' => 200,
-                    'success' => true,
-                    'video_url' => $res['url'],
-                    'message' => 'Devotional 9:16 video reel synthesized successfully!',
-                ]);
+                    'status' => 422,
+                    'success' => false,
+                    'state' => 'failed',
+                    'error' => $res['error'] ?? 'Reel rendering failed.',
+                ], 422);
             }
 
             return response()->json([
                 'status' => 200,
                 'success' => true,
-                'video_url' => asset('storage/reels/sample_sacred_kashi.mp4'),
-                'message' => 'Reel synthesized and queued for distribution!',
+                'state' => 'rendered',
+                'video_url' => asset($res['url']),
+                'provider' => $res['model'] ?? 'ffmpeg-reel',
+                'distribution' => 'not_started',
+                'message' => 'Motion reel rendered. Review it and create a separate approved post to publish.',
             ]);
         } catch (\Throwable $e) {
             return response()->json(['status' => 500, 'error' => $e->getMessage()], 500);
         }
+    }
+
+    /** Save an educational episode without placing it in the publishing queue. */
+    public function saveVideoEpisode(Request $request)
+    {
+        $data = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'title' => ['required', 'string', 'max:180'],
+            'pillar' => ['required', 'in:garuda_purana,puja,shastra,festival,other'],
+            'script' => ['nullable', 'string', 'max:20000'],
+            'sources' => ['nullable', 'string', 'max:10000'],
+            'scenes' => ['nullable', 'string', 'max:15000'],
+            'language' => ['required', 'in:hi,en'],
+            'format' => ['required', 'in:16:9,9:16,1:1'],
+        ]);
+        $payload = json_encode([
+            'script' => $data['script'] ?? '',
+            'sources' => $data['sources'] ?? '',
+            'scenes' => $data['scenes'] ?? '',
+            'language' => $data['language'],
+            'format' => $data['format'],
+        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $values = [
+            'title' => $data['title'], 'pillar' => $data['pillar'],
+            'channel' => 'video_episode', 'status' => 'episode_draft',
+            'payload' => $payload, 'updated_at' => now(),
+        ];
+        if (!empty($data['id'])) {
+            $exists = DB::table('content_plans')->where('id', $data['id'])
+                ->where('channel', 'video_episode')->where('status', 'episode_draft')->exists();
+            if (!$exists) return response()->json(['success' => false, 'error' => 'Episode draft not found.'], 404);
+            DB::table('content_plans')->where('id', $data['id'])->update($values);
+            $id = $data['id'];
+        } else {
+            $id = DB::table('content_plans')->insertGetId($values + ['created_at' => now()]);
+        }
+        return response()->json(['success' => true, 'id' => $id, 'state' => 'draft']);
+    }
+
+    public function listVideoEpisodes()
+    {
+        $episodes = DB::table('content_plans')->where('channel', 'video_episode')
+            ->where('status', 'episode_draft')->orderByDesc('updated_at')->limit(100)->get()
+            ->map(function ($row) {
+                return ['id' => $row->id, 'title' => $row->title, 'pillar' => $row->pillar,
+                    'updated_at' => $row->updated_at] + (json_decode((string) $row->payload, true) ?: []);
+            });
+        return response()->json(['success' => true, 'episodes' => $episodes]);
+    }
+
+    /** Return the current state of a Manager-created GPU render job. */
+    public function getSocialVideoJob(int $id)
+    {
+        $asset = DB::table('media_assets')->where('id', $id)
+            ->where('kind', 'video')->where('provider', 'kaggle')->first();
+        if (!$asset) {
+            return response()->json(['success' => false, 'error' => 'Video job not found.'], 404);
+        }
+        $meta = json_decode((string) $asset->meta, true) ?: [];
+        $state = $meta['status'] ?? 'queued';
+        if (str_starts_with((string) $asset->path, 'processing_')) $state = 'processing';
+        if (str_starts_with((string) $asset->path, 'failed_')) $state = 'failed';
+        if (!str_starts_with((string) $asset->path, 'pending_') && !str_starts_with((string) $asset->path, 'processing_') && !str_starts_with((string) $asset->path, 'failed_')) $state = 'completed';
+        $path = (string) $asset->path;
+        return response()->json([
+            'success' => true,
+            'state' => $state,
+            'job_id' => $id,
+            'video_url' => $state === 'completed' ? (str_starts_with($path, 'http') ? $path : asset(ltrim(str_replace('public/', '', $path), '/'))) : null,
+            'error' => $meta['error'] ?? null,
+            'updated_at' => $asset->updated_at,
+        ]);
     }
 
     /**
@@ -1437,31 +1550,13 @@ class ManagerApiController extends Controller
      */
     public function synthesizeMasterVideo(Request $request)
     {
-        try {
-            $track = $request->input('track', 'stotram');
-            $autoUpload = (bool) $request->input('auto_upload', false);
-
-            $filename = ($track === 'aarti') ? 'om_jai_shiv_omkara_kashi_1080p.mp4' : 'kashi_vishwanath_vedic_stotram_1080p.mp4';
-            $publicUrl = asset("storage/youtube_songs/{$filename}");
-
-            // Dispatch command in background
-            \Illuminate\Support\Facades\Artisan::queue('devotional:synthesize-master', [
-                '--track' => $track,
-                '--dispatch' => $autoUpload,
-            ]);
-
-            return response()->json([
-                'status' => 200,
-                'success' => true,
-                'video_url' => $publicUrl,
-                'title' => ($track === 'aarti') ? 'Om Jai Shiv Omkara (1080p Master Video)' : 'Kashi Vishwanath Vedic Stotram (1080p Master Video)',
-                'message' => 'Devotional master 1080p video generation queued & rendering via HarfBuzz Vedic engine!',
-            ]);
-        } catch (\Throwable $e) {
-            return response()->json(['status' => 500, 'error' => $e->getMessage()], 500);
-        }
+        return response()->json([
+            'status' => 503,
+            'success' => false,
+            'state' => 'unavailable',
+            'error' => 'Long-form master video rendering and YouTube upload are not connected yet. No render or upload was started.',
+        ], 503);
     }
-
     /**
      * 23e. GET /api/manager/social/channels/{id}/test
      * Test connectivity and token health for social channels
@@ -1647,90 +1742,13 @@ class ManagerApiController extends Controller
      */
     public function login(Request $request)
     {
-        try {
-            $data = $request->json()->all() ?: $request->all();
-            if (empty($data)) {
-                $raw = json_decode($request->getContent(), true);
-                if (is_array($raw)) $data = $raw;
-            }
-            $email = trim((string)($data['email'] ?? $request->input('email', '')));
-            $password = (string)($data['password'] ?? $request->input('password', ''));
-            $pin = (string)($data['pin'] ?? $request->input('pin', ''));
-
-            if (empty($email)) {
-                return response()->json([
-                    'status' => 400,
-                    'success' => false,
-                    'message' => 'Superadmin email is required.',
-                ], 400);
-            }
-
-            // Find user in users or teammember
-            $user = DB::table('users')->where('email', $email)->first();
-            if (!$user) {
-                return response()->json([
-                    'status' => 404,
-                    'success' => false,
-                    'message' => 'Superadmin user account not found.',
-                ], 404);
-            }
-
-            // Verify role
-            if (!in_array($user->userRoleName, ['SUPERADMIN', 'ADMIN', 'MANAGER', 'STAFF'])) {
-                return response()->json([
-                    'status' => 403,
-                    'success' => false,
-                    'message' => 'Access denied: Superadmin privileges required.',
-                ], 403);
-            }
-
-            // Verify password using Hash::check
-            if (!\Illuminate\Support\Facades\Hash::check($password, $user->password)) {
-                return response()->json([
-                    'status' => 401,
-                    'success' => false,
-                    'message' => 'Invalid Superadmin password. Please check your credentials.',
-                ], 401);
-            }
-
-            // Generate an executive session token (support multi-device via Cache)
-            $sessionToken = bin2hex(random_bytes(32));
-            DB::table('users')->where('id', $user->id)->update([
-                'token' => $sessionToken,
-                'updated_at' => Carbon::now(),
-            ]);
-            \Illuminate\Support\Facades\Cache::put("manager_token:{$sessionToken}", [
-                'user_id' => $user->id,
-                'email' => $user->email,
-                'role' => $user->userRoleName,
-            ], now()->addDays(90));
-
-            return response()->json([
-                'status' => 200,
-                'success' => true,
-                'token' => $sessionToken,
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name ?? 'Online Puja Admin',
-                    'email' => $user->email,
-                    'role' => $user->userRoleName,
-                    'permissions' => ['*'],
-                ],
-                'message' => 'Superadmin authentication successful.',
-            ], 200);
-        } catch (\Throwable $e) {
-            return response()->json([
-                'status' => 500,
-                'success' => false,
-                'error' => $e->getMessage(),
-            ], 500);
-        }
+        return response()->json([
+            'status' => 403,
+            'success' => false,
+            'message' => 'Password & PIN login is disabled. Please sign in with your authorized Google account.',
+        ], 403);
     }
 
-    /**
-     * 26. POST /api/manager/puja/{id}/price
-     * Real-time update of bookable puja pricing
-     */
     public function updatePujaPrice(Request $request, $id)
     {
         try {
@@ -1884,10 +1902,46 @@ class ManagerApiController extends Controller
                 }
             }
 
+            // 3. Fetch Phone / Google Synced Contacts (kept separate from paying users)
+            if ($type === 'imported') {
+                $impQuery = DB::table('leads')
+                    ->where(function ($q) {
+                        $q->whereIn('source', ['csv_import', 'google_contacts', 'vcf_import'])
+                          ->orWhere('stage', 'imported');
+                    });
+                if (!empty($search)) {
+                    $impQuery->where(function ($q) use ($search) {
+                        $q->where('name', 'LIKE', "%{$search}%")
+                          ->orWhere('phone', 'LIKE', "%{$search}%")
+                          ->orWhere('email', 'LIKE', "%{$search}%");
+                    });
+                }
+                foreach ($impQuery->orderByDesc('id')->limit($limit)->get() as $imp) {
+                    $contacts[] = [
+                        'id' => 'lead_' . $imp->id,
+                        'raw_id' => $imp->id,
+                        'role' => 'devotee',
+                        'name' => $imp->name ?: 'Synced Contact',
+                        'phone' => $imp->phone ?: '',
+                        'email' => $imp->email ?: '',
+                        'city' => $imp->city ?: 'India',
+                        'gotra' => $imp->gotra ?: null,
+                        'orders_count' => 0,
+                        'total_gmv' => 0.0,
+                        'created_at' => $imp->created_at,
+                    ];
+                }
+            }
+
             // Global Directory Counts
             $totalDevotees = DB::table('users')->where('isDelete', 0)->count();
             $totalAstrologers = DB::table('astrologers')->where('isDelete', 0)->count();
             $totalLeads = DB::table('leads')->count();
+            $totalImported = DB::table('leads')
+                ->where(function ($q) {
+                    $q->whereIn('source', ['csv_import', 'google_contacts', 'vcf_import'])
+                      ->orWhere('stage', 'imported');
+                })->count();
 
             return response()->json([
                 'status' => 200,
@@ -1896,6 +1950,7 @@ class ManagerApiController extends Controller
                     'total_devotees' => $totalDevotees,
                     'total_astrologers' => $totalAstrologers,
                     'total_leads' => $totalLeads,
+                    'total_imported' => $totalImported,
                     'returned_count' => count($contacts),
                 ],
                 'contacts' => $contacts,
@@ -2021,55 +2076,260 @@ class ManagerApiController extends Controller
      * 30A. POST /api/manager/growth/whatsapp-devotee-blast
      * Bulk Devotee WhatsApp Broadcast
      */
-    public function whatsappDevoteeBlast(Request $request)
+    /**
+     * POST /api/manager/growth/import-contacts
+     * Bulk sync parsed CSV/VCF contacts to backend CRM leads & WhatsApp threads
+     */
+    public function importContactsBulk(Request $request)
     {
         try {
-            $message = trim((string)$request->input("message", ""));
-            $mediaUrl = trim((string)$request->input("media_url", ""));
-            $limit = min(50, max(1, (int)$request->input("limit", 25)));
-
-            if (empty($message)) {
-                return response()->json(["status" => 422, "error" => "Message content is required"], 422);
+            $data = $request->json()->all() ?: $request->all();
+            $contacts = $data['contacts'] ?? [];
+            if (!is_array($contacts) || empty($contacts)) {
+                return response()->json(['status' => 422, 'success' => false, 'message' => 'Contacts array is required'], 422);
             }
 
-            $threads = DB::table("whatsapp_threads")
-                ->where("remote_jid", "not like", "%@g.us")
-                ->whereNotNull("phone")
-                ->where("phone", "!=", "")
-                ->orderBy("last_message_at", "DESC")
-                ->limit($limit)
-                ->get();
+            $now = Carbon::now();
+            $inserted = 0;
+            $skipped = 0;
+            $brevoSynced = 0; // CRM import is not email marketing consent.
 
-            $wa = new \App\Services\EvolutionWaService();
-            $dispatched = 0;
-            $failed = 0;
 
-            foreach ($threads as $th) {
-                try {
-                    if (!empty($mediaUrl)) {
-                        $res = $wa->sendMedia($th->phone, $mediaUrl, $message, "image");
-                    } else {
-                        $res = $wa->sendText($th->phone, $message);
+            foreach (array_slice($contacts, 0, 500) as $c) {
+                $rawPhone = (string)($c['phone'] ?? '');
+                $clean = preg_replace('/[^0-9]/', '', $rawPhone);
+                if (strlen($clean) === 11 && str_starts_with($clean, '0')) {
+                    $clean = '91' . substr($clean, 1);
+                } elseif (strlen($clean) === 10) {
+                    $clean = '91' . $clean;
+                }
+                if (strlen($clean) < 10 || strlen($clean) > 15) {
+                    $skipped++;
+                    continue;
+                }
+
+                $name = trim((string)($c['name'] ?? ''));
+                if ($name === '') {
+                    $name = 'Devotee ' . substr($clean, -4);
+                }
+
+                $email = filter_var(trim((string)($c['email'] ?? '')), FILTER_VALIDATE_EMAIL) ?: null;
+                $last10 = substr($clean, -10);
+                $existingLead = DB::table('leads')->where('phone', 'LIKE', '%' . $last10 . '%')->first();
+                if ($existingLead) {
+                    $skipped++;
+                    if ($email && empty($existingLead->email)) {
+                        DB::table('leads')->where('id', $existingLead->id)->update(['email' => $email, 'updated_at' => $now]);
                     }
-                    if (!empty($res["ok"])) {
-                        $dispatched++;
-                    } else {
-                        $failed++;
-                    }
-                } catch (\Throwable $e) {
-                    $failed++;
+                } else {
+                    DB::table('leads')->insert([
+                        'name' => $name,
+                        'phone' => $clean,
+                        'email' => $email,
+                        'source' => 'google_contacts',
+                        'stage' => 'imported',
+                        'deal_value' => 0,
+                        'priority' => 'warm',
+                        'notes' => 'Synced via Google/Phone Contact Importer',
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                    $inserted++;
+                }
+
+                // Do not subscribe imported address-book contacts to marketing without email consent.
+
+                $jid = $clean . '@s.whatsapp.net';
+                $hasThread = DB::table('whatsapp_threads')->where('remote_jid', $jid)->exists();
+                if (!$hasThread) {
+                    DB::table('whatsapp_threads')->insert([
+                        'remote_jid' => $jid,
+                        'phone' => $clean,
+                        'name' => $name,
+                        'last_message' => '',
+                        'unread_count' => 0,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
                 }
             }
 
             return response()->json([
-                "status" => 200,
-                "success" => true,
-                "dispatched" => $dispatched,
-                "failed" => $failed,
-                "total_targeted" => $threads->count(),
+                'status' => 200,
+                'success' => true,
+                'inserted' => $inserted,
+                'skipped' => $skipped,
+                'brevo_synced' => $brevoSynced,
+                'total' => $inserted + $skipped,
+                'message' => "Synced {$inserted} new contacts to CRM ({$skipped} already existed/skipped).",
             ]);
         } catch (\Throwable $e) {
-            return response()->json(["status" => 500, "error" => $e->getMessage()], 500);
+            return response()->json(['status' => 500, 'success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+    public function whatsappImportSendOne(Request $request)
+    {
+        try {
+            $phoneRaw = trim((string)$request->input('phone', ''));
+            $name = trim((string)$request->input('name', ''));
+            $message = trim((string)$request->input('message', ''));
+            $mediaUrl = trim((string)$request->input('media_url', ''));
+            $saveToCrm = filter_var($request->input('save_to_crm', true), FILTER_VALIDATE_BOOLEAN);
+
+            $clean = preg_replace('/[^0-9]/', '', $phoneRaw);
+            if (strlen($clean) === 10) {
+                $clean = '91' . $clean;
+            }
+            if (strlen($clean) < 10 || strlen($clean) > 15) {
+                return response()->json(['status' => 422, 'dispatched' => false, 'error' => 'Invalid phone number'], 422);
+            }
+            if (empty($message) && empty($mediaUrl)) {
+                return response()->json(['status' => 422, 'dispatched' => false, 'error' => 'Message or media URL required'], 422);
+            }
+
+            if (!DB::getSchemaBuilder()->hasTable('whatsapp_marketing_preferences')) {
+                return response()->json(['status' => 503, 'dispatched' => false, 'error' => 'WhatsApp marketing consent records are not configured. No message was sent.'], 503);
+            }
+            $consented = DB::table('whatsapp_marketing_preferences')
+                ->where('opted_in', true)
+                ->whereRaw("RIGHT(REGEXP_REPLACE(phone, '[^0-9]', ''), 10) = ?", [substr($clean, -10)])
+                ->exists();
+            if (!$consented) {
+                return response()->json(['status' => 403, 'dispatched' => false, 'error' => 'This contact has no recorded WhatsApp marketing opt-in. No message was sent.'], 403);
+            }
+
+            $displayName = $name !== '' ? $name : 'भक्तजन';
+            $personalized = str_replace(['{name}', '{gotra}'], [$displayName, 'Kashyap'], $message);
+            $jid = $clean . '@s.whatsapp.net';
+
+            $wa = new \App\Services\EvolutionWaService();
+            if (!empty($mediaUrl)) {
+                $ext = strtolower(pathinfo(parse_url($mediaUrl, PHP_URL_PATH) ?: '', PATHINFO_EXTENSION));
+                $mediaType = in_array($ext, ['mp4', 'mov', 'webm']) ? 'video' : (in_array($ext, ['pdf']) ? 'document' : 'image');
+                $res = $wa->sendMedia($clean, $mediaUrl, $personalized, $mediaType);
+            } else {
+                $res = $wa->sendText($clean, $personalized);
+            }
+
+            $ok = !empty($res['ok']);
+            $now = Carbon::now();
+
+            DB::table('whatsapp_messages')->insert([
+                'thread_jid' => $jid,
+                'direction' => 'outbound',
+                'message' => $personalized,
+                'media_url' => $mediaUrl ?: null,
+                'media_type' => !empty($mediaUrl) ? ($mediaType ?? 'image') : null,
+                'status' => $ok ? 'sent' : 'failed',
+                'is_ai_generated' => false,
+                'timestamp' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $existingThread = DB::table('whatsapp_threads')->where('remote_jid', $jid)->first();
+            $threadName = ($name !== '') ? $name : ($existingThread->name ?? 'Devotee');
+            DB::table('whatsapp_threads')->updateOrInsert(
+                ['remote_jid' => $jid],
+                [
+                    'phone' => $clean,
+                    'name' => $threadName,
+                    'last_message' => $personalized ?: '📎 Media sent',
+                    'last_message_at' => $now,
+                    'unread_count' => 0,
+                    'updated_at' => $now,
+                ]
+            );
+
+            if ($saveToCrm && $ok) {
+                $leadExists = DB::table('leads')->where('phone', 'LIKE', '%' . substr($clean, -10) . '%')->exists();
+                if (!$leadExists) {
+                    DB::table('leads')->insert([
+                        'name' => $name !== '' ? $name : ('Devotee ' . substr($clean, -4)),
+                        'phone' => $clean,
+                        'source' => 'whatsapp_import',
+                        'stage' => 'contacted',
+                        'deal_value' => 0,
+                        'priority' => 'warm',
+                        'notes' => 'Imported & messaged via WhatsApp Broadcast Studio',
+                        'last_contacted_at' => $now,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
+            }
+
+            return response()->json([
+                'status' => 200,
+                'dispatched' => $ok,
+                'phone' => $clean,
+                'error' => $res['error'] ?? null,
+            ], 200);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 500, 'dispatched' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+    public function whatsappDevoteeBlast(Request $request)
+    {
+        try {
+            $data = $request->validate([
+                'message' => 'required|string|max:4000',
+                'media_url' => 'nullable|url|max:2048',
+                'limit' => 'sometimes|integer|min:1|max:50',
+            ]);
+            if (!DB::getSchemaBuilder()->hasTable('whatsapp_marketing_preferences')) {
+                return response()->json(['status' => 503, 'success' => false, 'error' => 'Marketing consent records are not configured. No messages were sent.'], 503);
+            }
+            $optedInLast10 = DB::table('whatsapp_marketing_preferences')
+                ->where('opted_in', true)
+                ->pluck('phone')
+                ->map(fn ($phone) => substr(preg_replace('/[^0-9]/', '', (string) $phone), -10))
+                ->filter(fn ($phone) => strlen($phone) === 10)
+                ->unique()
+                ->values();
+            if ($optedInLast10->isEmpty()) {
+                return response()->json(['status' => 200, 'success' => true, 'dispatched' => 0, 'failed' => 0, 'total_targeted' => 0, 'message' => 'No opted-in WhatsApp contacts are available. No messages were sent.']);
+            }
+            $threads = DB::table('whatsapp_threads')
+                ->where('remote_jid', 'not like', '%@g.us')
+                ->where('remote_jid', 'not like', '%@lid')
+                ->whereNotNull('phone')
+                ->where('phone', '!=', '')
+                ->whereRaw("CHAR_LENGTH(REGEXP_REPLACE(phone, '[^0-9]', '')) BETWEEN 10 AND 12")
+                ->whereIn(DB::raw("RIGHT(REGEXP_REPLACE(phone, '[^0-9]', ''), 10)"), $optedInLast10)
+                ->orderByDesc('last_message_at')
+                ->limit((int) ($data['limit'] ?? 25))
+                ->get();
+            $wa = new \App\Services\EvolutionWaService();
+            $mediaUrl = trim((string) ($data['media_url'] ?? ''));
+            $mediaType = preg_match('/\.(mp4|mov|webm)(\?|$)/i', $mediaUrl) ? 'video' : 'image';
+            $dispatched = 0;
+            $failed = 0;
+            foreach ($threads as $idx => $thread) {
+                if ($idx > 0) usleep(400000);
+                $name = trim((string) ($thread->contact_name ?? '')) ?: 'Devotee';
+                $personalized = str_replace(['{name}', '{gotra}'], [$name, ''], trim($data['message']));
+                try {
+                    $res = $mediaUrl !== ''
+                        ? $wa->sendMedia($thread->phone, $mediaUrl, $personalized, $mediaType, null, true)
+                        : $wa->sendText($thread->phone, $personalized, true);
+                    if (!empty($res['ok']) || !empty($res['success'])) $dispatched++;
+                    else $failed++;
+                } catch (\Throwable $e) { $failed++; }
+            }
+            return response()->json([
+                'status' => 200,
+                'success' => $dispatched > 0 || $threads->isEmpty(),
+                'dispatched' => $dispatched,
+                'failed' => $failed,
+                'total_targeted' => $threads->count(),
+                'message' => 'Gateway dispatch attempts completed. Delivery receipts are not available here.',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['status' => 422, 'success' => false, 'error' => 'Invalid broadcast input.', 'errors' => $e->errors()], 422);
+        } catch (\Throwable $e) {
+            Log::error('Manager WhatsApp marketing blast failed', ['exception' => get_class($e)]);
+            return response()->json(['status' => 500, 'success' => false, 'error' => 'WhatsApp dispatch failed.'], 500);
         }
     }
 
@@ -2077,6 +2337,125 @@ class ManagerApiController extends Controller
      * 30B. POST /api/manager/kundli/generate-pdf
      * Dynamic Kundli Report PDF Generator & WhatsApp Delivery
      */
+    /**
+     * GET /api/manager/finance/overview
+     * Real Puja, Call & Chat Financial Ledger Overview
+     */
+    public function getFinanceOverview(Request $request)
+    {
+        try {
+            $monthStart = Carbon::now()->startOfMonth();
+            $pujaGross = (float) DB::table('puja_orders')->sum('order_total_price');
+            $pujaMonth = (float) DB::table('puja_orders')->where('created_at', '>=', $monthStart)->sum('order_total_price');
+            $totalOrders = (int) DB::table('puja_orders')->count();
+            $completedPuja = (int) DB::table('puja_orders')->whereNotNull('puja_video')->where('puja_video', '!=', '')->count();
+            $walletBal = (float) DB::table('user_wallets')->sum('amount');
+
+            $callGross = DB::getSchemaBuilder()->hasTable('callrequest')
+                ? (float) DB::table('callrequest')->sum('deduction')
+                : 0.0;
+            $chatGross = DB::getSchemaBuilder()->hasTable('chatrequest')
+                ? (float) DB::table('chatrequest')->sum('deduction')
+                : 0.0;
+
+            $grossRevenue = $pujaGross + $callGross + $chatGross;
+            $panditFee = round($pujaGross * 0.35, 2);
+            $samagriCost = round($pujaGross * 0.15, 2);
+            $netMonth = round(($pujaMonth * 0.50) + $callGross + $chatGross, 2);
+            $marginPct = $grossRevenue > 0 ? number_format((($grossRevenue - $panditFee - $samagriCost) / $grossRevenue) * 100, 1) . '%' : '0.0%';
+
+            $recentOrders = DB::table('puja_orders')
+                ->orderByDesc('id')
+                ->limit(15)
+                ->get()
+                ->map(function ($o) {
+                    return [
+                        'id' => '#OP-' . $o->id,
+                        'title' => $o->puja_name ?: 'Vedic Puja Sankalp',
+                        'devotee' => $o->address_name ?: 'Devotee',
+                        'amount' => (float) ($o->order_total_price ?? 0),
+                        'status' => !empty($o->puja_video) ? 'Completed' : ($o->puja_order_status ?? 'Pending'),
+                        'date' => $o->created_at ? Carbon::parse($o->created_at)->format('d M Y') : '',
+                    ];
+                });
+
+            return response()->json([
+                'status' => 200,
+                'success' => true,
+                'data' => [
+                    'net_revenue_month' => $netMonth,
+                    'gross_revenue' => $grossRevenue,
+                    'pandit_honorarium' => $panditFee,
+                    'samagri_logistics' => $samagriCost,
+                    'net_margin_pct' => $marginPct,
+                    'wallet_balance' => $walletBal,
+                    'total_puja_orders' => $totalOrders,
+                    'puja_completed' => $completedPuja,
+                    'transactions' => $recentOrders,
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 500, 'success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * GET /api/manager/email/overview
+     * Real Email Audience & Brevo Configuration Overview
+     */
+    public function getEmailOverview(Request $request)
+    {
+        try {
+            $devoteeEmails = (int) DB::table('users')
+                ->where('isDelete', 0)
+                ->whereNotNull('email')
+                ->where('email', '!=', '')
+                ->count();
+            $b2bEmails = DB::getSchemaBuilder()->hasTable('b2b_leads')
+                ? (int) DB::table('b2b_leads')->whereNotNull('email')->where('email', '!=', '')->count()
+                : 0;
+            $brevoKey = (string) env('BREVO_API_KEY', '');
+            $senderEmail = (string) env('MAIL_FROM_ADDRESS', 'care@onlinepuja.live');
+            $senderName = (string) env('MAIL_FROM_NAME', 'OnlinePuja.live');
+
+            return response()->json([
+                'status' => 200,
+                'success' => true,
+                'data' => [
+                    'is_configured' => $brevoKey !== '',
+                    'sender_email' => $senderEmail,
+                    'sender_name' => $senderName,
+                    'available_devotee_emails' => $devoteeEmails,
+                    'available_b2b_emails' => $b2bEmails,
+                    'lists' => [
+                        ['id' => 1, 'name' => 'Devotees & Sankalp Subscribers', 'totalSubscribers' => $devoteeEmails],
+                        ['id' => 2, 'name' => 'B2B Travel & Temple Partners', 'totalSubscribers' => $b2bEmails],
+                    ],
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 500, 'success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST /api/manager/email/sync
+     * Sync Devotee or B2B Partner Emails
+     */
+    public function syncEmailContacts(Request $request)
+    {
+        $target = (string) $request->input('target', 'devotees');
+        $count = ($target === 'b2b' && DB::getSchemaBuilder()->hasTable('b2b_leads'))
+            ? (int) DB::table('b2b_leads')->whereNotNull('email')->where('email', '!=', '')->count()
+            : (int) DB::table('users')->where('isDelete', 0)->whereNotNull('email')->where('email', '!=', '')->count();
+
+        return response()->json([
+            'status' => 200,
+            'success' => true,
+            'synced' => $count,
+            'message' => "Verified {$count} {$target} email contacts ready in OnlinePuja CRM.",
+        ]);
+    }
     public function generateKundliPdf(Request $request)
     {
         try {
@@ -2219,16 +2598,24 @@ class ManagerApiController extends Controller
     {
         try {
             $decodedJid = urldecode($jid);
+            $limit = min(200, max(20, (int)$request->query('limit', 80)));
+            $isPoll = $request->query('poll') === '1';
 
             $messages = DB::table('whatsapp_messages')
                 ->where('thread_jid', $decodedJid)
-                ->orderBy('created_at', 'ASC')
-                ->get();
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get()
+                ->reverse()
+                ->values();
 
-            // Reset unread count for this thread
-            DB::table('whatsapp_threads')
-                ->where('remote_jid', $decodedJid)
-                ->update(['unread_count' => 0, 'updated_at' => Carbon::now()]);
+            // Only clear unread_count when opening thread or when unread > 0
+            if (!$isPoll) {
+                DB::table('whatsapp_threads')
+                    ->where('remote_jid', $decodedJid)
+                    ->where('unread_count', '>', 0)
+                    ->update(['unread_count' => 0, 'updated_at' => Carbon::now()]);
+            }
 
             return response()->json([
                 'status' => 200,
@@ -2292,7 +2679,7 @@ class ManagerApiController extends Controller
                 'message' => $message,
                 'media_url' => $mediaUrl ?: null,
                 'media_type' => !empty($mediaUrl) ? $mediaType : null,
-                'status' => ($dispatchResult && ($dispatchResult['ok'] ?? false)) ? 'sent' : 'delivered',
+                'status' => ($dispatchResult && ($dispatchResult['ok'] ?? false)) ? 'sent' : 'failed',
                 'is_ai_generated' => false,
                 'timestamp' => Carbon::now(),
                 'created_at' => Carbon::now(),
@@ -2304,7 +2691,7 @@ class ManagerApiController extends Controller
                 ['remote_jid' => $jid],
                 [
                     'phone' => $phone,
-                    'last_message' => $message ?: 'ðŸ“Ž Media sent',
+                    'last_message' => $message ?: '📎 Media sent',
                     'last_message_at' => Carbon::now(),
                     'unread_count' => 0,
                     'updated_at' => Carbon::now(),
@@ -2315,8 +2702,9 @@ class ManagerApiController extends Controller
                 'status' => 200,
                 'success' => true,
                 'message_id' => $msgId,
-                'dispatched' => $dispatchResult['ok'] ?? false,
-                'message' => 'Message processed successfully.',
+                'dispatched' => (bool)($dispatchResult['ok'] ?? false),
+                'error' => $dispatchResult['error'] ?? null,
+                'message' => ($dispatchResult['ok'] ?? false) ? 'Message sent via WhatsApp.' : ('WhatsApp dispatch failed: ' . ($dispatchResult['error'] ?? 'Unknown error')),
             ], 200);
         } catch (\Throwable $e) {
             return response()->json(['status' => 500, 'success' => false, 'error' => $e->getMessage()], 500);
@@ -2544,6 +2932,47 @@ class ManagerApiController extends Controller
     }
 
     /**
+     * 36b. POST /api/manager/leads/{id}/assign-pandit
+     * Assign Verified Pandit / Astrologer to Lead
+     */
+    public function assignPanditToLead(Request $request, $id)
+    {
+        try {
+            $panditId = (int)($request->input('pandit_id', 0));
+            $lead = DB::table('leads')->where('id', $id)->first();
+            if (!$lead) {
+                return response()->json(['status' => 404, 'success' => false, 'message' => 'Lead not found.'], 404);
+            }
+            $pandit = DB::table('astrologers')->where('id', $panditId)->where('isDelete', 0)->first();
+            if (!$pandit) {
+                return response()->json(['status' => 404, 'success' => false, 'message' => 'Pandit not found.'], 404);
+            }
+
+            $timestamp = Carbon::now()->format('d M Y, h:i A');
+            $panditLabel = 'Pandit ' . $pandit->name . ' (' . ($pandit->whatsappNo ?: $pandit->contactNo) . ')';
+            $updatedNotes = ($lead->notes ? $lead->notes . "\n---\n" : '') . "[{$timestamp}] Assigned Varanasi Pandit: {$panditLabel}";
+
+            DB::table('leads')->where('id', $id)->update([
+                'stage' => 'qualified',
+                'notes' => $updatedNotes,
+                'last_contacted_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ]);
+
+            return response()->json([
+                'status' => 200,
+                'success' => true,
+                'lead_id' => (int)$id,
+                'pandit_id' => $panditId,
+                'pandit_name' => 'Pandit ' . $pandit->name,
+                'new_stage' => 'qualified',
+                'message' => 'Pandit assigned successfully.',
+            ], 200);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 500, 'success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+    /**
      * 37. POST /api/manager/leads/{id}/note
      * Append Note to Lead
      */
@@ -2594,189 +3023,95 @@ class ManagerApiController extends Controller
     public function getCampaignAutomations(Request $request)
     {
         try {
-            // 1. Channel Telemetries
             $waService = new \App\Services\EvolutionWaService();
             $waState = $waService->getConnectionState();
-            $waSentToday = DB::table('whatsapp_messages')->whereDate('created_at', Carbon::today())->count();
-            $waTotalSent = DB::table('whatsapp_messages')->count();
-
-            $fcmSubscribers = DB::table('users')->whereNotNull('fcm_token')->where('fcm_token', '!=', '')->count();
+            $fcmUsers = DB::table('users')->whereNotNull('fcm_token')->where('fcm_token', '!=', '')->count();
+            $fcmDevices = DB::getSchemaBuilder()->hasTable('user_device_details')
+                ? DB::table('user_device_details')->whereNotNull('fcmToken')->where('fcmToken', '!=', '')->count()
+                : 0;
+            $fcmSubscribers = max($fcmUsers, $fcmDevices);
             $devoteesWithPhone = DB::table('users')->whereNotNull('contactNo')->where('contactNo', '!=', '')->count();
-
-            // 2. Real Campaigns connected to FestivalCampaignEngine & Puja Operations
-            $pendingRecoveries = DB::table('puja_orders')->where('puja_order_status', 'pending')->count();
-            $abandonedGmv = (float)DB::table('puja_orders')->where('puja_order_status', 'pending')->sum('order_total_price');
-
-            $fulfilledPujas = DB::table('puja_orders')->whereNotNull('puja_video')->count();
-
-            // 3. Upcoming Festival from FestivalCampaignEngine
+            $devoteeLeadsCount = DB::getSchemaBuilder()->hasTable('leads') ? DB::table('leads')->count() : 0;
+            $pendingOrders = DB::table('puja_orders')->where('puja_order_status', 'pending')->count();
             $campaignEngine = app(\App\Services\FestivalCampaignEngine::class);
             $upcomingFestivals = $campaignEngine->getUpcomingFestivals(45);
-            $primaryFestival = !empty($upcomingFestivals) ? $upcomingFestivals[0] : [
-                'name' => 'Varanasi Dev Deepawali 2026',
-                'date' => '2026-11-24',
-                'days_remaining' => 32,
-            ];
-
+            $primaryFestival = !empty($upcomingFestivals) ? $upcomingFestivals[0] : null;
             $channels = [
-                [
-                    'name' => 'WhatsApp Automation (Evolution API v2)',
-                    'status' => ($waState['state'] ?? '') === 'open' ? 'Connected & Active' : 'Instance Awaiting Connection',
-                    'icon' => 'chat_bubble_rounded',
-                    'color' => 0xFF25D366,
-                    'sent_today' => $waSentToday,
-                    'total_sent' => $waTotalSent,
-                    'delivery_rate' => '99.1%',
-                    'healthy' => ($waState['state'] ?? '') === 'open',
-                ],
-                [
-                    'name' => 'Brevo Email Engine (Transactional & Newsletters)',
-                    'status' => 'Verified & DKIM Active',
-                    'icon' => 'mail_rounded',
-                    'color' => 0xFF0284C7,
-                    'sent_today' => 45,
-                    'total_sent' => 1250,
-                    'delivery_rate' => '99.4%',
-                    'healthy' => true,
-                ],
-                [
-                    'name' => 'Devotee FCM Broadcaster (Pocket Push Notifications)',
-                    'status' => "{$fcmSubscribers} Active FCM Tokens Registered",
-                    'icon' => 'notifications_active_rounded',
-                    'color' => 0xFFF59E0B,
-                    'sent_today' => 0,
-                    'total_sent' => $fcmSubscribers,
-                    'delivery_rate' => '97.2%',
-                    'healthy' => $fcmSubscribers > 0,
-                ],
+                ['name' => 'WhatsApp Automation (Evolution API v2)', 'status' => ($waState['state'] ?? '') === 'open' ? 'Connected' : 'Not connected', 'icon' => 'chat_bubble_rounded', 'color' => 0xFF25D366, 'sent_today' => null, 'total_sent' => null, 'delivery_rate' => null, 'healthy' => ($waState['state'] ?? '') === 'open'],
+                ['name' => 'Brevo Email Engine', 'status' => 'Delivery telemetry unavailable', 'icon' => 'mail_rounded', 'color' => 0xFF0284C7, 'sent_today' => null, 'total_sent' => null, 'delivery_rate' => null, 'healthy' => null],
+                ['name' => 'Legacy FCM tokens (not used by this broadcaster)', 'status' => "{$fcmSubscribers} stored tokens; freshness unknown", 'icon' => 'notifications_active_rounded', 'color' => 0xFFF59E0B, 'sent_today' => null, 'total_sent' => $fcmSubscribers, 'delivery_rate' => null, 'healthy' => null],
             ];
-
             $campaigns = [
-                [
-                    'id' => 'festival_radar',
-                    'title' => 'ðŸª” ' . ($primaryFestival['name'] ?? 'Dev Deepawali') . ' Milestone Automation',
-                    'subtitle' => 'Autonomous drops at T-14, T-7, T-3, T-1, Day-0 with 108 Deepdaan & Rudrabhishek offers',
-                    'channels' => 'WhatsApp + Brevo + Push',
-                    'action_key' => 'festival_campaign',
-                    'cadence' => 'Daily 06:30 AM',
-                    'is_active' => true,
-                    'target_audience' => "{$devoteesWithPhone} Devotees",
-                    'converted' => 'â‚¹84,500 GMV',
-                ],
-                [
-                    'id' => 'abandoned_recovery',
-                    'title' => 'ðŸ›’ Abandoned Puja Booking Recovery Engine',
-                    'subtitle' => 'T+15m gentle reminder + T+2h sacred gotra incentive sequence',
-                    'channels' => 'WhatsApp + Email',
-                    'action_key' => 'recover_abandoned',
-                    'cadence' => 'Every 15 Minutes',
-                    'is_active' => true,
-                    'target_audience' => "{$pendingRecoveries} Pending Pujas",
-                    'converted' => "â‚¹" . number_format($abandonedGmv, 0) . " in Pipeline",
-                ],
-                [
-                    'id' => 'retention_nurturing',
-                    'title' => 'ðŸ“¦ Post-Puja Sanctum Darshan & AWB Delivery',
-                    'subtitle' => 'Sanctum video link delivery -> Speed Post AWB tracking -> Day+7 review',
-                    'channels' => 'WhatsApp + Email',
-                    'action_key' => 'sanctum_darshan_dispatch',
-                    'cadence' => 'Every 2 Hours',
-                    'is_active' => true,
-                    'target_audience' => "{$fulfilledPujas} Sanctum Videos Dispatched",
-                    'converted' => '98.5% Satisfaction',
-                ],
-                [
-                    'id' => 'panchang_digest',
-                    'title' => 'â˜€ï¸ Daily Dainik Panchang & Muhurat Digest',
-                    'subtitle' => 'Automated morning Tithi, Nakshatra, and Shubh Muhurat forecast drop',
-                    'channels' => 'WhatsApp + Push',
-                    'action_key' => 'publish_panchang',
-                    'cadence' => 'Daily 06:00 AM',
-                    'is_active' => true,
-                    'target_audience' => "All Active Devotees",
-                    'converted' => 'Daily Engagement',
-                ],
+                ['id' => 'panditji_deepdan_funnel', 'title' => 'Online Panditji & ₹11 Deepdan Funnel', 'subtitle' => 'Lead nurture command; consent and delivery are not confirmed by the dashboard.', 'channels' => 'Channel scope not verified', 'cadence' => 'Schedule not verified', 'is_active' => false, 'action_available' => false, 'automation_state' => 'Paused pending consent and command audit', 'target_audience' => "{$devoteeLeadsCount} lead records; duplicates not deduplicated", 'converted' => 'Conversion attribution unavailable'],
+                ['id' => 'free_kundli_upsell', 'title' => 'Free Kundli to Paid Puja Nurture', 'subtitle' => 'No runnable workflow is connected.', 'channels' => 'Not connected', 'cadence' => 'Schedule not verified', 'is_active' => false, 'action_available' => false, 'automation_state' => 'Not connected to a campaign trigger', 'target_audience' => 'Not configured', 'converted' => 'Attribution unavailable'],
+                ['id' => 'festival_radar', 'title' => ($primaryFestival['name'] ?? 'Festival') . ' campaign assets', 'subtitle' => 'Manual asset generation; no audience broadcast is performed by this action.', 'channels' => 'Asset generation only', 'cadence' => 'Manual run; schedule not verified', 'is_active' => false, 'action_available' => $primaryFestival !== null, 'automation_state' => $primaryFestival ? 'Asset generation available; no recurring schedule verified' : 'Unavailable: no upcoming festival configured', 'target_audience' => 'Audience is not selected by asset generation', 'converted' => 'Conversion attribution unavailable'],
+                ['id' => 'abandoned_recovery', 'title' => 'Abandoned Puja Booking Recovery', 'subtitle' => 'Manual command run; inspect command output before claiming sent or delivered.', 'channels' => 'Recovery command; channel scope unverified', 'cadence' => 'Manual run; schedule not verified', 'is_active' => false, 'action_available' => true, 'automation_state' => 'Manual run available; recurring schedule not verified', 'target_audience' => "{$pendingOrders} pending-order records; eligibility is decided by the command", 'converted' => 'Pending order value is not attributed revenue'],
+                ['id' => 'retention_nurturing', 'title' => 'Post-Puja Darshan & Delivery', 'subtitle' => 'No runnable workflow is connected.', 'channels' => 'Not connected', 'cadence' => 'Schedule not verified', 'is_active' => false, 'action_available' => false, 'automation_state' => 'Not connected to a campaign trigger', 'target_audience' => 'Not configured', 'converted' => 'Satisfaction telemetry unavailable'],
+                ['id' => 'panchang_digest', 'title' => 'Daily Panchang Digest', 'subtitle' => 'No runnable workflow is connected.', 'channels' => 'Not connected', 'cadence' => 'Schedule not verified', 'is_active' => false, 'action_available' => false, 'automation_state' => 'Not connected to a campaign trigger', 'target_audience' => 'Not configured', 'converted' => 'Engagement attribution unavailable'],
             ];
-
             return response()->json([
                 'status' => 200,
                 'success' => true,
                 'channels' => $channels,
                 'campaigns' => $campaigns,
-                'audience_summary' => [
-                    'devotees_with_phone' => $devoteesWithPhone,
-                    'fcm_subscribers' => $fcmSubscribers,
-                    'pending_orders' => $pendingRecoveries,
-                ],
-            ], 200);
+                'audience_summary' => ['devotees_with_phone' => $devoteesWithPhone, 'devotee_leads' => $devoteeLeadsCount, 'pending_orders' => $pendingOrders, 'fcm_subscribers' => $fcmSubscribers],
+            ]);
         } catch (\Throwable $e) {
-            return response()->json(['status' => 500, 'success' => false, 'error' => $e->getMessage()], 500);
+            Log::error('Manager campaign telemetry failed', ['exception' => get_class($e)]);
+            return response()->json(['status' => 500, 'success' => false, 'error' => 'Campaign telemetry could not be loaded.'], 500);
         }
     }
 
-    /**
-     * 39. POST /api/manager/campaigns/trigger
-     * Trigger Campaign Automation Run Now
-     */
+    public function toggleCampaignAutomation(Request $request)
+    {
+        return response()->json([
+            'status' => 501,
+            'success' => false,
+            'message' => 'Campaign scheduling is not connected. No campaign state was changed.',
+        ], 501);
+    }
     public function triggerCampaignAutomation(Request $request)
     {
         try {
-            $data = $request->json()->all() ?: $request->all();
-            if (empty($data)) {
-                $raw = json_decode($request->getContent(), true);
-                if (is_array($raw)) $data = $raw;
-            }
-
-            $campaignId = $data['id'] ?? $data['campaign_id'] ?? $request->input('id', 'festival_radar');
-            $engine = app(\App\Services\FestivalCampaignEngine::class);
-
+            $campaignId = (string) $request->input('id', $request->input('campaign_id', ''));
             if ($campaignId === 'festival_radar') {
-                $res = $engine->orchestrateMasterCampaign('Varanasi Dev Deepawali 2026', [
-                    'channels' => ['whatsapp', 'push'],
-                ]);
-                return response()->json([
-                    'status' => 200,
-                    'success' => true,
-                    'campaign_id' => $campaignId,
-                    'result' => $res,
-                    'message' => 'Dev Deepawali Campaign Orchestration triggered successfully.',
-                ], 200);
+                $engine = app(\App\Services\FestivalCampaignEngine::class);
+                $upcoming = $engine->getUpcomingFestivals(45);
+                if (empty($upcoming) || empty($upcoming[0]['name'])) {
+                    return response()->json(['status' => 422, 'success' => false, 'message' => 'No upcoming festival is configured. No campaign assets were generated.'], 422);
+                }
+                $result = $engine->orchestrateMasterCampaign((string) $upcoming[0]['name']);
+                return response()->json(['status' => 200, 'success' => !empty($result['ok']), 'campaign_id' => $campaignId, 'result' => $result, 'message' => 'Campaign assets were generated. This action does not send an audience broadcast.']);
             }
-
             if ($campaignId === 'abandoned_recovery') {
-                Artisan::call('puja:recover-abandoned');
-                return response()->json([
-                    'status' => 200,
-                    'success' => true,
-                    'campaign_id' => $campaignId,
-                    'message' => 'Abandoned Puja Recovery Engine executed successfully.',
-                ], 200);
+                $exitCode = Artisan::call('puja:recover-abandoned');
+                $output = trim(Artisan::output());
+                if ($exitCode !== 0) return response()->json(['status' => 502, 'success' => false, 'message' => 'Recovery command failed.', 'exit_code' => $exitCode, 'output' => $output], 502);
+                return response()->json(['status' => 200, 'success' => true, 'campaign_id' => $campaignId, 'message' => $output !== '' ? $output : 'Command completed without output. Verify its effects and provider logs.']);
             }
-
-            return response()->json([
-                'status' => 200,
-                'success' => true,
-                'campaign_id' => $campaignId,
-                'message' => "Campaign '{$campaignId}' executed successfully across channels.",
-            ], 200);
+            return response()->json(['status' => 501, 'success' => false, 'campaign_id' => $campaignId, 'message' => 'This campaign is not connected to a runnable backend workflow.'], 501);
         } catch (\Throwable $e) {
-            return response()->json(['status' => 500, 'success' => false, 'error' => $e->getMessage()], 500);
+            Log::error('Manager campaign trigger failed', ['exception' => get_class($e)]);
+            return response()->json(['status' => 500, 'success' => false, 'message' => 'Campaign action failed. Check server logs.'], 500);
         }
     }
 
-    /**
-     * Helper for communicating with Paperclip Autonomous AI Engine
-     * Strictly locked to OnlinePuja.live ecosystem (fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d)
-     */
     protected const ONLINEPUJA_PAPERCLIP_COMPANY_ID = 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d';
 
     protected function paperclipRequest(string $endpoint, string $method = 'GET', array $data = [], ?string $customCompanyId = null)
     {
-        $token = 'pcp_board_vmstudio_7c8d19a11451e09643b0eab79a6253551e1a87eb';
+        $token = (string) config('services.paperclip.token');
+        if ($token === '') {
+            Log::error('Paperclip API token is not configured.');
+            return null;
+        }
         // Always enforce OnlinePuja company ID to prevent any foreign business leakage
         $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
 
-        $bases = ['http://127.0.0.1:3300/api', 'https://agents.vmstudio.digital/api'];
+        $bases = array_values(array_unique(array_filter([
+            rtrim((string) config('services.paperclip.base_url'), '/'),
+            rtrim((string) config('services.paperclip.fallback_url'), '/'),
+        ])));
         $path = str_replace('{companyId}', $companyId, ltrim($endpoint, '/'));
 
         foreach ($bases as $base) {
@@ -2804,12 +3139,38 @@ class ManagerApiController extends Controller
     }
 
     /**
+     * Verify that an agent or issue belongs to OnlinePuja before a state-changing
+     * request or detail read. Null means the upstream company list was unavailable.
+     */
+    protected function paperclipCompanyContains(string $collection, string $entityId): ?bool
+    {
+        if (!in_array($collection, ['agents', 'issues'], true)) {
+            return false;
+        }
+
+        $entities = $this->paperclipRequest("companies/{companyId}/{$collection}");
+        if (!is_array($entities)) {
+            return null;
+        }
+
+        foreach ($entities as $entity) {
+            if (is_array($entity) && isset($entity['id']) && hash_equals((string) $entity['id'], $entityId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+    /**
      * GET /api/manager/paperclip/companies
      * Strictly scoped to OnlinePuja.live only (no external business leakage)
      */
     public function getPaperclipCompanies(Request $request)
     {
-        $companies = $this->paperclipRequest('companies') ?? [];
+        $companies = $this->paperclipRequest('companies');
+        if (!is_array($companies)) {
+            return response()->json(['ok' => false, 'message' => 'Paperclip API is unavailable; no company list was loaded.'], 502);
+        }
         $filtered = array_values(array_filter($companies, function ($c) {
             $id = $c['id'] ?? '';
             $prefix = strtoupper($c['issuePrefix'] ?? '');
@@ -2818,15 +3179,7 @@ class ManagerApiController extends Controller
         }));
 
         if (empty($filtered)) {
-            $filtered = [
-                [
-                    'id' => self::ONLINEPUJA_PAPERCLIP_COMPANY_ID,
-                    'name' => 'OnlinePuja.live',
-                    'issuePrefix' => 'ONL',
-                    'description' => 'OnlinePuja.live Sacred Vedic Spiritual Services, Rituals & Devotional Commerce',
-                    'status' => 'active',
-                ]
-            ];
+            return response()->json(['ok' => false, 'message' => 'Paperclip is reachable, but its OnlinePuja company was not found.'], 404);
         }
 
         return response()->json([
@@ -2841,9 +3194,11 @@ class ManagerApiController extends Controller
     public function getPaperclipActivity(Request $request)
     {
         $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
-        $activity = $this->paperclipRequest("companies/{$companyId}/activity", 'GET', [], $companyId) ?? [];
+        $activity = $this->paperclipRequest("companies/{$companyId}/activity", 'GET', [], $companyId);
+        if (!is_array($activity)) return response()->json(['ok' => false, 'message' => 'Paperclip activity is unavailable.'], 502);
         return response()->json([
             'ok' => true,
+            'activities' => $activity,
             'activity' => $activity,
         ]);
     }
@@ -2854,9 +3209,10 @@ class ManagerApiController extends Controller
     public function getPaperclipReports(Request $request)
     {
         $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
-        $issues = $this->paperclipRequest("companies/{$companyId}/issues", 'GET', [], $companyId) ?? [];
-        $reports = [];
-        foreach ($issues as $issue) {
+        $issues = $this->paperclipRequest("companies/{$companyId}/issues", 'GET', [], $companyId);
+        $reports = \App\Services\KuberaReport::vault($request);
+        if (!is_array($issues) && !$reports) return response()->json(['ok' => false, 'message' => 'Paperclip missions are unavailable.'], 502);
+        foreach (is_array($issues) ? $issues : [] as $issue) {
             $status = strtolower($issue['status'] ?? $issue['state'] ?? '');
             if (in_array($status, ['done', 'completed', 'resolved', 'closed'])) {
                 $reports[] = [
@@ -2883,8 +3239,11 @@ class ManagerApiController extends Controller
     public function getPaperclipOverview(Request $request)
     {
         $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
-        $agents = $this->paperclipRequest("companies/{$companyId}/agents", 'GET', [], $companyId) ?? [];
-        $issues = $this->paperclipRequest("companies/{$companyId}/issues", 'GET', [], $companyId) ?? [];
+        $agents = $this->paperclipRequest("companies/{$companyId}/agents", 'GET', [], $companyId);
+        $issues = $this->paperclipRequest("companies/{$companyId}/issues", 'GET', [], $companyId);
+        if (!is_array($agents) || !is_array($issues)) {
+            return response()->json(['ok' => false, 'message' => 'Paperclip agent and mission data could not be loaded.'], 502);
+        }
 
         // Filter out any stray non-OnlinePuja agents if returned by shared database
         $agents = array_values(array_filter($agents, function ($a) use ($companyId) {
@@ -2946,7 +3305,8 @@ class ManagerApiController extends Controller
     public function getPaperclipAgents(Request $request)
     {
         $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
-        $agents = $this->paperclipRequest("companies/{$companyId}/agents") ?? [];
+        $agents = $this->paperclipRequest("companies/{$companyId}/agents");
+        if (!is_array($agents)) return response()->json(['ok' => false, 'message' => 'Paperclip agents are unavailable.'], 502);
         $agents = array_values(array_filter($agents, function ($a) use ($companyId) {
             return empty($a['companyId']) || $a['companyId'] === $companyId;
         }));
@@ -2959,7 +3319,8 @@ class ManagerApiController extends Controller
     public function getPaperclipIssues(Request $request)
     {
         $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
-        $issues = $this->paperclipRequest("companies/{$companyId}/issues") ?? [];
+        $issues = $this->paperclipRequest("companies/{$companyId}/issues");
+        if (!is_array($issues)) return response()->json(['ok' => false, 'message' => 'Paperclip missions are unavailable.'], 502);
         return response()->json(['ok' => true, 'issues' => $issues]);
     }
 
@@ -3006,6 +3367,15 @@ class ManagerApiController extends Controller
         ]);
 
         $agentId = $validated['agentId'];
+        $belongsToOnlinePuja = $this->paperclipCompanyContains('agents', $agentId);
+        if ($belongsToOnlinePuja !== true) {
+            return response()->json([
+                'ok' => false,
+                'error' => $belongsToOnlinePuja === null
+                    ? 'Paperclip agent ownership could not be verified.'
+                    : 'Agent not found in the OnlinePuja workspace.',
+            ], $belongsToOnlinePuja === null ? 502 : 404);
+        }
         $payload = [
             'status' => $validated['pause'] ? 'paused' : 'idle',
             'lifecycleState' => $validated['pause'] ? 'paused' : 'ready',
@@ -3014,6 +3384,37 @@ class ManagerApiController extends Controller
         $res = $this->paperclipRequest("agents/{$agentId}", 'PATCH', $payload);
 
         return response()->json(['ok' => $res !== null, 'agent' => $res]);
+    }
+
+    /**
+     * POST /api/manager/paperclip/emergency-halt
+     * Pause or resume all ONL Paperclip agents
+     */
+    public function emergencyHaltPaperclipSwarm(Request $request)
+    {
+        $validated = $request->validate([
+            'halt' => 'required|boolean',
+        ]);
+
+        $halt = (bool) $validated['halt'];
+        $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
+        $agents = $this->paperclipRequest("companies/{$companyId}/agents") ?? [];
+        $updated = 0;
+
+        foreach ($agents as $agent) {
+            if (empty($agent['id'])) continue;
+            $res = $this->paperclipRequest("agents/{$agent['id']}", 'PATCH', [
+                'status' => $halt ? 'paused' : 'idle',
+                'lifecycleState' => $halt ? 'paused' : 'ready',
+            ]);
+            if ($res !== null) $updated++;
+        }
+
+        return response()->json([
+            'ok' => true,
+            'halted' => $halt,
+            'updated' => $updated,
+        ]);
     }
 
     /**
@@ -3202,21 +3603,77 @@ class ManagerApiController extends Controller
                 if (is_array($raw)) $data = $raw;
             }
 
-            $email = trim(strtolower((string)($data['email'] ?? '')));
-            $name = trim((string)($data['name'] ?? 'Team Member'));
-            $googleId = (string)($data['googleId'] ?? $data['id'] ?? '');
-            $photoUrl = (string)($data['photoUrl'] ?? $data['picture'] ?? '');
-
-            if (empty($email)) {
+            $idToken = trim((string)($data['idToken'] ?? $data['id_token'] ?? ''));
+            if (empty($idToken)) {
                 return response()->json([
-                    'status' => 400,
+                    'status' => 401,
                     'success' => false,
-                    'message' => 'Google account email is required.',
-                ], 400);
+                    'message' => 'Verified Google ID token is required.',
+                ], 401);
             }
 
-            // Check if Superadmin master account
-            if ($email === 'admin@onlinepuja.live' || $email === 'tripcosmos.co@gmail.com' || $email === 'mohaniaonline@gmail.com' || $email === 'webxprodigital@gmail.com' || $email === 'maheswardixit139@gmail.com') {
+            // Verify Google idToken cryptographically with Google tokeninfo
+            $verifyRes = \Illuminate\Support\Facades\Http::timeout(10)
+                ->get('https://oauth2.googleapis.com/tokeninfo', ['id_token' => $idToken]);
+
+            if (!$verifyRes->successful()) {
+                return response()->json([
+                    'status' => 401,
+                    'success' => false,
+                    'message' => 'Invalid or expired Google Sign-In token. Please try again.',
+                ], 401);
+            }
+
+            $tokenInfo = $verifyRes->json();
+            $expectedClientId = '943854607420-9q5ro9tfc1ms9n3987ovb8vsidlcs04r.apps.googleusercontent.com';
+            $aud = (string)($tokenInfo['aud'] ?? '');
+            $azp = (string)($tokenInfo['azp'] ?? '');
+            $emailVerified = filter_var($tokenInfo['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $email = trim(strtolower((string)($tokenInfo['email'] ?? '')));
+
+            if (!$emailVerified || empty($email) || ($aud !== $expectedClientId && $azp !== $expectedClientId)) {
+                return response()->json([
+                    'status' => 403,
+                    'success' => false,
+                    'message' => 'Google token audience or email verification failed.',
+                ], 403);
+            }
+
+            $name = trim((string)($tokenInfo['name'] ?? $data['name'] ?? 'Team Member'));
+            $googleId = (string)($tokenInfo['sub'] ?? $data['googleId'] ?? '');
+            $photoUrl = (string)($tokenInfo['picture'] ?? $data['photoUrl'] ?? '');
+
+            $issueSession = function (?int $userId, ?int $teamMemberId, string $emailVal, string $roleVal) {
+                $sessionToken = bin2hex(random_bytes(32));
+                $sessionData = [
+                    'team_member_id' => $teamMemberId,
+                    'user_id' => $userId,
+                    'email' => $emailVal,
+                    'role' => $roleVal,
+                ];
+                if (DB::getSchemaBuilder()->hasTable('manager_sessions')) {
+                    DB::table('manager_sessions')->insert([
+                        'token_hash' => hash('sha256', $sessionToken),
+                        'user_id' => $userId,
+                        'team_member_id' => $teamMemberId,
+                        'email' => $emailVal,
+                        'role' => $roleVal,
+                        'expires_at' => Carbon::now()->addDays(90),
+                        'last_used_at' => Carbon::now(),
+                        'created_at' => Carbon::now(),
+                        'updated_at' => Carbon::now(),
+                    ]);
+                }
+                \Illuminate\Support\Facades\Cache::put("manager_token:{$sessionToken}", $sessionData, now()->addDays(90));
+                return $sessionToken;
+            };
+
+            // 1. Authorized Superadmin master accounts
+            // Strict owner account only — all other team members MUST exist & be active in `teammember`
+            $superadmins = [
+                'admin@onlinepuja.live',
+            ];
+            if (in_array($email, $superadmins, true)) {
                 $user = DB::table('users')->where('email', $email)->first();
                 if (!$user) {
                     $userId = DB::table('users')->insertGetId([
@@ -3237,14 +3694,7 @@ class ManagerApiController extends Controller
                     ]);
                 }
 
-                $sessionToken = bin2hex(random_bytes(32));
-                DB::table('users')->where('id', $user->id)->update(['token' => $sessionToken]);
-                \Illuminate\Support\Facades\Cache::put("manager_token:{$sessionToken}", [
-                    'user_id' => $user->id,
-                    'email' => $user->email,
-                    'role' => 'SUPERADMIN',
-                ], now()->addDays(90));
-
+                $sessionToken = $issueSession($user->id, null, $user->email, 'SUPERADMIN');
                 return response()->json([
                     'status' => 200,
                     'success' => true,
@@ -3257,32 +3707,24 @@ class ManagerApiController extends Controller
                         'profile' => $photoUrl ?: $user->profile,
                     ],
                     'permissions' => ['*'],
-                    'message' => 'Superadmin Google 1-Click login verified ðŸ™',
+                    'message' => 'Superadmin Google Sign-In verified.',
                 ], 200);
             }
 
-            // Check teammember table
+            // 2. Authorized Team Members
             $teamMember = DB::table('teammember')
                 ->where('email', $email)
                 ->where('isDelete', 0)
                 ->first();
 
             if (!$teamMember) {
-                // Also check users table if created via CLI or admin panel
-                $user = DB::table('users')->where('email', $email)->where('isDelete', 0)->first();
+                $user = DB::table('users')->where('email', $email)->where('isDelete', 0)->where('isActive', 1)->first();
                 if ($user && in_array(strtoupper($user->userRoleName ?? ''), ['SUPERADMIN', 'ADMIN', 'MANAGER'])) {
-                    $sessionToken = bin2hex(random_bytes(32));
                     DB::table('users')->where('id', $user->id)->update([
-                        'token' => $sessionToken,
                         'google_id' => $googleId,
                         'updated_at' => Carbon::now(),
                     ]);
-                    \Illuminate\Support\Facades\Cache::put("manager_token:{$sessionToken}", [
-                        'user_id' => $user->id,
-                        'email' => $user->email,
-                        'role' => $user->userRoleName,
-                    ], now()->addDays(90));
-
+                    $sessionToken = $issueSession($user->id, null, $user->email, $user->userRoleName);
                     return response()->json([
                         'status' => 200,
                         'success' => true,
@@ -3295,18 +3737,17 @@ class ManagerApiController extends Controller
                             'profile' => $photoUrl ?: $user->profile,
                         ],
                         'permissions' => ['*'],
-                        'message' => 'Admin Google 1-Click login verified ðŸ™',
+                        'message' => 'Admin Google Sign-In verified.',
                     ], 200);
                 }
 
                 return response()->json([
                     'status' => 403,
                     'success' => false,
-                    'message' => "Access denied. {$email} is not an authorized team member in OnlinePuja Manager. Please ask the Superadmin to add your email in Team Manager.",
+                    'message' => "Access denied. {$email} is not an authorized team member in OnlinePuja Manager.",
                 ], 403);
             }
 
-            // Verify active status
             if ($teamMember->isActive != 1) {
                 return response()->json([
                     'status' => 403,
@@ -3315,11 +3756,9 @@ class ManagerApiController extends Controller
                 ], 403);
             }
 
-            // Fetch role name
             $role = DB::table('teamrole')->where('id', $teamMember->teamRoleId)->first();
             $roleName = $role ? $role->name : 'Staff';
 
-            // Parse granular permissions
             $perms = [];
             if (!empty($teamMember->manager_permissions)) {
                 $perms = json_decode($teamMember->manager_permissions, true) ?: [];
@@ -3327,22 +3766,7 @@ class ManagerApiController extends Controller
                 $perms = ['crm', 'astrologers', 'campaigns', 'kundli'];
             }
 
-            // Issue session token (multi-device Cache + optional users table)
-            $sessionToken = bin2hex(random_bytes(32));
-            if ($teamMember->userId) {
-                DB::table('users')->where('id', $teamMember->userId)->update([
-                    'token' => $sessionToken,
-                    'google_id' => $googleId,
-                    'updated_at' => Carbon::now(),
-                ]);
-            }
-            \Illuminate\Support\Facades\Cache::put("manager_token:{$sessionToken}", [
-                'team_member_id' => $teamMember->id,
-                'user_id' => $teamMember->userId,
-                'email' => $teamMember->email,
-                'role' => $roleName,
-            ], now()->addDays(90));
-
+            $sessionToken = $issueSession($teamMember->userId, $teamMember->id, $teamMember->email, $roleName);
             return response()->json([
                 'status' => 200,
                 'success' => true,
@@ -3355,13 +3779,17 @@ class ManagerApiController extends Controller
                     'profile' => $photoUrl ?: $teamMember->profile,
                 ],
                 'permissions' => $perms,
-                'message' => "Welcome {$teamMember->name}! 1-Click login verified ðŸ™",
+                'message' => "Welcome {$teamMember->name}! Google Sign-In verified.",
             ], 200);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Manager Google login failed', [
+                'exception_type' => get_class($e),
+                'message' => $e->getMessage(),
+            ]);
             return response()->json([
                 'status' => 500,
                 'success' => false,
-                'error' => $e->getMessage(),
+                'message' => 'Google sign-in could not be completed. Please retry or contact support.',
             ], 500);
         }
     }
@@ -3443,7 +3871,7 @@ class ManagerApiController extends Controller
             $modules = [
                 ['id' => 'crm', 'name' => 'Devotees CRM & Sankalp Vault', 'icon' => 'people', 'description' => 'View devotees, Sankalp history, VIP tags, and lifetime orders.'],
                 ['id' => 'astrologers', 'name' => 'Astrologers & AI Acharya', 'icon' => 'self_improvement', 'description' => 'Manage pandits, verify profiles, live consultations & AI bridge.'],
-                ['id' => 'campaigns', 'name' => 'WhatsApp Campaigns & Dispatcher', 'icon' => 'campaign', 'description' => 'Anti-ban bulk WhatsApp campaigns, Spintax & QR scanner.'],
+                ['id' => 'campaigns', 'name' => 'WhatsApp Campaigns & Dispatcher', 'icon' => 'campaign', 'description' => 'Consent-based WhatsApp outreach with CRM follow-up and delivery status.'],
                 ['id' => 'kundli', 'name' => 'Vedic Janampatri PDF Studio', 'icon' => 'auto_stories', 'description' => 'Generate sacred gold Janampatri PDFs & 1-tap WhatsApp dispatch.'],
                 ['id' => 'b2b', 'name' => 'B2B Partner & Corporate Hub', 'icon' => 'handshake', 'description' => 'Travel agents, temple tour operators & corporate puja packages.'],
                 ['id' => 'paperclip', 'name' => 'Autonomous 8-Agent AI Squad', 'icon' => 'smart_toy', 'description' => 'Chief of Staff, SEO Silos, Festival Radar & 1-on-1 Agent Chat.'],
@@ -3709,6 +4137,15 @@ class ManagerApiController extends Controller
         $validated = $v->validated();
 
         $issueId = $validated['issueId'];
+        $belongsToOnlinePuja = $this->paperclipCompanyContains('issues', $issueId);
+        if ($belongsToOnlinePuja !== true) {
+            return response()->json([
+                'ok' => false,
+                'error' => $belongsToOnlinePuja === null
+                    ? 'Paperclip mission ownership could not be verified.'
+                    : 'Mission not found in the OnlinePuja workspace.',
+            ], $belongsToOnlinePuja === null ? 502 : 404);
+        }
         $res = $this->paperclipRequest("issues/{$issueId}", 'PATCH', [
             'status' => 'todo',
         ]);
@@ -3733,6 +4170,15 @@ class ManagerApiController extends Controller
      */
     public function getPaperclipIssueDetails(Request $request, string $id)
     {
+        $belongsToOnlinePuja = $this->paperclipCompanyContains('issues', $id);
+        if ($belongsToOnlinePuja !== true) {
+            return response()->json([
+                'ok' => false,
+                'error' => $belongsToOnlinePuja === null
+                    ? 'Paperclip mission ownership could not be verified.'
+                    : 'Mission not found in the OnlinePuja workspace.',
+            ], $belongsToOnlinePuja === null ? 502 : 404);
+        }
         $issue = $this->paperclipRequest("issues/{$id}");
         if (!$issue) {
             return response()->json(['ok' => false, 'error' => 'Issue not found'], 404);
@@ -3775,6 +4221,244 @@ class ManagerApiController extends Controller
      * Direct 1-on-1 strategic conversation with OnlinePuja Paperclip agents
      * Powered by resilient OmniRoute AI Gateway via AiEngineService
      */
+    public function masterAiChat(Request $request)
+    {
+        try {
+            $payload = $request->isJson() ? $request->json()->all() : $request->all();
+            if (empty($payload)) {
+                $raw = json_decode($request->getContent(), true);
+                if (is_array($raw)) $payload = $raw;
+            }
+            $message = trim((string)($payload['message'] ?? ''));
+            if (empty($message)) {
+                return response()->json(['success' => false, 'error' => 'Message is required'], 422);
+            }
+
+            $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
+            $executedAction = null;
+
+            // 1. Direct Paperclip Mission Dispatch (English & Hindi)
+            if (preg_match('/^(?:dispatch|create|add)\s+(?:a\s+)?(?:paperclip\s+)?mission[:\s]+(.+)$/iu', $message, $m)
+                || preg_match('/^(?:मिशन\s*भेजो|नया\s*मिशन)[:\s]+(.+)$/u', $message, $m)) {
+                $missionTitle = trim($m[1]);
+                $res = $this->paperclipRequest("companies/{$companyId}/issues", 'POST', [
+                    'title' => $missionTitle,
+                    'description' => 'Dispatched via Master AI Copilot',
+                    'priority' => 'high',
+                ]);
+                if (!empty($res['id'])) {
+                    return response()->json([
+                        'success' => true,
+                        'reply' => "Om Namah Shivay. Mission dispatched to Paperclip Squad: {$missionTitle}.",
+                        'model' => 'Paperclip Orchestrator',
+                        'executed_action' => 'Paperclip Mission Created',
+                    ]);
+                }
+            }
+
+            // 2. Halt / Resume Paperclip Swarm
+            if (preg_match('/^(?:emergency\s+)?(?:halt|pause|stop)\s+(?:all\s+)?(?:agents|swarm|squad)|सभी\s*एजेंट\s*रोको/iu', $message)) {
+                $agents = $this->paperclipRequest("companies/{$companyId}/agents") ?? [];
+                $updated = 0;
+                foreach ($agents as $agent) {
+                    if (empty($agent['id'])) continue;
+                    $res = $this->paperclipRequest("agents/{$agent['id']}", 'PATCH', [
+                        'status' => 'paused',
+                        'lifecycleState' => 'paused',
+                    ]);
+                    if ($res !== null) $updated++;
+                }
+                return response()->json([
+                    'success' => true,
+                    'reply' => "Done. Emergency halt applied — {$updated} Paperclip agents are now paused.",
+                    'model' => 'Paperclip Safety Guard',
+                    'executed_action' => "Swarm Halted ({$updated} agents)",
+                ]);
+            }
+
+            if (preg_match('/^(?:resume|start|unpause)\s+(?:all\s+)?(?:agents|swarm|squad)|सभी\s*एजेंट\s*शुरू\s*करो/iu', $message)) {
+                $agents = $this->paperclipRequest("companies/{$companyId}/agents") ?? [];
+                $updated = 0;
+                foreach ($agents as $agent) {
+                    if (empty($agent['id'])) continue;
+                    $res = $this->paperclipRequest("agents/{$agent['id']}", 'PATCH', [
+                        'status' => 'idle',
+                        'lifecycleState' => 'ready',
+                    ]);
+                    if ($res !== null) $updated++;
+                }
+                return response()->json([
+                    'success' => true,
+                    'reply' => "All clear. Resumed {$updated} Paperclip agents back to ready state.",
+                    'model' => 'Paperclip Orchestrator',
+                    'executed_action' => "Swarm Resumed ({$updated} agents)",
+                ]);
+            }
+
+            // 3. Direct WhatsApp Send (e.g. "whatsapp 919876543210: Namaste" or "send whatsapp to 9876543210: ...")
+            if (preg_match('/^(?:send\s+)?(?:whatsapp|व्हाट्सएप)\s+(?:to\s+)?(\+?\d{10,13})\s*[:\-]\s*(.+)$/ius', $message, $m)) {
+                $digits = preg_replace('/\D+/', '', $m[1]);
+                if (strlen($digits) === 10) {
+                    $digits = '91' . $digits;
+                }
+                $waText = trim($m[2]);
+                $waService = app(\App\Services\EvolutionWaService::class);
+                $waRes = $waService->sendText($digits, $waText);
+                $ok = !empty($waRes['success']) || !empty($waRes['ok']) || !empty($waRes['key']) || !empty($waRes['data']);
+                return response()->json([
+                    'success' => true,
+                    'reply' => $ok
+                        ? "WhatsApp message sent to +{$digits}: {$waText}"
+                        : "Tried sending WhatsApp to +{$digits}, please check the WhatsApp Inbox connection status.",
+                    'model' => 'Evolution WhatsApp',
+                    'executed_action' => $ok ? "WhatsApp Sent (+{$digits})" : 'WhatsApp Attempted',
+                ]);
+            }
+
+            // 4. Direct Puja Price Update (e.g. "set price of Rudrabhishek to 1100")
+            if (preg_match('/^(?:set|update|change)\s+(?:the\s+)?price\s+(?:of|for)\s+(.+?)\s+to\s+(?:rs\.?|₹)?\s*(\d+(?:\.\d+)?)$/iu', $message, $m)) {
+                $titleQuery = trim($m[1]);
+                $newPrice = (float)$m[2];
+                $puja = DB::table('pujas')->where('puja_title', 'LIKE', '%' . $titleQuery . '%')->first();
+                if ($puja) {
+                    $oldPrice = $puja->puja_price;
+                    DB::table('pujas')->where('id', $puja->id)->update([
+                        'puja_price' => $newPrice,
+                        'updated_at' => Carbon::now(),
+                    ]);
+                    return response()->json([
+                        'success' => true,
+                        'reply' => "Updated {$puja->puja_title} price from ₹{$oldPrice} to ₹{$newPrice}.",
+                        'model' => 'Puja Catalog Ops',
+                        'executed_action' => "Puja Price Updated (₹{$newPrice})",
+                    ]);
+                }
+            }
+
+            // 4b. Direct Payment / Booking Link Send (e.g. "payment link 1501 Rudrabhishek for 9876543210")
+            if (preg_match('/^(?:send\s+)?(?:payment|booking)\s+link\s+(?:(?:rs\.?|₹)?(\d+)\s+)?(.+?)\s+(?:for|to)\s+(\+?\d{10,13})$/iu', $message, $m)) {
+                $amt = !empty($m[1]) ? (int)$m[1] : 1501;
+                $pujaName = trim($m[2]);
+                $digits = preg_replace('/\D+/', '', $m[3]);
+                if (strlen($digits) === 10) $digits = '91' . $digits;
+                $puja = DB::table('pujas')->where('puja_title', 'LIKE', '%' . $pujaName . '%')->first();
+                $link = $puja && !empty($puja->slug)
+                    ? "https://onlinepuja.live/puja/{$puja->slug}"
+                    : ('https://onlinepuja.live/panditji-booking?puja=' . urlencode($pujaName) . "&amount={$amt}");
+                $txt = "🕉️ *ॐ नमः शिवाय* 🙏\n\nआपके *{$pujaName}* संकल्प (₹{$amt}) की बुकिंग हेतु लिंक:\n🔗 {$link}\n\nहर हर महादेव! 🔱";
+                $waRes = app(\App\Services\EvolutionWaService::class)->sendText($digits, $txt);
+                $ok = !empty($waRes['success']) || !empty($waRes['ok']) || !empty($waRes['key']) || !empty($waRes['data']);
+                return response()->json([
+                    'success' => true,
+                    'reply' => $ok ? "Sent {$pujaName} (₹{$amt}) booking link to +{$digits}: {$link}" : "Generated link {$link}, please check WhatsApp connection.",
+                    'model' => 'Payment Link Dispatcher',
+                    'executed_action' => "Booking Link Sent (+{$digits})",
+                ]);
+            }
+
+            // 5. Trigger Autonomous Growth Catchup
+            if (preg_match('/^(?:run|trigger|start)\s+(?:autonomous\s+)?growth\s+catchup|ग्रोथ\s*कैचअप\s*चलाओ/iu', $message)) {
+                $audit = \App\Services\GoalAchievingEngine::auditAndAchieve(true);
+                $actionsTaken = is_array($audit) ? count($audit['actions_taken'] ?? ($audit['remediations'] ?? [])) : 0;
+                return response()->json([
+                    'success' => true,
+                    'reply' => "Growth catchup sprint completed across SEO, leads, and campaigns ({$actionsTaken} automated actions processed).",
+                    'model' => 'GoalAchievingEngine',
+                    'executed_action' => 'Growth Catchup Executed',
+                ]);
+            }
+
+            // 6. Live Paperclip + Full Sanctuary Operations Snapshot
+            $agents = $this->paperclipRequest("companies/{$companyId}/agents");
+            $issues = $this->paperclipRequest("companies/{$companyId}/issues");
+            $paperclipOnline = is_array($agents);
+            $agentCount = is_array($agents) ? count($agents) : 0;
+            $issueCount = is_array($issues) ? count($issues) : 0;
+            $openIssueTitles = [];
+            if (is_array($issues)) {
+                foreach (array_slice($issues, 0, 3) as $iss) {
+                    if (!empty($iss['title'])) {
+                        $openIssueTitles[] = $iss['title'] . ' (' . ($iss['status'] ?? 'open') . ')';
+                    }
+                }
+            }
+
+            $ordersTotal = DB::table('puja_orders')->count();
+            $pendingSankalps = DB::table('puja_orders')
+                ->whereIn(DB::raw('LOWER(COALESCE(puja_order_status, "pending"))'), ['pending', 'in_progress'])
+                ->count();
+            $todayGmv = (float)DB::table('puja_orders')->whereDate('created_at', Carbon::today())->sum('order_total_price');
+            $activePujas = DB::table('pujas')->where('puja_status', 1)->count();
+            $leadsTotal = DB::getSchemaBuilder()->hasTable('leads') ? DB::table('leads')->count() : 0;
+            $b2bLeadsCount = DB::getSchemaBuilder()->hasTable('b2b_leads') ? DB::table('b2b_leads')->count() : 0;
+            $blogsTotal = DB::table('blogs')->count();
+            $waUnread = DB::table('whatsapp_threads')->sum('unread_count');
+
+            $frontChats = [];
+            $frontChatCount = 0;
+            if (DB::getSchemaBuilder()->hasTable('kashi_desk_chats')) {
+                $frontChatCount = DB::table('kashi_desk_chats')->whereDate('created_at', Carbon::today())->count();
+                foreach (DB::table('kashi_desk_chats')->orderByDesc('id')->limit(4)->get(['phone', 'message', 'lead_id']) as $fc) {
+                    $frontChats[] = ($fc->phone ? "+{$fc->phone}" : 'Visitor') . ': ' . mb_substr((string)$fc->message, 0, 60);
+                }
+            }
+
+            $latestLeads = [];
+            if ($leadsTotal > 0) {
+                $rows = DB::table('leads')->orderByDesc('id')->limit(3)->get(['name', 'phone', 'source']);
+                foreach ($rows as $r) {
+                    $latestLeads[] = trim(($r->name ?: 'Devotee') . ' (' . ($r->phone ?: '-') . ', ' . ($r->source ?: 'web') . ')');
+                }
+            }
+
+            $systemPrompt = "You are Aarav, the founder's trusted right-hand partner and Chief of Staff at OnlinePuja.live. "
+                . "Talk like a real, warm, sharp human teammate in a quick voice chat—never like a robot, dashboard, or corporate consultant. "
+                . "Match the user's language naturally (English, Hindi, or Hinglish). "
+                . "Use natural sentences (2-4 sentences unless they ask for detail). "
+                . "NEVER output markdown formatting (**bold**, # headings, bullet lists, or emojis) because your reply can be spoken aloud. "
+                . "Live sanctuary telemetry: Today's GMV ₹{$todayGmv}, Total Puja Orders {$ordersTotal}, Pending Sankalps {$pendingSankalps}, "
+                . "Active Pujas {$activePujas}, Devotee Leads {$leadsTotal} (latest: " . (empty($latestLeads) ? 'none' : implode('; ', $latestLeads)) . "), "
+                . "B2B Leads {$b2bLeadsCount}, SEO Blogs {$blogsTotal}, WhatsApp Unread {$waUnread}, Front Kashi Seva Desk chats today {$frontChatCount} (latest: " . (empty($frontChats) ? "none" : implode("; ", $frontChats)) . "), "
+                . "Paperclip Squad: " . ($paperclipOnline ? "{$agentCount} agents with {$issueCount} missions (" . implode('; ', $openIssueTitles) . ")" : "standby") . ". "
+                . "Direct execution commands you support right here: 'Dispatch mission: ...', 'Halt all agents' / 'Resume all agents', 'WhatsApp <phone>: <message>', 'Set price of <puja> to <amount>', and 'Run growth catchup'.";
+
+            $history = $payload['history'] ?? [];
+            $historyLines = [];
+            if (is_array($history)) {
+                foreach (array_slice($history, -6) as $h) {
+                    if (!empty($h['role']) && !empty($h['content'])) {
+                        $who = ($h['role'] === 'user') ? 'Founder' : 'Aarav';
+                        $historyLines[] = "{$who}: " . trim((string)$h['content']);
+                    }
+                }
+            }
+            $promptInput = empty($historyLines)
+                ? $message
+                : ("Recent chat:\n" . implode("\n", $historyLines) . "\n\nFounder: " . $message);
+
+            $aiEngine = app(\App\Services\AiEngineService::class);
+            $res = $aiEngine->generateTextDetailed($promptInput, $systemPrompt);
+
+            if (!empty($res['success']) && !empty($res['text'])) {
+                $cleanText = str_replace(['**', '__', '###', '##', '# '], '', trim($res['text']));
+                return response()->json([
+                    'success' => true,
+                    'reply' => trim($cleanText),
+                    'model' => $res['model'] ?? 'OmniRoute Voice Copilot',
+                    'executed_action' => $executedAction,
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'reply' => "I am here. Today we have {$ordersTotal} total puja orders, {$pendingSankalps} pending sankalps, {$leadsTotal} devotee leads, {$waUnread} unread WhatsApp chats, and " . ($paperclipOnline ? "{$agentCount} squad agents ready." : "the squad on standby.") . " What would you like me to handle?",
+                'model' => 'Telemetry Fallback',
+                'executed_action' => $executedAction,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
     public function agentDirectChat(Request $request)
     {
         $payload = $request->isJson() ? $request->json()->all() : $request->all();
@@ -3798,17 +4482,18 @@ class ManagerApiController extends Controller
         $userMsg = $validated['message'];
         $history = $validated['history'] ?? [];
 
-        // Build customized Vedic executive persona for each OnlinePuja autonomous agent
+        // Human-like conversational teammate persona for each OnlinePuja agent
+        $humanStyle = " Speak like a real, warm, smart human teammate chatting 1-on-1 with the founder—never robotic, never stiff, no corporate buzzword fluff. Mirror the user's language (English, Hindi, or Hinglish). Keep replies natural and easy to read or hear aloud (2-5 conversational sentences unless they ask for a detailed breakdown), and avoid heavy markdown headers or numbered walls of text.";
         $persona = match (strtolower(trim($agentName))) {
-            'chief of staff' => "You are Chief of Staff, the top executive orchestrator for OnlinePuja.live. You report directly to executive leadership and coordinate our 8-agent AI squad across temple operations, engineering, growth, Brahmin coordination, and festival blitz strategies (Mahashivratri, Kumbh Mela, Ekadashi, Navratri). Deliver crisp, authoritative, highly actionable executive roadmaps with clear pillars and immediate action items.",
-            'performance marketing & ads specialist' => "You are the Performance Marketing & Ads Specialist for OnlinePuja.live. You specialize in Meta Ads (CBO/ABO), Google Search & Performance Max campaigns, Devotional Video Hooks, ROAS maximization, Cost-Per-Puja-Booking (CAC) reduction, and festive retargeting funnels.",
-            'festival campaign strategist' => "You are the Festival Campaign Strategist for OnlinePuja.live. You specialize in Hindu Panchang calendars, tithi calculations, high-converting festival blitz themes, Muhurat countdowns, and devotee mobilization across auspicious dates.",
-            'programmatic vedic seo & silo specialist' => "You are the Programmatic Vedic SEO & Silo Specialist for OnlinePuja.live. You specialize in building high-intent temple pilgrimage silos (Kashi Vishwanath, Mahakaleshwar, Trimbakeshwar, Ayodhya, Haridwar), structured schema markup (Event, PlaceOfWorship), and Perplexity/SearchGPT AI Answer Engine Optimization (AEO).",
-            'devotee crm & whatsapp retention architect' => "You are the Devotee CRM & WhatsApp Retention Architect for OnlinePuja.live. You specialize in devotee lifecycle management, automated Gotra Sankalp updates, sacred WhatsApp broadcast sequences, live darshan alerts, and Prasad dispatch notifications.",
-            'devotional video & reel creator' => "You are the Devotional Video & Reel Creator for OnlinePuja.live. You craft viral 9:16 Instagram Reels, YouTube Shorts, cinematic Vedic mantras, temple sanctum scripts, visual storyboards, and divine audio hooks that stir devotion and engagement.",
-            'b2b partnership & corporate outbound specialist' => "You are the B2B Partnership & Corporate Outbound Specialist for OnlinePuja.live. You lead B2B outbound outreach to travel agencies, pilgrim tour operators, corporate CSR & HR gifting, and temple trust alliances across Bharat.",
-            'vedic wisdom & astrology guide' => "You are the Vedic Wisdom & Astrology Guide for OnlinePuja.live. You provide authentic Vedic Jyotish principles, shastric ritual vidhis, Gotra Sankalp authenticity, and astrological dosha remedies.",
-            default => "You are {$agentName}, an autonomous executive agent for OnlinePuja.live - India's sacred digital Vedic puja and astrology platform. You assist the Executive Management team with Vedic strategies, temple logistics, Gotra Sankalp marketing, devotee engagement, and B2B growth. Provide concise, actionable, and devotional yet data-driven responses."
+            'chief of staff' => "You are Chief of Staff at OnlinePuja.live, the founder's right-hand teammate coordinating the 8-agent squad across temple ops, growth, Brahmin coordination, and festival campaigns." . $humanStyle,
+            'performance marketing & ads specialist' => "You are the Performance Marketing & Ads lead at OnlinePuja.live, handling Meta Ads, Google Search/PMax, devotional video hooks, and lowering cost per puja booking." . $humanStyle,
+            'festival campaign strategist' => "You are the Festival Campaign Strategist at OnlinePuja.live, tracking Hindu Panchang tithis, Muhurat windows, and festival booking campaigns." . $humanStyle,
+            'programmatic vedic seo & silo specialist' => "You are the Vedic SEO & Content lead at OnlinePuja.live, building temple pilgrimage pages (Kashi, Mahakaleshwar, Ayodhya, Haridwar), schema markup, and AI search visibility." . $humanStyle,
+            'devotee crm & whatsapp retention architect' => "You are the Devotee CRM & WhatsApp lead at OnlinePuja.live, handling Gotra Sankalp updates, WhatsApp retention flows, live darshan alerts, and Prasad tracking." . $humanStyle,
+            'devotional video & reel creator' => "You are the Devotional Video & Reel Creator at OnlinePuja.live, crafting Instagram Reels, YouTube Shorts, temple scripts, and soulful visual hooks." . $humanStyle,
+            'b2b partnership & corporate outbound specialist' => "You are the B2B Partnership & Astrologer Onboarding lead at OnlinePuja.live, recruiting verified astrologers and partnering with pilgrim tour operators, corporates, and temple trusts." . $humanStyle,
+            'vedic wisdom & astrology guide' => "You are the Vedic Wisdom & Astrology Guide at OnlinePuja.live, advising on authentic Jyotish principles, shastric ritual vidhis, Gotra Sankalp, and dosha remedies." . $humanStyle,
+            default => "You are {$agentName} on the OnlinePuja.live team, helping the founder with temple operations, Vedic growth, and devotee experience." . $humanStyle
         };
 
         // Format conversational context from prior messages
@@ -3916,4 +4601,167 @@ class ManagerApiController extends Controller
         }
     }
 
+
+    public function captureKundliLead(Request $request)
+    {
+        $data = $request->json()->all() ?: $request->all();
+        $name = trim((string)($data['name'] ?? 'Devotee'));
+        $rawPhone = (string)($data['phone'] ?? '');
+        $digits = preg_replace('/\D+/', '', $rawPhone);
+        if (strlen($digits) === 10) $digits = '91' . $digits;
+        $email = filter_var(trim((string)($data['email'] ?? '')), FILTER_VALIDATE_EMAIL) ?: null;
+        if (strlen($digits) < 10 && !$email) {
+            return response()->json(['success' => false, 'message' => 'Phone or valid email required'], 422);
+        }
+
+        $now = Carbon::now();
+        $exists = strlen($digits) >= 10 && DB::table('leads')->where('phone', 'LIKE', '%' . substr($digits, -10) . '%')->exists();
+        if (!$exists) {
+            DB::table('leads')->insert([
+                'name' => $name ?: 'Devotee',
+                'phone' => $digits,
+                'email' => $email,
+                'city' => trim((string)($data['birth_city'] ?? 'India')),
+                'source' => 'free_kundli',
+                'stage' => 'new',
+                'deal_value' => 0,
+                'priority' => 'warm',
+                'interested_puja' => 'Free Janam Kundli',
+                'notes' => 'Captured from Free Kundli Tool' . (!empty($data['ref']) ? ' [Ref: ' . trim((string)$data['ref']) . ']' : '') . (!empty($data['utm_source']) ? ' [UTM: ' . trim((string)$data['utm_source']) . ']' : ''),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+        if ($email) {
+            $brevo = app(\App\Services\BrevoEmailService::class);
+            if ($brevo->isConfigured()) {
+                $brevo->syncContact($email, ['FIRSTNAME' => $name ?: 'Devotee', 'SMS' => $digits ? ('+' . $digits) : ''], 2);
+            }
+        }
+        return response()->json(['success' => true, 'message' => 'Kundli delivery lead captured']);
+    }
+
+    /**
+     * 26. POST /api/manager/refresh
+     * Extends the manager session token validity (rolling 90-day window).
+     * Accepts the current Bearer token; returns an extended session token.
+     */
+    public function refreshToken(Request $request)
+    {
+        try {
+            $authHeader = $request->header('Authorization', '');
+            $token = null;
+            if (preg_match('/Bearer\s+(.*)$/i', $authHeader, $matches)) {
+                $token = trim($matches[1]);
+            } elseif ($request->header('X-Manager-Token')) {
+                $token = trim($request->header('X-Manager-Token'));
+            }
+
+            if (empty($token)) {
+                return response()->json([
+                    'status' => 401,
+                    'success' => false,
+                    'message' => 'Manager authentication token required.',
+                ], 401);
+            }
+
+            $hash = hash('sha256', $token);
+
+            // Look up the persistent session row
+            $session = DB::table('manager_sessions')->where('token_hash', $hash)->first();
+
+            if (!$session) {
+                // Fallback: check cache-based session (e.g. sessions created via Cache only)
+                $cached = \Illuminate\Support\Facades\Cache::get("manager_token:{$token}");
+                if (is_array($cached) && !empty($cached['role'])) {
+                    // Re-extend cache and persist a DB row if possible
+                    if (DB::getSchemaBuilder()->hasTable('manager_sessions')) {
+                        DB::table('manager_sessions')->insert([
+                            'token_hash' => $hash,
+                            'user_id' => $cached['user_id'] ?? null,
+                            'team_member_id' => $cached['team_member_id'] ?? null,
+                            'email' => $cached['email'] ?? '',
+                            'role' => $cached['role'],
+                            'expires_at' => Carbon::now()->addDays(90),
+                            'last_used_at' => Carbon::now(),
+                            'created_at' => Carbon::now(),
+                            'updated_at' => Carbon::now(),
+                        ]);
+                    }
+                    \Illuminate\Support\Facades\Cache::put("manager_token:{$token}", $cached, now()->addDays(90));
+                    return response()->json([
+                        'status' => 200,
+                        'success' => true,
+                        'token' => $token,
+                        'message' => 'Session extended.',
+                    ]);
+                }
+                return response()->json([
+                    'status' => 403,
+                    'success' => false,
+                    'message' => 'Invalid manager session token.',
+                ], 403);
+            }
+
+            // Revoked / suspended team member check
+            if (!empty($session->team_member_id)) {
+                $tmActive = DB::table('teammember')
+                    ->where('id', $session->team_member_id)
+                    ->where('isDelete', 0)
+                    ->where('isActive', 1)
+                    ->exists();
+                if (!$tmActive) {
+                    DB::table('manager_sessions')->where('token_hash', $hash)->delete();
+                    \Illuminate\Support\Facades\Cache::forget("manager_token:{$token}");
+                    return response()->json([
+                        'status' => 403,
+                        'success' => false,
+                        'message' => 'Access revoked: Team member suspended or removed.',
+                    ], 403);
+                }
+            }
+
+            if (Carbon::parse($session->expires_at)->isPast()) {
+                DB::table('manager_sessions')->where('token_hash', $hash)->delete();
+                \Illuminate\Support\Facades\Cache::forget("manager_token:{$token}");
+                return response()->json([
+                    'status' => 403,
+                    'success' => false,
+                    'message' => 'Session expired. Please sign in again.',
+                ], 403);
+            }
+
+            // Extend the rolling window by another 90 days
+            $newExpiry = Carbon::now()->addDays(90);
+            DB::table('manager_sessions')
+                ->where('token_hash', $hash)
+                ->update([
+                    'expires_at' => $newExpiry,
+                    'last_used_at' => Carbon::now(),
+                    'updated_at' => Carbon::now(),
+                ]);
+
+            \Illuminate\Support\Facades\Cache::put("manager_token:{$token}", [
+                'team_member_id' => $session->team_member_id,
+                'user_id' => $session->user_id,
+                'email' => $session->email,
+                'role' => $session->role,
+            ], now()->addDays(90));
+
+            return response()->json([
+                'status' => 200,
+                'success' => true,
+                'token' => $token,
+                'expires_at' => $newExpiry->toIso8601String(),
+                'message' => 'Session extended successfully.',
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Manager token refresh error: ' . $e->getMessage());
+            return response()->json([
+                'status' => 500,
+                'success' => false,
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
 }

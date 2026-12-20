@@ -4,6 +4,7 @@ namespace App\Social;
 
 use App\Social\Contracts\SocialPublisher;
 use App\Social\Publishers\FacebookPagePublisher;
+use App\Social\Publishers\GoogleBusinessPublisher;
 use App\Social\Publishers\InstagramPublisher;
 use App\Social\Publishers\PinterestPublisher;
 use App\Social\Publishers\XPublisher;
@@ -29,6 +30,7 @@ class PublisherManager
             'facebook' => new FacebookPagePublisher(),
             'instagram' => new InstagramPublisher(),
             'youtube' => new YouTubeShortsPublisher(),
+            'gmb' => new GoogleBusinessPublisher(),
             'x' => new XPublisher(),
             'pinterest' => new PinterestPublisher(),
             'telegram' => new TelegramPublisher(),

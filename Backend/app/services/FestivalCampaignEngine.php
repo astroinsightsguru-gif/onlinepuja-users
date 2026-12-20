@@ -415,10 +415,11 @@ class FestivalCampaignEngine
                         $results['video_url'],
                         $pkg['whatsapp_copy'],
                         'video',
-                        Str::slug($festivalName) . '_reel.mp4'
+                        Str::slug($festivalName) . '_reel.mp4',
+                        true
                     );
                 } else {
-                    $res = $this->wa->sendText((string)$num, $pkg['whatsapp_copy']);
+                    $res = $this->wa->sendText((string)$num, $pkg['whatsapp_copy'], true);
                 }
 
                 if ($res['ok'] ?? false) {
@@ -651,7 +652,8 @@ class FestivalCampaignEngine
                         $pitch['video_url'],
                         $pitch['whatsapp_copy'],
                         'video',
-                        'dev_deepawali_b2b_pitch.mp4'
+                        'dev_deepawali_b2b_pitch.mp4',
+                        true
                     );
 
                     if ($waRes['ok'] ?? false) {

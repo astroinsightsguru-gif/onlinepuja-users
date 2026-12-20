@@ -230,9 +230,9 @@
             <!-- About -->
             <div id="about" class="section active">
                 <h2 class="section-title">About Puja</h2>
-                <p class="section-text text-justify mt-3">
-                    {{ $puja->long_description ?? 'Detailed description about the Puja will appear here.' }}
-                </p>
+                <style>.puja-seo-content h2,.puja-seo-content h3{font-size:1.2rem;font-weight:700;margin:1.1rem 0 .5rem;color:#F59E0B}.puja-seo-content p{margin-bottom:.75rem;line-height:1.7}.puja-seo-content ul{padding-left:1.25rem;margin-bottom:.75rem}.puja-seo-content li{margin-bottom:.35rem}</style><div class="section-text text-justify mt-3">
+                    {!! $puja->long_description ?? 'Detailed description about the Puja will appear here.' !!}
+                </div>
             </div>
 
             <!-- Benefits -->

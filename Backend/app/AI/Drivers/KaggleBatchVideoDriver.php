@@ -21,12 +21,12 @@ class KaggleBatchVideoDriver implements VideoProvider
 
     public function label(): string
     {
-        return 'Kaggle Dual-T4 GPU Batch Worker (Free)';
+        return 'External Kaggle GPU Batch Worker (quota-limited)';
     }
 
     public function isConfigured(): bool
     {
-        return true; // Enabled whenever Kaggle worker API token is set or active
+        return (string) Vault::get('ai_worker_token', '') !== '';
     }
 
     public function create(string $prompt, array $args = []): array
@@ -52,7 +52,7 @@ class KaggleBatchVideoDriver implements VideoProvider
             'bytes'           => 0,
             'content_plan_id' => $args['content_plan_id'] ?? null,
             'meta'            => json_encode([
-                'status'    => 'queued_for_kaggle',
+                'status'    => 'queued_for_worker',
                 'image_url' => $args['image_url'] ?? null,
                 'token'     => $token,
                 'queued_at' => now()->toIso8601String(),

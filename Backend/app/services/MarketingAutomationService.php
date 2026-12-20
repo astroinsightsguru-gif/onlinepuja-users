@@ -35,7 +35,7 @@ class MarketingAutomationService
 
             // 2. Send Devotional Welcome Email
             $bodyHtml = "
-                <p>Pranam <strong>{$name}</strong>,</p>
+                <p>🕉️ <strong>Om Namah Shivay 🙏 | Har Har Mahadev {$name} ji</strong>,</p>
                 <p>Welcome to <strong>OnlinePuja.live</strong> — your direct bridge to authentic Vedic rituals and sacred Hindu ceremonies performed at Varanasi (Kashi), Haridwar, and Trimbakeshwar.</p>
                 <div style='background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 14px 18px; margin: 20px 0; border-radius: 6px;'>
                     <p style='margin: 0; color: #991b1b; font-weight: bold;'>Special Devotee Blessing Gift 🎁</p>
@@ -78,7 +78,9 @@ class MarketingAutomationService
                     ['id' => 'view_pujas', 'text' => '🙏 Book Puja'],
                     ['id' => 'astrologer', 'text' => '🔮 Talk to Pandit'],
                     ['id' => 'kundli', 'text' => '📜 Free Kundli']
-                ]
+                ],
+                null,
+                true
             );
         }
 
@@ -102,7 +104,8 @@ class MarketingAutomationService
         // WhatsApp Confirmation
         if ($mobile) {
             $msg = "🕉️ *Puja Booking Confirmed — Har Har Mahadev!*\n\n"
-                 . "Pranam *{$name}*,\n"
+                 . "🕉️ *ॐ नमः शिवाय* 🙏
+"
                  . "Your booking for *{$puja}* has been sanctified.\n\n"
                  . "📅 *Date:* {$date}\n"
                  . "⏰ *Muhurat:* {$time}\n"
@@ -116,7 +119,7 @@ class MarketingAutomationService
         // Email Confirmation
         if ($email) {
             $body = "
-                <p>Pranam <strong>{$name}</strong>,</p>
+                <p>🕉️ <strong>Om Namah Shivay 🙏 | Har Har Mahadev {$name} ji</strong>,</p>
                 <p>Your auspicious booking for <strong>{$puja}</strong> has been confirmed by our temple council.</p>
                 <table style='width: 100%; border-collapse: collapse; margin: 20px 0;'>
                     <tr style='border-bottom: 1px solid #fee2e2;'>
@@ -174,15 +177,16 @@ class MarketingAutomationService
             if ($mobile) {
                 if ($videoReelUrl) {
                     $caption = "🕉️ *{$festivalTitle} Special Havan & Puja*\n\n"
-                             . "Pranam {$name},\n{$description}\n\n"
+                             . "🕉️ *ॐ नमः शिवाय* 🙏
+{$description}\n\n"
                              . "👉 Book your family Sankalp with Kashi Pandits: https://onlinepuja.live/pujas";
-                    $res = $this->wa->sendMedia($mobile, $videoReelUrl, $caption, 'video');
+                    $res = $this->wa->sendMedia($mobile, $videoReelUrl, $caption, 'video', null, true);
                 } elseif ($posterUrl) {
                     $caption = "🕉️ *{$festivalTitle} Special Puja*\n\n{$description}\n\n👉 Book: https://onlinepuja.live/pujas";
-                    $res = $this->wa->sendMedia($mobile, $posterUrl, $caption, 'image');
+                    $res = $this->wa->sendMedia($mobile, $posterUrl, $caption, 'image', null, true);
                 } else {
                     $msg = "🕉️ *{$festivalTitle} Blessings*\n\n{$description}\n\n👉 Book your Sankalp: https://onlinepuja.live/pujas";
-                    $res = $this->wa->sendText($mobile, $msg);
+                    $res = $this->wa->sendText($mobile, $msg, true);
                 }
 
                 if (!empty($res['ok'])) {
@@ -194,7 +198,7 @@ class MarketingAutomationService
 
             // Email Dispatch
             if ($email) {
-                $bodyHtml = "<p>Pranam <strong>{$name}</strong>,</p><p>{$description}</p>";
+                $bodyHtml = "<p>🕉️ <strong>Om Namah Shivay 🙏 | Har Har Mahadev {$name} ji</strong>,</p><p>{$description}</p>";
                 if ($posterUrl) {
                     $bodyHtml .= "<p style='text-align:center;'><img src='{$posterUrl}' style='max-width:100%; border-radius:12px; margin:16px 0;' /></p>";
                 }
@@ -220,12 +224,12 @@ class MarketingAutomationService
                  . "You began booking the auspicious *{$pujaTitle}*, but your Sankalp is not yet completed.\n\n"
                  . "Astrologically, completing your ritual during this planetary window brings peace and removes obstacles.\n\n"
                  . "👉 Tap here to complete your Sankalp: {$checkoutUrl}";
-            $res['whatsapp'] = $this->wa->sendText($mobile, $msg);
+            $res['whatsapp'] = $this->wa->sendText($mobile, $msg, true);
         }
 
         if ($email) {
             $body = "
-                <p>Pranam <strong>{$name}</strong>,</p>
+                <p>🕉️ <strong>Om Namah Shivay 🙏 | Har Har Mahadev {$name} ji</strong>,</p>
                 <p>We noticed you were scheduling your family Sankalp for <strong>{$pujaTitle}</strong>.</p>
                 <p>Senior Acharyas at Kashi recommend completing your reservation ahead of the upcoming tithi to guarantee pandit availability and authentic havan samagri preparation.</p>
             ";

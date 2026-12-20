@@ -12,12 +12,20 @@ class MetaCapiService
      * Dispatch server-to-server event to Meta Graph Conversions API.
      *
      * @param string $eventName e.g. 'Purchase', 'InitiateCheckout', 'Lead'
-     * @param array $userData ['email' => '...', 'phone' => '...', 'ip' => '...', 'user_agent' => '...']
+     * @param array $userData ['email' => '...', 'phone' => '...', 'external_id' => '...', 'ip' => '...', 'user_agent' => '...']
      * @param array $customData ['value' => 1500, 'currency' => 'INR', 'content_name' => '...']
      * @param string|null $eventId Deduplication event_id matching client-side fbq eventID
+     * @param string $actionSource 'website' | 'app'
+     * @param string|null $sourceUrl Optional override for event_source_url
      */
-    public function sendEvent(string $eventName, array $userData = [], array $customData = [], ?string $eventId = null): array
-    {
+    public function sendEvent(
+        string $eventName,
+        array $userData = [],
+        array $customData = [],
+        ?string $eventId = null,
+        string $actionSource = 'website',
+        ?string $sourceUrl = null
+    ): array {
         $pixelId = Vault::get('meta_pixel_id') ?: (Vault::get('fb_app_id') ?: '1738490804042986');
         $token = Vault::get('meta_capi_token') ?: env('META_CAPI_TOKEN');
 
@@ -35,7 +43,7 @@ class MetaCapiService
         ];
 
         if (!empty($userData['email'])) {
-            $formattedUser['em'] = [hash('sha256', strtolower(trim($userData['email'])))];
+            $formattedUser['em'] = [hash('sha256', strtolower(trim((string) $userData['email'])))];
         }
 
         if (!empty($userData['phone'])) {
@@ -43,27 +51,37 @@ class MetaCapiService
             if (strlen($cleanPhone) === 10) {
                 $cleanPhone = '91' . $cleanPhone;
             }
-            $formattedUser['ph'] = [hash('sha256', $cleanPhone)];
+            if ($cleanPhone !== '') {
+                $formattedUser['ph'] = [hash('sha256', $cleanPhone)];
+            }
+        }
+
+        if (!empty($userData['external_id'])) {
+            $formattedUser['external_id'] = [hash('sha256', (string) $userData['external_id'])];
+        }
+
+        $eventEntry = [
+            'event_name' => $eventName,
+            'event_time' => time(),
+            'event_id' => $eventId ?: ('op_' . time() . '_' . rand(1000, 9999)),
+            'action_source' => $actionSource === 'app' ? 'app' : 'website',
+            'user_data' => $formattedUser,
+            'custom_data' => array_merge([
+                'currency' => 'INR',
+            ], $customData),
+        ];
+
+        if ($eventEntry['action_source'] === 'website') {
+            $eventEntry['event_source_url'] = $sourceUrl ?: request()->fullUrl();
         }
 
         $payload = [
-            'data' => [
-                [
-                    'event_name' => $eventName,
-                    'event_time' => time(),
-                    'event_id' => $eventId ?: ('op_' . time() . '_' . rand(1000, 9999)),
-                    'event_source_url' => request()->fullUrl(),
-                    'action_source' => 'website',
-                    'user_data' => $formattedUser,
-                    'custom_data' => array_merge([
-                        'currency' => 'INR',
-                    ], $customData),
-                ]
-            ]
+            'data' => [$eventEntry],
         ];
 
         try {
-            $endpoint = "https://graph.facebook.com/v19.0/{$pixelId}/events?access_token={$token}";
+            $apiVer = Vault::get('fb_api_version', 'v21.0') ?: 'v21.0';
+            $endpoint = "https://graph.facebook.com/{$apiVer}/{$pixelId}/events?access_token={$token}";
             $response = Http::timeout(5)->post($endpoint, $payload);
 
             if ($response->successful()) {

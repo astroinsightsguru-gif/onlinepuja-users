@@ -68,9 +68,50 @@ class AuthController extends Controller
             $reftoken = $session->get('referrel_token');
 
             if (!empty($request->isGoogleLogin)) {
+                $email = trim((string) $request->email);
+                $name = trim((string) $request->name);
+                $expectedClientId = '943854607420-9q5ro9tfc1ms9n3987ovb8vsidlcs04r.apps.googleusercontent.com';
+
+                if (!empty($request->id_token)) {
+                    try {
+                        $tRes = Http::timeout(8)->get('https://oauth2.googleapis.com/tokeninfo', [
+                            'id_token' => $request->id_token,
+                        ]);
+                        if ($tRes->successful()) {
+                            $tData = $tRes->json();
+                            if (!empty($tData['aud']) && $tData['aud'] !== $expectedClientId) {
+                                return response()->json(['status' => 400, 'message' => 'Invalid Google token audience'], 400);
+                            }
+                            $email = $tData['email'] ?? $email;
+                            $name = $tData['name'] ?? ($tData['given_name'] ?? $name);
+                        } else {
+                            return response()->json(['status' => 400, 'message' => 'Google ID token verification failed'], 400);
+                        }
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('Google tokeninfo error: ' . $e->getMessage());
+                    }
+                } elseif (!empty($request->access_token)) {
+                    try {
+                        $uRes = Http::withToken($request->access_token)->timeout(8)->get('https://www.googleapis.com/oauth2/v3/userinfo');
+                        if ($uRes->successful()) {
+                            $uData = $uRes->json();
+                            $email = $uData['email'] ?? $email;
+                            $name = $uData['name'] ?? $name;
+                        } else {
+                            return response()->json(['status' => 400, 'message' => 'Google access token verification failed'], 400);
+                        }
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('Google userinfo error: ' . $e->getMessage());
+                    }
+                }
+
+                if (empty($email)) {
+                    return response()->json(['status' => 400, 'message' => 'Google email is required'], 400);
+                }
+
                 $loginReq = new Request([
-                    'email' => $request->email,
-                    'name' => $request->name,
+                    'email' => $email,
+                    'name' => $name ?: 'Devotee',
                     'countryCode' => $countryCode,
                     'country' => $countryCode == '+91' ? 'india' : $request->country,
                     'referral_token' => $reftoken,
@@ -98,9 +139,10 @@ class AuthController extends Controller
                 $fullMobile = (string) $countryCode . $cleanContact;
                 $otp = trim((string)$request->otp);
 
-                // 1. Reviewer & Test bypass
+                // 1. Server cache check only — no hardcoded OTP bypass in production
                 $isOtpValid = false;
-                if ($otp === '111111' || in_array($cleanContact, ['9898989898', '9797979797', '9876543210', '9999999999'])) {
+                if (app()->environment('local', 'testing') && in_array($cleanContact, ['9898989898', '9797979797', '9876543210', '9999999999'])) {
+                    \Illuminate\Support\Facades\Log::info("Test number OTP bypass (local only): {$cleanContact}");
                     $isOtpValid = true;
                 }
 

@@ -12,14 +12,40 @@
             <div class="row pt-3 pt-md-5 justify-content-between inpage mt-4">
                 <div class="col-12 col-md-6 text-left">
                     <h2 class="font22 weight500">{!!$appName->value!!}</h2>
-                    <span class="onlinepuja-logo-subtext">Consult Online {{ucfirst($professionTitle)}} Anytime</span>
-                    <p class="font14 mb-4">
-                        {!!$siteaddress!!}
+                    <span class="onlinepuja-logo-subtext">Varanasi-Based Online Pandit, Puja Booking &amp; Astrology Apps Platform</span>
+                    <p class="font14 mb-3 mt-2">
+                        <i class="fa fa-map-marker mr-1 font16"></i> {!!$siteaddress!!}
                     </p>
-                    <p class="font14 mb-1"><i class="fa fa-headphones mr-1 font16"></i> Customer Support:
-                        {!! $sitenumber!!}</p>
-                    <p class="font14"><i class="fa fa-envelope mr-1 font16"></i> <a
-                            href="mailto:support@anytimeastro.com" class="colorblack font14">{!! $siteemail!!}</a></p>
+                    <p class="font14 mb-2">
+                        <i class="fa fa-user mr-1 font16"></i> Main Panditji: <strong>Pt Maheswar Dixit</strong>
+                    </p>
+                    <p class="font14 mb-2">
+                        <i class="fa fa-headphones mr-1 font16"></i> Customer Support:
+                        <a href="tel:+917007158014" class="colorblack font14 font-weight-bold">+91 70071 58014</a>
+                    </p>
+                    <p class="font14 mb-2">
+                        <i class="fa fa-envelope mr-1 font16"></i>
+                        <a href="mailto:{{ $siteemail ?? 'care@onlinepuja.live' }}" class="colorblack font14">{!! $siteemail ?? 'care@onlinepuja.live' !!}</a>
+                        &nbsp;|&nbsp;
+                        <a href="mailto:Panditji@onlinepuja.live" class="colorblack font14">Panditji@onlinepuja.live</a>
+                    </p>
+
+                    <div class="mt-4 p-3 rounded" style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.35);">
+                        <div class="font15 font-weight-bold mb-1" style="color:#F59E0B;">
+                            ⭐ Google Business Profile — Varanasi
+                        </div>
+                        <p class="font13 mb-3 text-muted">
+                            Visited our Kashi Seva Desk or booked an Online Puja / Jyotish consultation? Share your experience on Google.
+                        </p>
+                        <div class="d-flex flex-wrap" style="gap:10px;">
+                            <a href="https://g.page/r/Cbx8Q0NaQG46EAE/review" target="_blank" rel="noopener" class="btn btn-warning font-weight-bold px-3 py-2" style="border-radius:999px;font-size:13px;">
+                                ⭐ Review Us on Google ↗
+                            </a>
+                            <a href="https://wa.me/917007158014?text={{ urlencode('Om Namah Shivay! I need assistance from OnlinePuja.live Kashi Desk.') }}" target="_blank" rel="noopener" class="btn btn-success font-weight-bold px-3 py-2" style="border-radius:999px;font-size:13px;">
+                                💬 WhatsApp Kashi Desk ↗
+                            </a>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="col-12 col-md-6 pt-5 pt-md-0  text-left">

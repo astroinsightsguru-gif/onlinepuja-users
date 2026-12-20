@@ -728,6 +728,30 @@
                                 window.location.href = response.redirect;
                             } else {
                                 toastr.success('Puja Ordered Successfully');
+                                window.dataLayer = window.dataLayer || [];
+                                window.dataLayer.push({ ecommerce: null });
+                                window.dataLayer.push({
+                                    event: 'purchase',
+                                    ecommerce: {
+                                        transaction_id: 'PUJA_' + Date.now(),
+                                        value: {{ (float)($packagePrice ?? $PujaDetails->puja_price ?? 1500) }},
+                                        currency: 'INR',
+                                        items: [{
+                                            item_id: '{{ $PujaDetails->id ?? "" }}',
+                                            item_name: '{{ addslashes($PujaDetails->puja_title ?? "Puja Booking") }}',
+                                            price: {{ (float)($packagePrice ?? $PujaDetails->puja_price ?? 1500) }},
+                                            quantity: 1
+                                        }]
+                                    }
+                                });
+                                if (typeof fbq === 'function') {
+                                    fbq('track', 'Purchase', {
+                                        content_name: '{{ addslashes($PujaDetails->puja_title ?? "Puja Booking") }}',
+                                        content_ids: ['{{ $PujaDetails->id ?? "" }}'],
+                                        value: {{ (float)($packagePrice ?? $PujaDetails->puja_price ?? 1500) }},
+                                        currency: 'INR'
+                                    });
+                                }
                                 setTimeout(function() {
                                     window.location.href = '{{ route('front.home') }}';
                                 }, 2000);
@@ -742,5 +766,32 @@
             });
         });
     });
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ ecommerce: null });
+    window.dataLayer.push({
+        event: 'begin_checkout',
+        ecommerce: {
+            value: {{ (float)($packagePrice ?? $PujaDetails->puja_price ?? 0) }},
+            currency: 'INR',
+            items: [{
+                item_id: '{{ $PujaDetails->id ?? "" }}',
+                item_name: '{{ addslashes($PujaDetails->puja_title ?? "Puja Booking") }}',
+                price: {{ (float)($packagePrice ?? $PujaDetails->puja_price ?? 0) }},
+                quantity: 1
+            }]
+        }
+    });
+    if (typeof fbq === 'function') {
+        fbq('track', 'InitiateCheckout', {
+            content_name: '{{ addslashes($PujaDetails->puja_title ?? "Puja Booking") }}',
+            content_ids: ['{{ $PujaDetails->id ?? "" }}'],
+            value: {{ (float)($packagePrice ?? $PujaDetails->puja_price ?? 0) }},
+            currency: 'INR'
+        });
+    }
+});
 </script>
 @endsection

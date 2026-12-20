@@ -22,6 +22,7 @@ class SocialTiming
         'x'         => [9, 13, 18],
         'pinterest' => [21, 15, 12],
         'youtube'   => [17, 20, 11],
+        'gmb'       => [10, 16, 19],
     ];
 
     /**

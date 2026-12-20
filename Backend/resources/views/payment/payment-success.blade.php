@@ -39,9 +39,28 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','{{ $gtmId }}');</script>
 <!-- End Google Tag Manager -->
 
-<!-- GTM Enhanced Ecommerce DataLayer Purchase Push -->
+<!-- Global site tag (gtag.js) - Google Ads Direct Conversion -->
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ $gAdsId ?: ($ga4Id ?: '') }}"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  @if(!empty($gAdsId))
+  gtag('config', '{{ $gAdsId }}');
+  @endif
+
+  // Dedicated Google Ads Conversion Event - Always firing even with GTM
+  @if(!empty($gAdsId) && !empty($gAdsLabel))
+  gtag('event', 'conversion', {
+    'send_to': '{{ $gAdsId }}/{{ $gAdsLabel }}',
+    'value': {{ $paidValue }},
+    'currency': 'INR',
+    'transaction_id': '{{ $orderId }}'
+  });
+  @endif
+
+  // Enhanced Ecommerce DataLayer Purchase Push for GTM
   window.dataLayer.push({ ecommerce: null });
   window.dataLayer.push({
     'event': 'purchase',
@@ -60,7 +79,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </script>
 @endif
 
-@if(!empty($ga4Id) || !empty($gAdsId))
+@if(empty($gtmId) && (!empty($ga4Id) || !empty($gAdsId)))
 <!-- Global site tag (gtag.js) - Google Analytics 4 & Google Ads -->
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ $ga4Id ?: $gAdsId }}"></script>
 <script>

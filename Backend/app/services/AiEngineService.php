@@ -34,7 +34,7 @@ class AiEngineService
         return $res['text'] ?? 'Om Namah Shivay 🙏. The cosmic planetary transits are realigning. Please try again.';
     }
 
-    public function generateTextDetailed(string $userPrompt, ?string $systemPrompt = null, ?array $context = null): array
+    public function generateTextDetailed(string $userPrompt, ?string $systemPrompt = null, ?array $context = null, bool $fastChat = false): array
     {
         $system = $systemPrompt ?? "You are a revered Vedic Astrologer & spiritual counselor for OnlinePuja.live. Provide compassionate, authentic Jyotish guidance, remedies, and puja recommendations in natural Hindi or English matching the user's query.";
 
@@ -49,6 +49,12 @@ class AiEngineService
 
         $creds = Vault::aiCredentials();
         $chain = array_filter(array_map('trim', explode(',', (string) ($creds['ai_text_chain'] ?? 'omniroute,openrouter,gemini,pollinations'))));
+        // Interactive chat must not walk every configured provider/model. Two short
+        // attempts keep the browser responsive; regular long-form generation keeps
+        // the existing full fallback chain.
+        if ($fastChat) {
+            $chain = array_slice($chain, 0, 1);
+        }
 
         foreach ($chain as $tier) {
             $start = microtime(true);
@@ -61,6 +67,10 @@ class AiEngineService
                     'agy/gemini-3.5-flash-lite',
                     'gh/gpt-5.6-terra',
                 ]));
+                if ($fastChat) {
+                    $omniModels = array_values(array_filter($omniModels, static fn ($model) => !in_array($model, ['auto/pro-chat', 'auto/gemini'], true)));
+                    $omniModels = array_slice($omniModels, 0, 1);
+                }
 
                 $url = rtrim($creds['omniroute_url'] ?? 'https://ai.vmstudio.digital', '/') . '/v1/chat/completions';
 
@@ -79,9 +89,10 @@ class AiEngineService
                                     ['role' => 'user', 'content' => $fullPrompt],
                                 ],
                                 'temperature' => 0.7,
-                                'max_tokens'  => 1200,
+                                'max_tokens'  => $fastChat ? 500 : 1200,
                             ],
-                            'timeout' => 12,
+                            'timeout' => $fastChat ? 6 : 12,
+                            'connect_timeout' => 3,
                         ]);
                         $body = json_decode($res->getBody(), true);
                         $text = $body['choices'][0]['message']['content'] ?? '';
@@ -111,6 +122,9 @@ class AiEngineService
                         'meta-llama/llama-3.3-70b-instruct:free',
                         'mistralai/mistral-7b-instruct:free',
                     ]));
+                    if ($fastChat) {
+                        $orModels = array_slice($orModels, 0, 1);
+                    }
 
                     foreach ($orModels as $model) {
                         try {
@@ -128,9 +142,10 @@ class AiEngineService
                                         ['role' => 'user', 'content' => $fullPrompt],
                                     ],
                                     'temperature' => 0.7,
-                                    'max_tokens'  => 1200,
+                                    'max_tokens'  => $fastChat ? 500 : 1200,
                                 ],
-                                'timeout' => 12,
+                                'timeout' => $fastChat ? 6 : 12,
+                                'connect_timeout' => 3,
                             ]);
                             $body = json_decode($res->getBody(), true);
                             $text = $body['choices'][0]['message']['content'] ?? '';
@@ -170,7 +185,8 @@ class AiEngineService
                                 ],
                                 'temperature' => 0.7,
                             ],
-                            'timeout' => 15,
+                            'timeout' => $fastChat ? 6 : 15,
+                            'connect_timeout' => 3,
                         ]);
                         $body = json_decode($res->getBody(), true);
                         $text = $body['choices'][0]['message']['content'] ?? '';
@@ -187,6 +203,43 @@ class AiEngineService
                     } catch (\Throwable $e) {
                         Log::info("Gemini Text Tier bypassed: " . $e->getMessage());
                     }
+                }
+            }
+
+            // Optional paid OpenAI fallback when explicitly placed in the
+            // saved chain. This tier used to be configured but silently skipped.
+            if ($tier === 'openai' && !empty($creds['openai_key'])) {
+                try {
+                    $res = $this->client->post('https://api.openai.com/v1/chat/completions', [
+                        'headers' => [
+                            'Authorization' => 'Bearer ' . $creds['openai_key'],
+                            'Content-Type' => 'application/json',
+                        ],
+                        'json' => [
+                            'model' => 'gpt-4o-mini',
+                            'messages' => [
+                                ['role' => 'system', 'content' => $system],
+                                ['role' => 'user', 'content' => $fullPrompt],
+                            ],
+                            'temperature' => 0.7,
+                            'max_tokens' => 1200,
+                        ],
+                        'timeout' => 20,
+                    ]);
+                    $body = json_decode($res->getBody(), true);
+                    $text = $body['choices'][0]['message']['content'] ?? '';
+                    if (!empty($text)) {
+                        return [
+                            'success' => true,
+                            'text' => trim($text),
+                            'provider' => 'OpenAI',
+                            'model' => $body['model'] ?? 'gpt-4o-mini',
+                            'tier' => array_search($tier, $chain, true) + 1,
+                            'time_ms' => round((microtime(true) - $start) * 1000),
+                        ];
+                    }
+                } catch (\Throwable $e) {
+                    Log::info('OpenAI Text Tier bypassed: ' . $e->getMessage());
                 }
             }
 
@@ -396,6 +449,30 @@ class AiEngineService
         foreach ($chain as $tier) {
             $start = microtime(true);
 
+            // Google Imagen is part of the saved image chain, and was
+            // previously skipped by this generation service.
+            if ($tier === 'gemini_imagen') {
+                try {
+                    $driver = new \App\AI\Drivers\GoogleImagenDriver();
+                    if ($driver->isConfigured()) {
+                        $res = $driver->create($prompt, ['width' => $w, 'height' => $h]);
+                        if (!empty($res['ok']) && !empty($res['binary'])) {
+                            return [
+                                'success' => true,
+                                'url' => $this->saveBinaryMedia($res['binary'], 'jpg', 'imagen_'),
+                                'prompt' => $prompt,
+                                'provider' => 'Google Imagen',
+                                'model' => $res['model'] ?? 'imagen-3.0-generate-002',
+                                'tier' => array_search($tier, $chain, true) + 1,
+                                'time_ms' => round((microtime(true) - $start) * 1000),
+                            ];
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::info('Google Imagen Tier bypassed: ' . $e->getMessage());
+                }
+            }
+
             // Tier: ComfyUI Dedicated GPU Studio (comfy.vmstudio.digital routed via OmniRoute)
             if ($tier === 'comfyui') {
                 try {
@@ -582,6 +659,30 @@ class AiEngineService
                     Log::info("Hugging Face bypassed: " . $e->getMessage());
                 }
             }
+
+            // Pexels is a curated-photo fallback present in the saved image
+            // chain; route it through its driver instead of silently skipping it.
+            if ($tier === 'pexels') {
+                try {
+                    $driver = new \App\AI\Drivers\PexelsImageDriver();
+                    if ($driver->isConfigured()) {
+                        $res = $driver->create($prompt, ['width' => $w, 'height' => $h]);
+                        if (!empty($res['ok']) && !empty($res['binary'])) {
+                            return [
+                                'success' => true,
+                                'url' => $this->saveBinaryMedia($res['binary'], 'jpg', 'pexels_'),
+                                'prompt' => $prompt,
+                                'provider' => 'Pexels Curated Image Search',
+                                'model' => $res['model'] ?? 'pexels-curated-4k',
+                                'tier' => array_search($tier, $chain, true) + 1,
+                                'time_ms' => round((microtime(true) - $start) * 1000),
+                            ];
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::info('Pexels Image Tier bypassed: ' . $e->getMessage());
+                }
+            }
         }
 
         // Tier 5: Guaranteed Keyless Fallback: Pollinations Turbo
@@ -751,6 +852,35 @@ class AiEngineService
                     }
                 } catch (\Throwable $e) {
                     Log::info("Hugging Face Video bypassed: " . $e->getMessage());
+                }
+            }
+
+            // Kaggle is an asynchronous GPU queue, so report its queued state
+            // instead of silently skipping this configured tier.
+            if ($tier === 'kaggle') {
+                try {
+                    $driver = new \App\AI\Drivers\KaggleBatchVideoDriver();
+                    $queued = $driver->create($videoPrompt, [
+                        'seconds' => $duration,
+                        'width' => 1080,
+                        'height' => 1920,
+                        'image_url' => $imageUrl,
+                    ]);
+                    if (!empty($queued['ok']) && !empty($queued['queued'])) {
+                        return [
+                            'success' => true,
+                            'queued' => true,
+                            'job_id' => $queued['job_id'] ?? null,
+                            'video_url' => null,
+                            'prompt' => $videoPrompt,
+                            'provider' => 'Kaggle Batch Video (queued)',
+                            'model' => $queued['model'] ?? 'cogvideox-2b-kaggle',
+                            'tier' => array_search($tier, $chain, true) + 1,
+                            'time_ms' => round((microtime(true) - $start) * 1000),
+                        ];
+                    }
+                } catch (\Throwable $e) {
+                    Log::info('Kaggle Video Tier bypassed: ' . $e->getMessage());
                 }
             }
 

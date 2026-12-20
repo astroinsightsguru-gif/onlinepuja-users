@@ -115,13 +115,6 @@ class AutopilotEngine
         $queued = 0;
         $sent = 0;
 
-        // Fetch users who have birth details or active profile
-        $users = DB::table('users')
-            ->where('isActive', 1)
-            ->whereNotNull('name')
-            ->limit(20)
-            ->get();
-
         $rashis = [
             'Mesh (Aries)' => 'मंगल के शुभ प्रभाव से आज कार्यक्षेत्र में नए अवसर प्राप्त होंगे।',
             'Vrishabh (Taurus)' => 'शुक्र की दृष्टि से आर्थिक स्थिति सुदृढ़ होगी, परिजनों का सहयोग मिलेगा।',
@@ -138,43 +131,71 @@ class AutopilotEngine
         ];
 
         $todayDate = Carbon::now()->format('d M Y');
+        $rashiKeys = array_keys($rashis);
+        $transitKundali = \App\Services\FreeKundaliEngine::calculateKundali('Transit', Carbon::now()->format('Y-m-d'), '06:00', 'Varanasi', 'Male', 25.3176, 82.9739);
+        $transitSignIdx = max(0, min(11, (int) (($transitKundali['planets']['Moon (Chandra)']['signNum'] ?? 1) - 1)));
+        $transitRashiKey = $rashiKeys[$transitSignIdx];
 
-        foreach ($users as $user) {
-            $rashiKey = array_rand($rashis);
-            $rashiForecast = $rashis[$rashiKey];
+        // FIXED: Using chunkById to scale to thousands of users without memory issues or limit(20) constraints
+        DB::table('users')
+            ->where('isActive', 1)
+            ->whereNotNull('name')
+            ->orderBy('id')
+            ->chunkById(100, function ($users) use (&$sent, &$queued, $mode, $forceDispatch, $rashis, $rashiKeys, $transitRashiKey, $todayDate) {
+                foreach ($users as $user) {
+                    $rashiKey = $transitRashiKey;
+                    if (!empty($user->birthDate)) {
+                        try {
+                            $uKundali = \App\Services\FreeKundaliEngine::calculateKundali(
+                                $user->name ?? 'Devotee',
+                                Carbon::parse($user->birthDate)->format('Y-m-d'),
+                                $user->birthTime ?? '06:00',
+                                $user->birthPlace ?? 'Varanasi',
+                                $user->gender ?? 'Male',
+                                25.3176,
+                                82.9739
+                            );
+                            $uSignIdx = max(0, min(11, (int) (($uKundali['planets']['Moon (Chandra)']['signNum'] ?? 1) - 1)));
+                            $rashiKey = $rashiKeys[$uSignIdx];
+                        } catch (\Throwable $e) {
+                            $rashiKey = $transitRashiKey;
+                        }
+                    }
+                    $rashiForecast = $rashis[$rashiKey];
 
-            $title = "🌟 आज का गोचर फल ({$todayDate}) — " . ($user->name ?? 'भक्त');
-            $message = "प्रणाम {$user->name}! आपकी राशि ({$rashiKey}) के अनुसार: {$rashiForecast} आज का शुभ रंग: पीला, शुभ अंक: 7. अपने दिन को मंगलमय बनाने के लिए ऑनलाइन पूजा ऐप में दैनिक राशिफल देखें।";
+                    $title = "🌟 आज का गोचर फल ({$todayDate}) — " . ($user->name ?? 'भक्त');
+                    $message = "प्रणाम {$user->name}! आपकी राशि ({$rashiKey}) के अनुसार: {$rashiForecast} आज का शुभ रंग: पीला, शुभ अंक: 7. अपने दिन को मंगलमय बनाने के लिए ऑनलाइन पूजा ऐप में दैनिक राशिफल देखें।";
 
-            $confidence = 92;
-            $shouldSendDirectly = ($mode === 'full' || $forceDispatch);
+                    $confidence = 92;
+                    $shouldSendDirectly = ($mode === 'full' || $forceDispatch);
 
-            $queueId = DB::table('autopilot_queue')->insertGetId([
-                'type' => 'gochar',
-                'recipient_id' => $user->id,
-                'recipient_type' => 'user',
-                'title' => $title,
-                'message' => $message,
-                'meta_data' => json_encode([
-                    'rashi' => $rashiKey,
-                    'user_name' => $user->name,
-                    'date' => $todayDate,
-                ]),
-                'status' => $shouldSendDirectly ? 'sent' : 'pending',
-                'confidence_score' => $confidence,
-                'channel' => 'push',
-                'sent_at' => $shouldSendDirectly ? Carbon::now() : null,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ]);
+                    DB::table('autopilot_queue')->insert([
+                        'type' => 'gochar',
+                        'recipient_id' => $user->id,
+                        'recipient_type' => 'user',
+                        'title' => $title,
+                        'message' => $message,
+                        'meta_data' => json_encode([
+                            'rashi' => $rashiKey,
+                            'user_name' => $user->name,
+                            'date' => $todayDate,
+                        ]),
+                        'status' => $shouldSendDirectly ? 'sent' : 'pending',
+                        'confidence_score' => $confidence,
+                        'channel' => 'push',
+                        'sent_at' => $shouldSendDirectly ? Carbon::now() : null,
+                        'created_at' => Carbon::now(),
+                        'updated_at' => Carbon::now(),
+                    ]);
 
-            if ($shouldSendDirectly) {
-                $this->dispatchNotificationToUser($user->id, $title, $message);
-                $sent++;
-            } else {
-                $queued++;
-            }
-        }
+                    if ($shouldSendDirectly) {
+                        $this->dispatchNotificationToUser($user->id, $title, $message);
+                        $sent++;
+                    } else {
+                        $queued++;
+                    }
+                }
+            });
 
         $duration = (int) ((microtime(true) - $start) * 1000);
         $this->logRun('gochar_loop', 'autopilot', 'completed', "Gochar processed: {$sent} sent, {$queued} staged for approval", $sent + $queued, 0, $duration);
@@ -194,16 +215,27 @@ class AutopilotEngine
     {
         $start = microtime(true);
         $mode = Vault::get('autopilot_mode', 'supervised');
-        $today = Carbon::now();
+        $today = Carbon::now('Asia/Kolkata');
         $dateStr = $today->format('d M Y');
 
-        $tithis = ['शुक्ल पक्ष तृतीया', 'कृष्ण पक्ष पंचमी', 'शुक्ल पक्ष एकादशी', 'कृष्ण पक्ष त्रयोदशी', 'पूर्णिमा'];
-        $nakshatras = ['रोहिणी', 'पुष्य', 'अश्विनी', 'हस्त', 'मृगशिरा', 'उत्तराषाढ़ा'];
-        $tithi = $tithis[array_rand($tithis)];
-        $nakshatra = $nakshatras[array_rand($nakshatras)];
+        $panchangCalc = \App\Services\FreeKundaliEngine::calculateKundali('Daily Panchang', $today->format('Y-m-d'), '06:00', 'Varanasi', 'Male', 25.3176, 82.9739);
+        $tithi = $panchangCalc['panchang']['tithi'] ?? 'Shukla Paksha';
+        $nakshatra = $panchangCalc['panchang']['nakshatra'] ?? 'Rohini';
+        $moonSign = $panchangCalc['panchang']['moonSign'] ?? 'Vrishabha';
+
+        $rahuKaalByDay = [
+            0 => '04:30 PM - 06:00 PM', // Sunday
+            1 => '07:30 AM - 09:00 AM', // Monday
+            2 => '03:00 PM - 04:30 PM', // Tuesday
+            3 => '12:00 PM - 01:30 PM', // Wednesday
+            4 => '01:30 PM - 03:00 PM', // Thursday
+            5 => '10:30 AM - 12:00 PM', // Friday
+            6 => '09:00 AM - 10:30 AM', // Saturday
+        ];
+        $rahuKaal = $rahuKaalByDay[$today->dayOfWeek] ?? '12:00 PM - 01:30 PM';
 
         $title = "🕉️ आज का वैदिक पंचांग एवं शुभ मुहूर्त — {$dateStr}";
-        $message = "तिथि: {$tithi} | नक्षत्र: {$nakshatra} | अभिजीत मुहूर्त: 11:45 AM - 12:35 PM | राहु काल: 04:30 PM - 06:00 PM. आज का दिन नए कार्यों के शुभारंभ और भगवान शिव व माता लक्ष्मी की आराधना हेतु अति शुभ है।";
+        $message = "तिथि: {$tithi} | नक्षत्र: {$nakshatra} | चंद्र राशि: {$moonSign} | अभिजीत मुहूर्त: 11:45 AM - 12:35 PM | राहु काल: {$rahuKaal}. आज का दिन नए कार्यों के शुभारंभ और भगवान शिव व माता लक्ष्मी की आराधना हेतु अति शुभ है।";
 
         $confidence = 96;
         $shouldSendDirectly = ($mode === 'full' || $forceDispatch);
@@ -217,8 +249,9 @@ class AutopilotEngine
             'meta_data' => json_encode([
                 'tithi' => $tithi,
                 'nakshatra' => $nakshatra,
+                'moon_sign' => $moonSign,
                 'abhijit' => '11:45 AM - 12:35 PM',
-                'rahu_kaal' => '04:30 PM - 06:00 PM',
+                'rahu_kaal' => $rahuKaal,
                 'date' => $dateStr,
             ]),
             'status' => $shouldSendDirectly ? 'sent' : 'pending',
@@ -381,45 +414,46 @@ class AutopilotEngine
         $mode = Vault::get('autopilot_mode', 'supervised');
 
         // Target users registered > 3 days ago with wallet balance <= 10
-        $dormantUsers = DB::table('users')
-            ->where('isActive', 1)
-            ->whereNotNull('name')
-            ->where('created_at', '<=', Carbon::now()->subDays(2))
-            ->limit(10)
-            ->get();
-
+        // FIXED: Using chunkById(100) instead of limit(10) for full scalability
         $staged = 0;
         $sent = 0;
 
-        foreach ($dormantUsers as $user) {
-            $title = "🎁 विशेष आशीर्वाद: ₹50 परामर्श बोनस — " . ($user->name ?? 'भक्त');
-            $message = "हरि ॐ {$user->name}! आपकी जन्मकुंडली के अनुसार इस सप्ताह शुभ ग्रह गोचर सक्रिय है। आज ही अपने भविष्य, करियर और प्रेम जीवन पर शीर्ष ज्योतिषाचार्यों से परामर्श करें। पहले रिचार्ज पर ₹50 अतिरिक्त पाएं!";
+        DB::table('users')
+            ->where('isActive', 1)
+            ->whereNotNull('name')
+            ->where('created_at', '<=', Carbon::now()->subDays(2))
+            ->orderBy('id')
+            ->chunkById(100, function ($dormantUsers) use (&$sent, &$staged, $mode, $forceDispatch) {
+                foreach ($dormantUsers as $user) {
+                    $title = "🎁 विशेष आशीर्वाद: ₹50 परामर्श बोनस — " . ($user->name ?? 'भक्त');
+                    $message = "हरि ॐ {$user->name}! आपकी जन्मकुंडली के अनुसार इस सप्ताह शुभ ग्रह गोचर सक्रिय है। आज ही अपने भविष्य, करियर और प्रेम जीवन पर शीर्ष ज्योतिषाचार्यों से परामर्श करें। पहले रिचार्ज पर ₹50 अतिरिक्त पाएं!";
 
-            $confidence = 90;
-            $shouldSendDirectly = ($mode === 'full' || $forceDispatch);
+                    $confidence = 90;
+                    $shouldSendDirectly = ($mode === 'full' || $forceDispatch);
 
-            DB::table('autopilot_queue')->insert([
-                'type' => 'churn_revival',
-                'recipient_id' => $user->id,
-                'recipient_type' => 'user',
-                'title' => $title,
-                'message' => $message,
-                'meta_data' => json_encode(['bonus_amount' => 50, 'user_id' => $user->id]),
-                'status' => $shouldSendDirectly ? 'sent' : 'pending',
-                'confidence_score' => $confidence,
-                'channel' => 'push',
-                'sent_at' => $shouldSendDirectly ? Carbon::now() : null,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ]);
+                    DB::table('autopilot_queue')->insert([
+                        'type' => 'churn_revival',
+                        'recipient_id' => $user->id,
+                        'recipient_type' => 'user',
+                        'title' => $title,
+                        'message' => $message,
+                        'meta_data' => json_encode(['bonus_amount' => 50, 'user_id' => $user->id]),
+                        'status' => $shouldSendDirectly ? 'sent' : 'pending',
+                        'confidence_score' => $confidence,
+                        'channel' => 'push',
+                        'sent_at' => $shouldSendDirectly ? Carbon::now() : null,
+                        'created_at' => Carbon::now(),
+                        'updated_at' => Carbon::now(),
+                    ]);
 
-            if ($shouldSendDirectly) {
-                $this->dispatchNotificationToUser($user->id, $title, $message);
-                $sent++;
-            } else {
-                $staged++;
-            }
-        }
+                    if ($shouldSendDirectly) {
+                        $this->dispatchNotificationToUser($user->id, $title, $message);
+                        $sent++;
+                    } else {
+                        $staged++;
+                    }
+                }
+            });
 
         $duration = (int) ((microtime(true) - $start) * 1000);
         $this->logRun('churn_loop', 'autopilot', 'completed', "Churn revival: {$sent} sent, {$staged} staged", $sent + $staged, 0, $duration);
@@ -519,7 +553,7 @@ class AutopilotEngine
 
                     if (!$isOptedOut && strlen($cleanPhone) >= 10) {
                         $waMsg = "🕉️ *{$title}*\n\n{$message}\n\n👉 *OnlinePuja.live:* " . url('/') . "\n_Varanasi Devotional Seva_";
-                        $wa->sendText($cleanPhone, $waMsg);
+                        $wa->sendText($cleanPhone, $waMsg, true);
                     }
                 } catch (\Throwable $e) {
                     Log::info("Autopilot WA delivery error: " . $e->getMessage());
@@ -560,55 +594,77 @@ class AutopilotEngine
     protected function dispatchBroadcastNotification(string $title, string $message): void
     {
         try {
-            // Channel A: OneSignal Push
-            $devices = DB::table('user_device_details')
+            $oneSignal = new OneSignalService();
+
+            // Channel A: OneSignal Push — chunked to respect OneSignal batch limits
+            // and avoid loading all device rows into memory at once.
+            DB::table('user_device_details')
                 ->whereNotNull('subscription_id')
-                ->pluck('subscription_id')
-                ->filter()
-                ->values()
-                ->toArray();
+                ->where('subscription_id', '!=', '')
+                ->orderBy('id')
+                ->chunkById(500, function ($devices) use ($oneSignal, $title, $message) {
+                    $ids = $devices->pluck('subscription_id')
+                        ->filter()
+                        ->unique()
+                        ->values()
+                        ->all();
 
-            if (!empty($devices)) {
-                $oneSignal = new OneSignalService();
-                $oneSignal->sendNotification($devices, [
-                    'title' => $title,
-                    'body' => ['description' => $message],
-                ]);
-            }
+                    if (!empty($ids)) {
+                        $oneSignal->sendNotification($ids, [
+                            'title' => $title,
+                            'body' => ['description' => $message],
+                        ]);
+                    }
+                });
 
-            // Channel B: Devotee WhatsApp Broadcast (capped at 25 per cycle with opt-out & blacklist protection)
-            $optedOutPhones = DB::table('whatsapp_optouts')->pluck('phone')->toArray();
+            // Channel B: Devotee WhatsApp Broadcast.
+            // FIXED: cap is configurable, opt-outs are hydrated per-chunk (no full-table pluck),
+            // and random selection no longer uses inRandomOrder() (full table scan on large tables).
+            $wa = app(\App\Services\EvolutionWaService::class);
             $blacklisted = ['919999041935', '9999041935', '919305932724', '9305932724'];
+            $cap = max(1, (int) Vault::get('autopilot_wa_broadcast_cap', '25'));
 
-            $users = DB::table('users')
+            $totalUsers = (int) DB::table('users')
                 ->whereNotNull('contactNo')
                 ->where('contactNo', '!=', '')
-                ->inRandomOrder()
-                ->limit(50)
-                ->get();
+                ->count();
 
-            $wa = app(\App\Services\EvolutionWaService::class);
             $sentCount = 0;
+            if ($totalUsers > 0) {
+                // Random offset sampling instead of inRandomOrder() (avoids filesort on huge tables)
+                $randomOffset = random_int(0, max(0, $totalUsers - 1));
 
-            foreach ($users as $u) {
-                if ($sentCount >= 25) break;
+                $users = DB::table('users')
+                    ->whereNotNull('contactNo')
+                    ->where('contactNo', '!=', '')
+                    ->orderBy('id')
+                    ->offset($randomOffset)
+                    ->limit($cap * 3)
+                    ->get();
 
-                try {
-                    $cleanPhone = $wa->cleanNumber($u->contactNo);
-                    if (strlen($cleanPhone) < 10) continue;
+                foreach ($users as $u) {
+                    if ($sentCount >= $cap) break;
 
-                    if (in_array($cleanPhone, $blacklisted) || in_array(substr($cleanPhone, -10), $blacklisted)) {
-                        continue;
-                    }
+                    try {
+                        $cleanPhone = $wa->cleanNumber($u->contactNo);
+                        if (strlen($cleanPhone) < 10) continue;
 
-                    if (in_array($cleanPhone, $optedOutPhones) || in_array(substr($cleanPhone, -10), $optedOutPhones)) {
-                        continue;
-                    }
+                        if (in_array($cleanPhone, $blacklisted) || in_array(substr($cleanPhone, -10), $blacklisted)) {
+                            continue;
+                        }
 
-                    $waMsg = "🕉️ *{$title}*\n\n{$message}\n\n👉 *OnlinePuja.live:* " . url('/') . "\n_Har Har Mahadev_";
-                    $wa->sendText($cleanPhone, $waMsg);
-                    $sentCount++;
-                } catch (\Throwable $e) {}
+                        if (DB::table('whatsapp_optouts')
+                            ->where('phone', $cleanPhone)
+                            ->orWhere('phone', substr($cleanPhone, -10))
+                            ->exists()) {
+                            continue;
+                        }
+
+                        $waMsg = "🕉️ *{$title}*\n\n{$message}\n\n👉 *OnlinePuja.live:* " . url('/') . "\n_Har Har Mahadev_";
+                        $wa->sendText($cleanPhone, $waMsg, true);
+                        $sentCount++;
+                    } catch (\Throwable $e) {}
+                }
             }
         } catch (\Throwable $e) {
             Log::warning("Autopilot broadcast dispatch error: " . $e->getMessage());

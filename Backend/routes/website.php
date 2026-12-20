@@ -43,9 +43,14 @@ $professionTitle = strtolower(getProfessionTitle() ?: 'partner');
  * |
  */
 
-Route::get('/sendnotificationjob', function () {
-    Artisan::call('queue:work --stop-when-empty');
-    return 'Queue processed';
+Route::get('/.well-known/oauth-authorization-server', [\App\Http\Controllers\API\McpOAuthController::class, 'authorizationServerMetadata']);
+Route::get('/.well-known/oauth-protected-resource', [\App\Http\Controllers\API\McpOAuthController::class, 'protectedResourceMetadata']);
+Route::get('/.well-known/oauth-protected-resource/api/mcp', [\App\Http\Controllers\API\McpOAuthController::class, 'protectedResourceMetadata']);
+Route::get('/.well-known/oauth-protected-resource/api/mcp/dev', [\App\Http\Controllers\API\McpOAuthController::class, 'developerProtectedResourceMetadata']);
+
+Route::middleware('web')->group(function () {
+    Route::get('/oauth/authorize', [\App\Http\Controllers\API\McpOAuthController::class, 'authorize'])->middleware('throttle:20,1');
+    Route::post('/oauth/authorize', [\App\Http\Controllers\API\McpOAuthController::class, 'approveAuthorization'])->middleware('throttle:20,1');
 });
 
 Route::get('/404', function () {
@@ -288,4 +293,13 @@ Route::get('maneger/{any?}', function ($any = null) {
     return redirect('/manager' . ($any ? '/' . $any : '/'));
 })->where('any', '.*');
 
+
+// Google Ads High-Converting Landing Page: Online Panditji / Puja Booking
+Route::get('panditji-booking', [\App\Http\Controllers\Web\PanditBookingLandingController::class, 'index'])->name('landing.panditji_booking');
+Route::post('panditji-booking', [\App\Http\Controllers\Web\PanditBookingLandingController::class, 'submit'])->name('landing.panditji_booking.submit');
+Route::post('panditji-booking/chat', [\App\Http\Controllers\Web\PanditBookingLandingController::class, 'chat'])->name('landing.panditji_booking.chat');
+Route::redirect('panditji- booking', '/panditji-booking', 301);
+
 Route::get('/{slug}', [FrontendPageManagementController::class, 'show'])->name('pages.show');
+
+

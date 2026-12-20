@@ -2,6 +2,52 @@
 <html lang="en">
 
 <head>
+@php
+    $gtmId = \App\Brain\Vault::get('gtm_container_id');
+    $ga4Id = \App\Brain\Vault::get('ga4_measurement_id', 'G-7T63JY1D93');
+    $metaPixelId = \App\Brain\Vault::get('meta_pixel_id') ?: (\App\Brain\Vault::get('fb_app_id') ?: '1152520234328969');
+    $gAdsId = \App\Brain\Vault::get('google_ads_id');
+@endphp
+@if(!empty($gtmId))
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','{{ $gtmId }}');</script>
+<!-- End Google Tag Manager -->
+@endif
+@if(empty($gtmId) && (!empty($ga4Id) || !empty($gAdsId)))
+<!-- Global site tag (gtag.js) - Google Analytics 4 & Google Ads -->
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ $ga4Id ?: $gAdsId }}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  @if(!empty($ga4Id))
+  gtag('config', '{{ $ga4Id }}', { 'send_page_view': true });
+  @endif
+  @if(!empty($gAdsId))
+  gtag('config', '{{ $gAdsId }}');
+  @endif
+</script>
+@endif
+@if(!empty($metaPixelId))
+<!-- Meta (Facebook) Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '{{ $metaPixelId }}');
+fbq('track', 'PageView');
+</script>
+<!-- End Meta Pixel Code -->
+@endif
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ ucfirst($professionTitle) }} Login</title>
@@ -116,6 +162,17 @@
 </head>
 
 <body>
+@if(!empty($gtmId))
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $gtmId }}"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+@endif
+@if(!empty($metaPixelId))
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id={{ $metaPixelId }}&ev=PageView&noscript=1"
+/></noscript>
+@endif
 
 
 

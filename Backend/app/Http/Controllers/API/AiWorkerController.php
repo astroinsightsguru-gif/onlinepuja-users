@@ -14,10 +14,10 @@ class AiWorkerController extends Controller
 {
     protected function verifyWorkerToken(Request $request): bool
     {
-        $expectedToken = Vault::get('ai_worker_token', 'onlinepuja_kgl_worker_sec_2026');
+        $expectedToken = (string) Vault::get('ai_worker_token', '');
         $givenToken = $request->input('token') ?? $request->header('X-AI-Worker-Token') ?? $request->bearerToken();
 
-        return !empty($givenToken) && hash_equals($expectedToken, (string) $givenToken);
+        return $expectedToken !== '' && !empty($givenToken) && hash_equals($expectedToken, (string) $givenToken);
     }
 
     /**
@@ -33,7 +33,10 @@ class AiWorkerController extends Controller
         $pendingVideos = DB::table('media_assets')
             ->where('kind', 'video')
             ->where('provider', 'kaggle')
-            ->where('path', 'like', 'pending_kaggle_%')
+            ->where(function ($query) {
+                $query->where('path', 'like', 'pending_kaggle_%')
+                    ->orWhere('path', 'like', 'processing_kaggle_%');
+            })
             ->count();
 
         $pendingPlans = DB::table('content_plans')
@@ -62,6 +65,25 @@ class AiWorkerController extends Controller
             return response()->json(['ok' => false, 'error' => 'Unauthorized worker token'], 401);
         }
 
+        // A Kaggle session may stop unexpectedly. Requeue expired claims so a
+        // later notebook can recover them instead of leaving them stuck.
+        $staleClaims = DB::table('media_assets')->where('kind', 'video')
+            ->where('provider', 'kaggle')->where('path', 'like', 'processing_kaggle_%')
+            ->where('updated_at', '<', now()->subMinutes(45))->get();
+        foreach ($staleClaims as $stale) {
+            $meta = json_decode((string) $stale->meta, true) ?: [];
+            $meta['status'] = 'queued_for_worker';
+            $meta['retry_count'] = (int) ($meta['retry_count'] ?? 0) + 1;
+            $meta['last_worker_claim_expired_at'] = now()->toIso8601String();
+            DB::table('media_assets')->where('id', $stale->id)
+                ->where('path', 'like', 'processing_kaggle_%')
+                ->update([
+                    'path' => 'pending_kaggle_retry_' . Str::random(12),
+                    'meta' => json_encode($meta),
+                    'updated_at' => now(),
+                ]);
+        }
+
         $type = $request->input('type', 'all');
         $limit = min(50, max(1, (int) $request->input('limit', 10)));
         $jobs = [];
@@ -77,7 +99,17 @@ class AiWorkerController extends Controller
                 ->get();
 
             foreach ($pendingAssets as $asset) {
+                $claimedPath = 'processing_kaggle_' . Str::random(24);
+                $claimed = DB::table('media_assets')->where('id', $asset->id)
+                    ->where('path', 'like', 'pending_kaggle_%')
+                    ->update(['path' => $claimedPath, 'updated_at' => now()]);
+                if (!$claimed) {
+                    continue;
+                }
                 $meta = json_decode((string) $asset->meta, true) ?: [];
+                $meta['status'] = 'processing';
+                $meta['claimed_at'] = now()->toIso8601String();
+                DB::table('media_assets')->where('id', $asset->id)->update(['meta' => json_encode($meta)]);
                 $jobs[] = [
                     'job_id'          => $asset->id,
                     'type'            => 'video',
@@ -132,6 +164,12 @@ class AiWorkerController extends Controller
             return response()->json(['ok' => false, 'error' => 'Unauthorized worker token'], 401);
         }
 
+        $request->validate([
+            'job_id' => ['required'],
+            'type' => ['nullable', 'in:video,image'],
+            'file' => ['required_without:base64', 'file', 'max:512000'],
+            'base64' => ['required_without:file', 'string', 'max:700000000'],
+        ]);
         $jobId = $request->input('job_id');
         $type = $request->input('type', 'video');
         $modelName = $request->input('model', 'kaggle-dual-t4');
@@ -169,7 +207,9 @@ class AiWorkerController extends Controller
 
         // Update corresponding DB record
         if (is_numeric($jobId)) {
-            DB::table('media_assets')->where('id', $jobId)->update([
+            $updated = DB::table('media_assets')->where('id', $jobId)
+                ->where('kind', 'video')->where('provider', 'kaggle')
+                ->where('path', 'like', 'processing_kaggle_%')->update([
                 'path'       => $path,
                 'mime'       => $mime,
                 'provider'   => 'kaggle',
@@ -182,6 +222,9 @@ class AiWorkerController extends Controller
                 ]),
                 'updated_at' => now(),
             ]);
+            if (!$updated) {
+                return response()->json(['ok' => false, 'error' => 'Job is not currently claimed by a worker or has already completed.'], 409);
+            }
         } elseif (str_starts_with((string) $jobId, 'plan_')) {
             $planId = (int) str_replace('plan_', '', $jobId);
             DB::table('media_assets')->insert([
@@ -206,5 +249,36 @@ class AiWorkerController extends Controller
             'bytes'     => strlen($binary),
             'model'     => $modelName,
         ]);
+    }
+
+    /** Mark a claimed Kaggle task as failed so the dashboard does not leave it looking queued. */
+    public function fail(Request $request): JsonResponse
+    {
+        if (!$this->verifyWorkerToken($request)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized worker token'], 401);
+        }
+
+        $data = $request->validate([
+            'job_id' => ['required', 'integer'],
+            'error' => ['required', 'string', 'max:1000'],
+        ]);
+        $asset = DB::table('media_assets')->where('id', $data['job_id'])
+            ->where('kind', 'video')->where('provider', 'kaggle')
+            ->where('path', 'like', 'processing_kaggle_%')->first();
+        if (!$asset) {
+            return response()->json(['ok' => false, 'error' => 'Claimed job not found.'], 404);
+        }
+
+        $meta = json_decode((string) $asset->meta, true) ?: [];
+        $meta['status'] = 'failed';
+        $meta['error'] = $data['error'];
+        $meta['failed_at'] = now()->toIso8601String();
+        DB::table('media_assets')->where('id', $asset->id)->update([
+            'path' => 'failed_kaggle_' . $asset->id,
+            'meta' => json_encode($meta),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json(['ok' => true, 'job_id' => $asset->id, 'status' => 'failed']);
     }
 }

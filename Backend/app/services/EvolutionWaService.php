@@ -5,6 +5,9 @@ namespace App\Services;
 use App\Brain\Vault;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 class EvolutionWaService
 {
@@ -50,15 +53,71 @@ class EvolutionWaService
         return $clean;
     }
 
+    /** Return whether a normalized phone number has an active WhatsApp opt-out. */
+    public function isOptedOut(string $rawNumber): bool
+    {
+        $number = $this->cleanNumber($rawNumber);
+        if (str_contains($number, '@') || !preg_match('/^\d{10,15}$/', $number)) return false;
+        if (!Schema::hasTable('whatsapp_optouts')) return false;
+        return DB::table('whatsapp_optouts')->where('phone', $number)
+            ->orWhere('phone', substr($number, -10))->exists();
+    }
+
+    /** Marketing sends require explicit opt-in in addition to no active STOP. */
+    public function isMarketingOptedIn(string $rawNumber): bool
+    {
+        $number = $this->cleanNumber($rawNumber);
+        if (str_contains($number, '@') || !preg_match('/^\\d{10,15}$/', $number)) return false;
+        if (!Schema::hasTable('whatsapp_marketing_preferences')) return false;
+        return DB::table('whatsapp_marketing_preferences')
+            ->where(function ($query) use ($number) {
+                $query->where('phone', $number)->orWhere('phone', substr($number, -10));
+            })
+            ->where('opted_in', 1)
+            ->exists();
+    }
+
+    /** Reserve an identical campaign delivery for this recipient for 24 hours. */
+    protected function reserveMarketingSend(string $mobile, string $payload): array
+    {
+        if ($this->isOptedOut($mobile)) {
+            return ['ok' => false, 'opted_out' => true, 'error' => 'Recipient has opted out of WhatsApp marketing'];
+        }
+        if (!$this->isMarketingOptedIn($mobile)) {
+            return ['ok' => false, 'consent_required' => true, 'error' => 'Recipient has not opted in to WhatsApp marketing'];
+        }
+        $key = 'wa_marketing_dedupe:' . hash('sha256', implode('|', [
+            $this->cleanNumber($mobile),
+            now()->toDateString(),
+            hash('sha256', $payload),
+        ]));
+        if (!Cache::add($key, ['state' => 'sending'], 86400)) {
+            return ['ok' => false, 'duplicate' => true, 'error' => 'Duplicate campaign message suppressed'];
+        }
+        return ['ok' => true, 'key' => $key];
+    }
+
+    protected function finishMarketingSend(?string $key, string $state): void
+    {
+        if ($key) Cache::put($key, ['state' => $state], 86400);
+    }
+
     /**
      * Send Plain or Formatted Text Message.
      */
-    public function sendText(string $mobile, string $text): array
+    public function sendText(string $mobile, string $text, bool $marketing = false): array
     {
+        $dedupeKey = null;
+        if ($marketing) {
+            $reservation = $this->reserveMarketingSend($mobile, 'text|' . $text);
+            if (empty($reservation['ok'])) return $reservation;
+            $dedupeKey = $reservation['key'];
+        }
         // Pre-flight connection check to prevent 12-second cURL timeout on unlinked instances
         $conn = $this->getConnectionState();
         if (!empty($conn['ok']) && ($conn['state'] ?? '') !== 'open') {
             $st = $conn['state'] ?? 'disconnected';
+            if ($dedupeKey) Cache::forget($dedupeKey);
             return [
                 'ok'    => false,
                 'state' => $st,
@@ -76,13 +135,17 @@ class EvolutionWaService
             ]);
 
             if ($res->successful()) {
+                $this->finishMarketingSend($dedupeKey, 'sent');
                 return ['ok' => true, 'data' => $res->json()];
             }
 
             Log::error('Evolution API sendText failed', ['status' => $res->status(), 'body' => $res->body()]);
+            if ($dedupeKey && !$res->serverError()) Cache::forget($dedupeKey);
+            if ($dedupeKey && $res->serverError()) $this->finishMarketingSend($dedupeKey, 'ambiguous');
             return ['ok' => false, 'error' => 'HTTP ' . $res->status() . ' :: ' . substr($res->body(), 0, 200)];
         } catch (\Throwable $e) {
             Log::error('Evolution API sendText exception: ' . $e->getMessage());
+            if ($dedupeKey) $this->finishMarketingSend($dedupeKey, 'ambiguous');
             return ['ok' => false, 'error' => $e->getMessage()];
         }
     }
@@ -95,12 +158,19 @@ class EvolutionWaService
         string $mediaUrl,
         string $caption = '',
         string $mediaType = 'video',
-        ?string $fileName = null
+        ?string $fileName = null,
+        bool $marketing = false
     ): array {
         if (empty($mediaUrl)) {
-            return $this->sendText($mobile, $caption);
+            return $this->sendText($mobile, $caption, $marketing);
         }
 
+        $dedupeKey = null;
+        if ($marketing) {
+            $reservation = $this->reserveMarketingSend($mobile, 'media|' . $mediaUrl . '|' . $mediaType . '|' . $caption);
+            if (empty($reservation['ok'])) return $reservation;
+            $dedupeKey = $reservation['key'];
+        }
         $number = $this->cleanNumber($mobile);
         $endpoint = "{$this->apiUrl}/message/sendMedia/{$this->instance}";
 
@@ -134,17 +204,22 @@ class EvolutionWaService
             $res = $this->client(30)->post($endpoint, $payload);
 
             if ($res->successful()) {
+                $this->finishMarketingSend($dedupeKey, 'sent');
                 return ['ok' => true, 'data' => $res->json()];
             }
 
-            Log::error('Evolution API sendMedia failed, falling back to text', ['status' => $res->status(), 'body' => $res->body()]);
+            Log::error('Evolution API sendMedia failed', ['status' => $res->status(), 'body' => $res->body()]);
+            if ($res->serverError()) {
+                $this->finishMarketingSend($dedupeKey, 'ambiguous');
+                return ['ok' => false, 'ambiguous' => true, 'error' => 'Evolution API returned a server error; no fallback was sent to avoid a duplicate message'];
+            }
             // Fallback to high-contrast text with media link
             $textFallback = $caption . (!empty($mediaUrl) ? "\n\n🎬 Watch Sacred Video Reel:\n{$mediaUrl}" : '');
-            return $this->sendText($mobile, $textFallback);
+            return $this->sendText($mobile, $textFallback, $marketing);
         } catch (\Throwable $e) {
-            Log::error('Evolution API sendMedia exception: ' . $e->getMessage() . ', falling back to text');
-            $textFallback = $caption . (!empty($mediaUrl) ? "\n\n🎬 Watch Sacred Video Reel:\n{$mediaUrl}" : '');
-            return $this->sendText($mobile, $textFallback);
+            Log::error('Evolution API sendMedia exception: ' . $e->getMessage());
+            $this->finishMarketingSend($dedupeKey, 'ambiguous');
+            return ['ok' => false, 'ambiguous' => true, 'error' => 'Evolution API send timed out or failed; no fallback was sent to avoid a duplicate message'];
         }
     }
 
@@ -157,8 +232,15 @@ class EvolutionWaService
         string $title,
         string $description,
         array $buttons,
-        ?string $footer = 'OnlinePuja.live · Sanctified Vedic Services'
+        ?string $footer = 'OnlinePuja.live · Sanctified Vedic Services',
+        bool $marketing = false
     ): array {
+        $dedupeKey = null;
+        if ($marketing) {
+            $reservation = $this->reserveMarketingSend($mobile, 'buttons|' . $title . '|' . $description . '|' . json_encode($buttons));
+            if (empty($reservation['ok'])) return $reservation;
+            $dedupeKey = $reservation['key'];
+        }
         $number = $this->cleanNumber($mobile);
         $endpoint = "{$this->apiUrl}/message/sendButtons/{$this->instance}";
 
@@ -183,9 +265,14 @@ class EvolutionWaService
             $res = $this->client(12)->post($endpoint, $payload);
 
             if ($res->successful()) {
+                $this->finishMarketingSend($dedupeKey, 'sent');
                 return ['ok' => true, 'data' => $res->json()];
             }
 
+            if ($res->serverError()) {
+                $this->finishMarketingSend($dedupeKey, 'ambiguous');
+                return ['ok' => false, 'ambiguous' => true, 'error' => 'Evolution API returned a server error; no text fallback was sent to avoid a duplicate message'];
+            }
             // Fallback to text with numbering if buttons fail on recipient client
             $textFallback = "{$title}\n\n{$description}\n\n";
             foreach ($buttons as $idx => $b) {
@@ -194,7 +281,7 @@ class EvolutionWaService
             if ($footer) {
                 $textFallback .= "\n_{$footer}_";
             }
-            return $this->sendText($mobile, $textFallback);
+            return $this->sendText($mobile, $textFallback, $marketing);
         } catch (\Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage()];
         }
@@ -295,6 +382,65 @@ class EvolutionWaService
             return ['ok' => $res->successful(), 'data' => $res->json()];
         } catch (\Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Download inbound media via Evolution API v2 and cache in public/storage/whatsapp_media.
+     */
+    public function downloadAndCacheMedia(array $messageData, string $msgId, ?string $mediaType = null): ?string
+    {
+        try {
+            $endpoint = "{$this->apiUrl}/chat/getBase64FromMediaMessage/{$this->instance}";
+            $res = $this->client(20)->post($endpoint, [
+                'message' => $messageData,
+                'convertToMp4' => false,
+            ]);
+            if (!$res->successful()) {
+                return null;
+            }
+            $json = $res->json();
+            $b64 = $json['base64'] ?? null;
+            if (empty($b64) || !is_string($b64)) {
+                return null;
+            }
+            if (str_contains($b64, ',')) {
+                $b64 = explode(',', $b64, 2)[1];
+            }
+            $bytes = base64_decode($b64, true);
+            if ($bytes === false || strlen($bytes) < 16) {
+                return null;
+            }
+
+            $mime = strtolower((string)($json['mimetype'] ?? ''));
+            $extMap = [
+                'image/jpeg' => 'jpg',
+                'image/jpg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                'video/mp4' => 'mp4',
+                'audio/ogg' => 'ogg',
+                'audio/mpeg' => 'mp3',
+                'audio/mp4' => 'm4a',
+                'application/pdf' => 'pdf',
+            ];
+            $ext = $extMap[explode(';', $mime)[0]] ?? match ($mediaType) {
+                'video' => 'mp4',
+                'audio' => 'ogg',
+                'document' => 'pdf',
+                default => 'jpg',
+            };
+            $safeId = preg_replace('/[^A-Za-z0-9_-]/', '', $msgId) ?: uniqid('wa_');
+            $fileName = $safeId . '.' . $ext;
+            $dir = public_path('storage/whatsapp_media');
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            file_put_contents($dir . '/' . $fileName, $bytes);
+            return 'https://onlinepuja.live/storage/whatsapp_media/' . $fileName;
+        } catch (\Throwable $e) {
+            Log::warning('EvolutionWaService downloadAndCacheMedia failed: ' . $e->getMessage());
+            return null;
         }
     }
 }

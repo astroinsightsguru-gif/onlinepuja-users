@@ -64,7 +64,7 @@
     <div class="row pt-2">
         <div class="col">
             <h3 class="detail-section-title">Product Details</h3>
-            <p class="detail-section-text">{{ $getproductdetails->features }}</p>
+            <div class="detail-section-text">{!! $getproductdetails->features !!}</div>
         </div>
     </div>
 

@@ -148,7 +148,20 @@
             /* Add the border */
         }
     }
-</style>
+    .lang-globe-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:1px solid rgba(245,158,11,.45);border-radius:50%;background:rgba(245,158,11,.12);color:#f59e0b;font-size:15px;cursor:pointer;transition:background .18s ease,color .18s ease}
+    .lang-globe-btn:hover,.lang-globe-btn:focus{background:rgba(245,158,11,.22);color:#fbbf24;outline:none}
+    .lang-switcher-panel{min-width:176px;padding:8px;border:1px solid rgba(148,163,184,.25);border-radius:14px;box-shadow:0 18px 40px rgba(2,6,23,.2);background:#fff;margin-top:8px}
+    @media (max-width: 991px) {
+        .unified-navbar .mobile-actions { position: relative; overflow: visible !important; }
+        .unified-navbar .mobile-actions .lang-switcher-panel {
+            left: auto !important; right: 0 !important;
+            width: min(196px, calc(100vw - 24px)); min-width: 0; max-width: calc(100vw - 24px);
+            margin-top: 10px; z-index: 10050;
+        }
+    }
+    .lang-switcher-label{display:block;padding:4px 8px 8px;color:#64748b;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+    .lang-panel-btn{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;margin:0 0 4px;border:1px solid transparent;border-radius:10px;background:transparent;color:#334155;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+    .lang-panel-btn:last-child{margin-bottom:0}.lang-panel-btn:hover{background:rgba(245,158,11,.1);color:#b45309}.lang-panel-btn.active{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.5);color:#92400e}</style>
 <style>
     .sf_chat_button {
         display: none;
@@ -347,7 +360,11 @@
             border-top-color: rgba(255, 255, 255, 0.08) !important;
         }
     }
-</style>
+    @media (min-width: 992px) {
+        .unified-navbar .navbar-brand-link,
+        .unified-navbar .navbar-actions-right { flex-shrink: 0; }
+        .unified-navbar .menu-links .nav-link { white-space: nowrap; display: inline-flex; align-items: center; }
+    }</style>
 
 
 
@@ -368,11 +385,19 @@
 
             <!-- Right Actions on Mobile -->
             <div class="d-flex align-items-center mobile-actions d-lg-none">
+                <a href="tel:+917007158014" class="mr-2 d-inline-flex align-items-center text-decoration-none" style="background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.55);color:#6EE7B7;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;" title="Call Kashi Helpline">
+                    <i class="fa-solid fa-phone-volume mr-1"></i><span>Call</span>
+                </a>
                 <!-- 🕉️ Vedic Quick Language Switcher (Mobile Header) -->
-                <div class="vedic-lang-mobile notranslate mr-2">
-                    <button type="button" class="btn-lang-mobile" id="mobileQuickLangBtn" onclick="window.toggleLanguage()" title="Change Language / भाषा बदलें">
-                        <span class="flag-emoji">🇮🇳</span> <span id="mobileQuickLangText">हिन्दी</span>
+                <div class="dropdown notranslate d-lg-none mr-2">
+                    <button type="button" class="lang-globe-btn" id="mobileLanguageDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Choose language" title="Language">
+                        <i class="fa-solid fa-globe" aria-hidden="true"></i>
                     </button>
+                    <div class="dropdown-menu dropdown-menu-right lang-switcher-panel" aria-labelledby="mobileLanguageDropdown">
+                        <span class="lang-switcher-label">Language</span>
+                        <button type="button" class="lang-panel-btn active" data-lang="en" onclick="window.switchLanguage('en')">English</button>
+                        <button type="button" class="lang-panel-btn" data-lang="hi" onclick="window.switchLanguage('hi')">&#127470;&#127475; &#2361;&#2367;&#2344;&#2381;&#2342;&#2368;</button>
+                    </div>
                 </div>
                 @if (authcheck())
                     <div class="dropdown mr-2">
@@ -391,31 +416,11 @@
             <!-- Navbar Links (Center) and Actions (Right) -->
             <div class="collapse navbar-collapse justify-content-between" id="navbarNav">
                 <!-- 🕉️ Mobile Language Drawer Card -->
-                <div class="mobile-lang-drawer-card notranslate d-lg-none mb-3 p-2 rounded">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="font-13 font-weight-bold text-dark"><i class="fa-solid fa-language text-warning mr-1"></i> भाषा (Language):</span>
-                        <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-sm lang-drawer-btn active" data-lang="en" onclick="window.switchLanguage('en')">English</button>
-                            <button type="button" class="btn btn-sm lang-drawer-btn" data-lang="hi" onclick="window.switchLanguage('hi')">🇮🇳 हिन्दी</button>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- Center Links -->
                 <ul class="navbar-nav mx-auto menu-links align-items-center">
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle font-weight-semi-bold nav-link-mobile" href="#" id="matchingDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                            <img src="{{ asset($freekundali->value) }}" alt="" height="20" width="20" class="mr-1">
-                            Kundali
-                        </a>
-                        <div class="dropdown-menu" aria-labelledby="matchingDropdown">
-                            <a class="dropdown-item" href="{{ route('front.kundaliMatch') }}">Kundali Matching</a>
-                            <a class="dropdown-item" href="{{ route('front.getkundali') }}">Free Janam Kundali</a>
-                        </div>
-                    </li>
                     <li class="nav-item">
-                        <a class="nav-link font-weight-semi-bold nav-link-mobile" href="{{ route('front.getPanchang') }}">
-                            <img src="{{ asset($panchang->value) }}" alt="" height="20" width="20" class="mr-1"> Panchang
+                        <a class="nav-link font-weight-semi-bold nav-link-mobile" href="{{ url('/panditji-booking') }}">
+                            <span class="mr-1" aria-hidden="true">🕉️</span> Book Pandit ji
                         </a>
                     </li>
                     <li class="nav-item">
@@ -423,38 +428,49 @@
                             <img src="{{ asset($puja->value) }}" alt="" height="20" width="20" class="mr-1"> Puja
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link font-weight-semi-bold nav-link-mobile" href="{{ route('front.reportList') }}">
-                            <img src="{{ asset('public/frontend/homeimage/report.png') }}" alt="" height="20" width="20" class="mr-1"> Reports
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle font-weight-semi-bold nav-link-mobile" href="#" id="matchingDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <img src="{{ asset($freekundali->value) }}" alt="" height="20" width="20" class="mr-1">
+                            Kundali
                         </a>
+                        <div class="dropdown-menu" aria-labelledby="matchingDropdown">
+                            <a class="dropdown-item" href="{{ route('front.getkundali') }}">Free Janam Kundali</a>
+                            <a class="dropdown-item" href="{{ route('front.kundaliMatch') }}">Kundali Matching</a>
+                            <a class="dropdown-item" href="{{ route('front.getPanchang') }}">Today's Panchang</a>
+                            <a class="dropdown-item" href="{{ route('front.reportList') }}">Astrology Reports</a>
+                        </div>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link font-weight-semi-bold nav-link-mobile" href="{{ route('front.horoScope') }}">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle font-weight-semi-bold nav-link-mobile" href="#" id="horoscopeDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                             <img src="{{ asset($daily_horoscope->value) }}" alt="" height="20" width="20" class="mr-1"> Horoscope
                         </a>
+                        <div class="dropdown-menu" aria-labelledby="horoscopeDropdown">
+                            <a class="dropdown-item" href="{{ route('front.horoScope') }}">Daily Horoscope</a>
+                            <a class="dropdown-item" href="{{ route('front.getBlog') }}">Vedic Blog &amp; Guides</a>
+                        </div>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link font-weight-semi-bold nav-link-mobile" href="{{ route('front.getproducts') }}">
                             <img src="{{ asset($shop->value) }}" alt="" height="20" width="20" class="mr-1"> Shop
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link font-weight-semi-bold nav-link-mobile" href="{{ route('front.getBlog') }}">
-                            <img src="{{ asset($blog->value) }}" alt="" height="20" width="20" class="mr-1"> Blog
-                        </a>
-                    </li>
                 </ul>
 
                 <!-- Right Actions -->
                 <div class="navbar-actions-right d-flex align-items-center">
+                    <a href="tel:+917007158014" class="d-none d-lg-inline-flex align-items-center mr-2 text-decoration-none" style="background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(5,150,105,.24));border:1px solid rgba(16,185,129,.55);color:#6EE7B7;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px rgba(16,185,129,.18);" title="Call Kashi Desk 24x7">
+                        <i class="fa-solid fa-phone-volume mr-1"></i><span>+91 70071 58014</span>
+                    </a>
                     <!-- Vedic Dual Language Switcher (Desktop) -->
-                    <div class="vedic-lang-pill notranslate d-none d-lg-flex align-items-center mr-3">
-                        <button type="button" class="lang-pill-btn active" data-lang="en" onclick="window.switchLanguage('en')" title="Switch to English">
-                            <span>EN</span>
+                    <div class="dropdown notranslate d-none d-lg-block mr-2">
+                        <button type="button" class="lang-globe-btn" id="desktopLanguageDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Choose language" title="Language">
+                            <i class="fa-solid fa-globe" aria-hidden="true"></i>
                         </button>
-                        <button type="button" class="lang-pill-btn" data-lang="hi" onclick="window.switchLanguage('hi')" title="हिन्दी में देखें">
-                            <span class="flag-icon">🇮🇳</span> <span>हिन्दी</span>
-                        </button>
+                        <div class="dropdown-menu dropdown-menu-right lang-switcher-panel" aria-labelledby="desktopLanguageDropdown">
+                            <span class="lang-switcher-label">Language</span>
+                            <button type="button" class="lang-panel-btn active" data-lang="en" onclick="window.switchLanguage('en')">English</button>
+                            <button type="button" class="lang-panel-btn" data-lang="hi" onclick="window.switchLanguage('hi')">&#127470;&#127475; &#2361;&#2367;&#2344;&#2381;&#2342;&#2368;</button>
+                        </div>
                     </div>
 
                     <!-- Hidden Host for Google Translate API -->
@@ -696,10 +712,11 @@
 
                                             <div class="col-md-12">
                                                 <button
+                                                    type="button"
                                                     class="btn btn-danger w-100 d-flex align-items-center justify-content-center"
                                                     id="googleLoginBtn">
-                                                    <i class="fa-solid fa-envelope mr-2"></i>
-                                                    <span>Continue With Gmail</span>
+                                                    <i class="fa-brands fa-google mr-2"></i>
+                                                    <span>Continue With Google</span>
                                                 </button>
                                             </div>
                                             <!--<div class="col-md-12 mt-2">-->
@@ -1407,52 +1424,119 @@ function editMobileNumber() {
     }
 
 </script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
-    document.getElementById('googleLoginBtn').addEventListener('click', async function () {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        firebase.auth().signInWithPopup(provider)
-        .then(async (result) => {
-            const idToken = await result.user.getIdToken();
+(function() {
+    const GOOGLE_CLIENT_ID = '943854607420-9q5ro9tfc1ms9n3987ovb8vsidlcs04r.apps.googleusercontent.com';
+    const isGuestUser = {{ (!authcheck() && !astroauthcheck()) ? 'true' : 'false' }};
+    let googleInProgress = false;
 
-            // Send token to backend
-            console.log(" response 1539 :: ", result.user)
-
-            $.ajax({
-                url: '{{ route("front.verifyOTL") }}',
-                method: 'POST',
-                data: {
-                    fromWeb: 1,
-                    isGoogleLogin: 1,
-                    email: result.user?.email,
-                    name: result.user?.displayName
-                },
-                success: function (res) {
-                    console.log(" res :: ", res)
-                    if (res.status == 200) {
-                        location.reload();
-                    } else {
-                        if (res.message === 'This email is registered as an astrologer') {
-                            $('#loginSignUp').modal('hide');
-                            $('#astroLoginModal').modal('show');
-                        } else {
-                            toastr.error("Login failed: " + res.message);
-                        }
-                    }
-                },
-                error: function (e) {
-                    if (e?.responseJSON?.message === 'This email is registered as an astrologer') {
+    function completeGoogleWebLogin(payload) {
+        if (googleInProgress) return;
+        googleInProgress = true;
+        const btn = document.getElementById('googleLoginBtn');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i><span>Signing in...</span>';
+        }
+        $.ajax({
+            url: '{{ route("front.verifyOTL") }}',
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') || '{{ csrf_token() }}'
+            },
+            data: Object.assign({ fromWeb: 1, isGoogleLogin: 1 }, payload),
+            success: function (res) {
+                if (res && res.status == 200) {
+                    try {
+                        window.dataLayer = window.dataLayer || [];
+                        window.dataLayer.push({ event: 'login', method: 'google' });
+                        if (typeof fbq === 'function') fbq('track', 'CompleteRegistration', { content_name: 'Google Web Login' });
+                    } catch (_) {}
+                    location.reload();
+                } else {
+                    googleInProgress = false;
+                    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-brands fa-google mr-2"></i><span>Continue With Google</span>'; }
+                    if (res && res.message === 'This email is registered as an astrologer') {
                         $('#loginSignUp').modal('hide');
                         $('#astroLoginModal').modal('show');
                     } else {
-                        toastr.error(e?.responseJSON?.message);
+                        toastr.error('Login failed: ' + ((res && res.message) || 'Please try again'));
                     }
                 }
-            });
-        })
-        .catch((error) => {
-            toastr.error(error?.responseJSON?.message);
+            },
+            error: function (e) {
+                googleInProgress = false;
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-brands fa-google mr-2"></i><span>Continue With Google</span>'; }
+                const msg = e?.responseJSON?.message || 'Google login failed. Please try again.';
+                if (msg === 'This email is registered as an astrologer') {
+                    $('#loginSignUp').modal('hide');
+                    $('#astroLoginModal').modal('show');
+                } else {
+                    toastr.error(msg);
+                }
+            }
         });
+    }
+
+    function initGoogleOneTapAndButton() {
+        if (!window.google || !google.accounts) return false;
+
+        // 1. Google One-Tap Auto-Login
+        google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: function(response) {
+                if (response && response.credential) {
+                    completeGoogleWebLogin({ id_token: response.credential });
+                }
+            },
+            auto_select: true,
+            cancel_on_tap_outside: true,
+            context: 'signin'
+        });
+
+        if (isGuestUser && !sessionStorage.getItem('op_onetap_dismissed')) {
+            google.accounts.id.prompt(function(notification) {
+                if (notification.isDismissedMoment && notification.isDismissedMoment()) {
+                    sessionStorage.setItem('op_onetap_dismissed', '1');
+                }
+            });
+        }
+
+        // 2. OAuth2 Token Client for guaranteed 1-click "Continue With Google" button
+        const tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: 'openid email profile',
+            callback: function(tokenResp) {
+                if (tokenResp && tokenResp.access_token) {
+                    completeGoogleWebLogin({ access_token: tokenResp.access_token });
+                } else if (tokenResp && tokenResp.error) {
+                    toastr.error('Google Sign-In cancelled or failed.');
+                }
+            }
+        });
+
+        const btn = document.getElementById('googleLoginBtn');
+        if (btn && !btn.dataset.opBound) {
+            btn.dataset.opBound = '1';
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                tokenClient.requestAccessToken({ prompt: 'select_account' });
+            });
+        }
+        return true;
+    }
+
+    window.addEventListener('load', function() {
+        if (!initGoogleOneTapAndButton()) {
+            let tries = 0;
+            const iv = setInterval(function() {
+                tries++;
+                if (initGoogleOneTapAndButton() || tries > 20) clearInterval(iv);
+            }, 300);
+        }
     });
+})();
 
     // Scroll listener for sticky transparent-to-solid navbar transitions
     function handleNavbarScroll() {

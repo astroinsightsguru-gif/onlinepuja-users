@@ -782,6 +782,22 @@
                         data: formData,
                         success: function(response) {
                             toastr.success('Product Ordered Successfully');
+                            window.dataLayer = window.dataLayer || [];
+                            window.dataLayer.push({ ecommerce: null });
+                            window.dataLayer.push({
+                                event: 'purchase',
+                                ecommerce: {
+                                    transaction_id: 'ORD_' + Date.now(),
+                                    value: {{ (float)($getproductdetails->amount ?? 0) }},
+                                    currency: 'INR',
+                                    items: [{
+                                        item_id: '{{ $getproductdetails->id ?? "" }}',
+                                        item_name: '{{ addslashes($getproductdetails->name ?? "AstroMall Product") }}',
+                                        price: {{ (float)($getproductdetails->amount ?? 0) }},
+                                        quantity: 1
+                                    }]
+                                }
+                            });
                             setTimeout(function() {
                                 window.location.href = '{{ route('front.home') }}';
                             }, 2000);

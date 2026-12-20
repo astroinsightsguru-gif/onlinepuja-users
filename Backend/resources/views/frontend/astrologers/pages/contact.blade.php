@@ -19,7 +19,7 @@
                     <p class="font14 mb-1"><i class="fa fa-headphones mr-1 font16"></i> Customer Support:
                         {!! $sitenumber!!}</p>
                     <p class="font14"><i class="fa fa-envelope mr-1 font16"></i> <a
-                            href="mailto:support@anytimeastro.com" class="colorblack font14">{!! $siteemail!!}</a></p>
+                            href="mailto:{{ $siteemail ?? 'care@onlinepuja.live' }}" class="colorblack font14">{!! $siteemail!!}</a></p>
                 </div>
 
                 <div class="col-12 col-md-6 pt-5 pt-md-0  text-left">

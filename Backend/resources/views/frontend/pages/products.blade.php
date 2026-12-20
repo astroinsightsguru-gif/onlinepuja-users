@@ -33,7 +33,7 @@
     <div class="row row-cols-2 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 mt-2">
       @if (count($productlist) > 0)
         @foreach ($productlist as $key => $products)
-          <div class="col" data-aos="fade-up">
+          <div class="col mb-4">
             <div class="product-card d-flex flex-column overflow-hidden transition-all">
               <a href="{{ route('front.getproductDetails', ['slug' => $products->slug]) }}" class="text-decoration-none">
                 <div class="product-image-wrapper position-relative overflow-hidden">
