@@ -1,6 +1,11 @@
 @extends('pages.growth-os.layout')
 
 @section('growth_content')
+<div style="background:#101e31;color:#fff;padding:18px 22px;border-radius:14px;margin-bottom:20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+ <div><strong>Marketing Shorts and Reels</strong><p style="color:#d1deea;margin:4px 0">Use Video Studio for scenes, Hindi narration, captions and preview approval.</p></div>
+ <a href="{{ route('growth-os.video') }}" style="background:#eeb657;color:#142238;padding:10px 16px;border-radius:8px;font-weight:700">Open Video Studio</a>
+</div>
+
 @php
     $currentTab = request()->get('tab', 'schedule');
     $webhookUrl = $webhookUrl ?? \App\Brain\Vault::get('social_webhook_url') ?? env('SOCIAL_DISPATCH_WEBHOOK', '');
@@ -8,7 +13,21 @@
     $socialPosts = $socialPosts ?? \Illuminate\Support\Facades\DB::table('content_plans')->where('channel', 'social')->orderByDesc('id')->get();
     $pujas = $pujas ?? (\Illuminate\Support\Facades\Schema::hasTable('pujas') ? \Illuminate\Support\Facades\DB::table('pujas')->select('id', 'puja_title', 'puja_price', 'puja_place', 'slug')->where('puja_status', 1)->orderBy('id', 'DESC')->limit(100)->get() : collect());
     $astrologers = $astrologers ?? (\Illuminate\Support\Facades\Schema::hasTable('astrologers') ? \Illuminate\Support\Facades\DB::table('astrologers')->select('id', 'name', 'primarySkill')->where('isDelete', 0)->limit(30)->get() : collect());
-    $socialAccounts = $socialAccounts ?? (\Illuminate\Support\Facades\Schema::hasTable('social_accounts') ? \Illuminate\Support\Facades\DB::table('social_accounts')->get() : collect());
+    $socialAccounts = $socialAccounts ?? (\Illuminate\Support\Facades\Schema::hasTable('social_accounts') ? \Illuminate\Support\Facades\DB::table('social_accounts')->whereNull('astrologer_id')->get() : collect());
+    $brandAccounts = $socialAccounts->whereNull('astrologer_id');
+    $fbAcct = $brandAccounts->firstWhere('platform', 'facebook');
+    $igAcct = $brandAccounts->firstWhere('platform', 'instagram');
+    $ytAcct = $brandAccounts->firstWhere('platform', 'youtube');
+    $gmbAcct = $brandAccounts->firstWhere('platform', 'gmb');
+    $fbTokenVault = \App\Brain\Vault::get('fb_page_token') ?: \App\Brain\Vault::get('instagram_token');
+    $igTokenVault = \App\Brain\Vault::get('instagram_token');
+    $fbConnected = ($fbAcct && ($fbAcct->status ?? '') === 'connected') || !empty($fbTokenVault);
+    $igConnected = ($igAcct && ($igAcct->status ?? '') === 'connected') && !empty($igTokenVault);
+    $ytConnected = ($ytAcct && ($ytAcct->status ?? '') === 'connected');
+    $gmbConnected = ($gmbAcct && ($gmbAcct->status ?? '') === 'connected');
+    $connectedChannelCount = ($fbConnected ? 1 : 0) + ($igConnected ? 1 : 0) + ($ytConnected ? 1 : 0) + ($gmbConnected ? 1 : 0);
+    $fbScopes = json_decode($fbAcct->scopes ?? '[]', true) ?: ['pages_manage_posts'];
+    $igScopes = json_decode($igAcct->scopes ?? '[]', true) ?: ['instagram_basic', 'instagram_content_publish'];
     $recentDispatches = $recentDispatches ?? (\Illuminate\Support\Facades\Schema::hasTable('social_posts') ? \Illuminate\Support\Facades\DB::table('social_posts')->orderByDesc('id')->limit(20)->get() : collect());
 @endphp
 <style>
@@ -16,7 +35,11 @@
 .section-pane { transition: opacity 0.15s ease-in-out; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-.section-tab-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.section-tab-btn, .ai-scope button, .ai-scope a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ai-scope button { cursor: pointer; position: relative; z-index: 1; }
+.ai-scope button:active:not(:disabled) { transform: scale(0.98); }
+.ai-scope details > summary { list-style: none; cursor: pointer; user-select: none; }
+.ai-scope details > summary::-webkit-details-marker { display: none; }
 </style>
 <div class="space-y-5">
 
@@ -37,7 +60,7 @@
                     </div>
                 </div>
             </div>
-            <button type="button" id="toggle-webhook-config" class="ai-btn-secondary" style="font-size: 11px; padding: 5px 10px;">
+            <button type="button" id="toggle-webhook-config" onclick="toggleWebhookConfig()" class="ai-btn-secondary" style="font-size: 11px; padding: 5px 10px; cursor: pointer;">
                 Configure
             </button>
         </div>
@@ -70,14 +93,18 @@
             <span class="ai-pill" style="background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe;">Approved</span>
         </div>
 
-        {{-- Metric 4: Meta & Instagram --}}
+        {{-- Metric 4: Social Channels (FB, IG, YT) --}}
         <div class="ai-stat-card ai-stat-card-rose" style="border-color: #fbcfe8 !important; background: #ffffff !important;">
             <div class="flex items-center gap-3">
-                <div class="ai-icon-bubble" style="background: linear-gradient(135deg, #f09433, #dc2743, #bc1888); color: #ffffff;">📸</div>
+                <div class="ai-icon-bubble" style="background: linear-gradient(135deg, #f09433, #dc2743, #bc1888); color: #ffffff;">📡</div>
                 <div>
-                    <span class="text-[10px] font-bold text-pink-700 uppercase tracking-wider block">Meta & Instagram</span>
-                    <div class="text-sm font-black text-slate-800 mt-0.5 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> FB Active · IG Setup
+                    <span class="text-[10px] font-bold text-pink-700 uppercase tracking-wider block">Connected Channels</span>
+                    <div class="text-sm font-black text-slate-800 mt-0.5 flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center gap-1 text-xs"><span class="w-2 h-2 rounded-full {{ $fbConnected ? 'bg-emerald-500' : 'bg-amber-500' }}"></span> FB</span>
+                        <span class="inline-flex items-center gap-1 text-xs"><span class="w-2 h-2 rounded-full {{ $igConnected ? 'bg-emerald-500' : 'bg-amber-500' }}"></span> IG</span>
+                        <span class="inline-flex items-center gap-1 text-xs"><span class="w-2 h-2 rounded-full {{ $ytConnected ? 'bg-emerald-500' : 'bg-amber-500' }}"></span> YT</span>
+                        <span class="inline-flex items-center gap-1 text-xs"><span class="w-2 h-2 rounded-full {{ $gmbConnected ? 'bg-emerald-500' : 'bg-amber-500' }}"></span> GMB</span>
+                        <span class="text-[11px] font-mono text-slate-500">({{ $connectedChannelCount }}/4)</span>
                     </div>
                 </div>
             </div>
@@ -157,8 +184,8 @@
                 <span>Festivals & Queue</span>
             </a>
             <a href="?tab=meta" id="tab-btn-meta" onclick="switchSectionTab('meta'); return false;" class="section-tab-btn" style="padding: 9px 18px; font-size: 13px; font-weight: 700; border-radius: 12px; cursor: pointer; white-space: nowrap; transition: all 0.2s; text-decoration: none; {{ $currentTab === 'meta' ? 'background: #0f172a !important; color: #ffffff !important; border: 1px solid #0f172a !important; box-shadow: 0 4px 12px rgba(15,23,42,0.2) !important;' : 'background: #ffffff !important; color: #1e293b !important; border: 1px solid #cbd5e1 !important; box-shadow: 0 1px 3px rgba(0,0,0,0.05) !important;' }} display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 14px;">📸</span>
-                <span>Meta & Instagram</span>
+                <span>🌐</span>
+                <span>Social Channels (FB, IG, YT, GMB)</span>
             </a>
             <a href="?tab=studio" id="tab-btn-studio" onclick="switchSectionTab('studio'); return false;" class="section-tab-btn" style="padding: 9px 18px; font-size: 13px; font-weight: 700; border-radius: 12px; cursor: pointer; white-space: nowrap; transition: all 0.2s; text-decoration: none; {{ $currentTab === 'studio' ? 'background: #0f172a !important; color: #ffffff !important; border: 1px solid #0f172a !important; box-shadow: 0 4px 12px rgba(15,23,42,0.2) !important;' : 'background: #ffffff !important; color: #1e293b !important; border: 1px solid #cbd5e1 !important; box-shadow: 0 1px 3px rgba(0,0,0,0.05) !important;' }} display: flex; align-items: center; gap: 8px;">
                 <span style="font-size: 14px;">✨</span>
@@ -289,9 +316,22 @@
                                     </div>
                                 @endif
 
-                                <div class="text-[10px] text-slate-400 flex justify-between items-center pt-2 border-t border-slate-200/70">
+                                <div class="text-[10px] text-slate-400 flex justify-between items-center pt-2 border-t border-slate-200/70 gap-2 flex-wrap">
                                     <span>Due: <strong class="text-slate-700">{{ $post->due_at ?: 'Morning 06:30' }}</strong></span>
-                                    <span class="font-mono text-slate-600 uppercase">{{ $post->channel }}</span>
+                                    <div class="flex items-center gap-1.5">
+                                        @if($post->status !== 'published')
+                                        <button type="button" onclick="publishQueuedPost({{ $post->id }}, this)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition">
+                                            🚀 Publish Live
+                                        </button>
+                                        @elseif(!empty($post->posted_url))
+                                        <a href="{{ $post->posted_url }}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px] no-underline">
+                                            View Live ↗
+                                        </a>
+                                        @endif
+                                        <button type="button" onclick="deleteQueuedPost({{ $post->id }}, this)" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[10px] transition">
+                                            🗑
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         @empty
@@ -305,34 +345,40 @@
         </div>
     </div>
 
-    {{-- TAB PANE 2: Dedicated Meta Facebook & Instagram Command Center --}}
+    {{-- TAB PANE 2: Unified Social Channels Command Center (Facebook, Instagram & YouTube) --}}
     <div id="pane-meta" class="section-pane space-y-5 {{ $currentTab === 'meta' ? '' : 'hidden' }}" style="{{ $currentTab === 'meta' ? 'display: block;' : 'display: none;' }}">
         {{-- Hero Header --}}
         <div style="background: linear-gradient(135deg, #090d16 0%, #0f172a 50%, #1e293b 100%) !important; color: #ffffff !important; border-radius: 18px !important; padding: 22px 24px !important; border: 1px solid #1e293b !important; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25) !important; display: flex; flex-direction: column; gap: 16px;" class="md:flex-row md:items-center md:justify-between">
             <div style="display: flex; align-items: center; gap: 14px;">
                 <div style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #f09433, #dc2743, #bc1888); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; box-shadow: 0 4px 14px rgba(220,39,67,0.4); flex-shrink: 0;">
-                    📸
+                    🌐
                 </div>
                 <div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <h2 style="font-size: 17px; font-weight: 900; color: #ffffff !important; letter-spacing: -0.02em; margin: 0;">Meta & Instagram Command Center</h2>
-                        <span style="padding: 3px 10px; border-radius: 9999px; font-size: 10px; font-weight: 800; background: rgba(168, 85, 247, 0.25); color: #f3e8ff !important; border: 1px solid rgba(168, 85, 247, 0.4);">Graph API v21.0</span>
+                        <h2 style="font-size: 17px; font-weight: 900; color: #ffffff !important; letter-spacing: -0.02em; margin: 0;">Social Channels & Ad Tracking Hub</h2>
+                        <span style="padding: 3px 10px; border-radius: 9999px; font-size: 10px; font-weight: 800; background: rgba(16, 185, 129, 0.2); color: #a7f3d0 !important; border: 1px solid rgba(16, 185, 129, 0.4);">{{ $connectedChannelCount }}/4 Connected</span>
                     </div>
                     <p style="font-size: 12px; color: #cbd5e1 !important; margin: 6px 0 0 0; line-height: 1.5; max-width: 650px;">
-                        Autonomous social publishing pipeline for Facebook Page (Online Puja) and Instagram Professional Account (@onlinepuja.live). Automatically drafts, synthesizes 1080x1080 devotional creatives, and publishes daily rituals.
+                        1-click OAuth & publishing status for <strong>Facebook Page</strong>, <strong>Instagram (@onlinepujalive)</strong>, <strong>YouTube Shorts</strong>, and <strong>Google Business Profile</strong>.
                     </p>
                 </div>
             </div>
-            <div style="flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;">
+            <div style="flex-shrink: 0; display: flex; flex-direction: column; gap: 6px;">
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <a href="{{ route('social.connect', 'instagram') }}" target="_blank" rel="noopener noreferrer" style="background: linear-gradient(135deg, #9333ea, #db2777) !important; color: #ffffff !important; font-weight: 800 !important; font-size: 11.5px !important; border-radius: 12px !important; padding: 10px 16px !important; text-decoration: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; box-shadow: 0 4px 14px rgba(219,39,119,0.35) !important;">
-                        <span>📸</span> <span>Connect Instagram OAuth</span>
+                    <a href="{{ route('social.connect', 'facebook') }}" style="background: #2563eb !important; color: #ffffff !important; font-weight: 800 !important; font-size: 11.5px !important; border-radius: 12px !important; padding: 10px 14px !important; text-decoration: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; box-shadow: 0 4px 14px rgba(37,99,235,0.35) !important;">
+                        <span>f</span> <span>{{ $fbConnected ? 'Reconnect FB' : 'Connect FB OAuth' }}</span>
                     </a>
-                    <a href="{{ route('social.connect', 'facebook') }}" target="_blank" rel="noopener noreferrer" style="background: #2563eb !important; color: #ffffff !important; font-weight: 800 !important; font-size: 11.5px !important; border-radius: 12px !important; padding: 10px 16px !important; text-decoration: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; box-shadow: 0 4px 14px rgba(37,99,235,0.35) !important;">
-                        <span>f</span> <span>Connect Facebook OAuth</span>
+                    <a href="{{ route('social.connect', 'instagram') }}" style="background: linear-gradient(135deg, #9333ea, #db2777) !important; color: #ffffff !important; font-weight: 800 !important; font-size: 11.5px !important; border-radius: 12px !important; padding: 10px 14px !important; text-decoration: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; box-shadow: 0 4px 14px rgba(219,39,119,0.35) !important;">
+                        <span>📸</span> <span>{{ $igConnected ? 'Reconnect IG' : 'Connect IG OAuth' }}</span>
+                    </a>
+                    <a href="{{ route('social.connect', 'youtube') }}" style="background: #dc2626 !important; color: #ffffff !important; font-weight: 800 !important; font-size: 11.5px !important; border-radius: 12px !important; padding: 10px 14px !important; text-decoration: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; box-shadow: 0 4px 14px rgba(220,38,38,0.35) !important;">
+                        <span>▶</span> <span>{{ $ytConnected ? 'Reconnect YouTube' : 'Connect YouTube' }}</span>
+                    </a>
+                    <a href="{{ route('social.connect', 'gmb') }}" style="background: #0d9488 !important; color: #ffffff !important; font-weight: 800 !important; font-size: 11.5px !important; border-radius: 12px !important; padding: 10px 14px !important; text-decoration: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; box-shadow: 0 4px 14px rgba(13,148,136,0.35) !important;">
+                        <span>📍</span> <span>{{ $gmbConnected ? 'Reconnect Google Business' : 'Connect Google Business' }}</span>
                     </a>
                 </div>
-                <span style="font-size: 10.5px; color: #94a3b8; text-align: right;">Requires Meta Developer App Admin login or use Direct Page Token below</span>
+                <span style="font-size: 10.5px; color: #94a3b8; text-align: right;">All OAuth callbacks return straight here automatically</span>
             </div>
         </div>
 
@@ -364,13 +410,9 @@
             </div>
         </div>
 
-        {{-- 2 Platform Cards: Facebook + Instagram --}}
+        {{-- 4 Platform Cards: Facebook + Instagram + YouTube + Google Business Profile --}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             {{-- Facebook Page Card --}}
-            @php
-                $fbAcct = isset($socialAccounts) ? $socialAccounts->firstWhere('platform', 'facebook') : null;
-                $igAcct = isset($socialAccounts) ? $socialAccounts->firstWhere('platform', 'instagram') : null;
-            @endphp
             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; box-shadow: 0 4px 16px rgba(15,23,42,0.04); display: flex; flex-direction: column; justify-content: space-between;">
                 <div>
                     <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 14px;">
@@ -383,50 +425,59 @@
                                 <span style="font-size: 11px; color: #64748b; font-family: monospace;">Page ID: {{ $fbAcct->external_id ?? '1252263081299388' }}</span>
                             </div>
                         </div>
+                        @if($fbConnected)
                         <span style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; display: inline-flex; align-items: center; gap: 6px;">
                             <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e;"></span> Active & Publishing
                         </span>
+                        @else
+                        <span style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; background: #fef3c7; color: #b45309; border: 1px solid #fde68a; display: inline-flex; align-items: center; gap: 6px;">
+                            <span style="width: 7px; height: 7px; border-radius: 50%; background: #f59e0b;"></span> {{ ucfirst($fbAcct->status ?? 'Setup Needed') }}
+                        </span>
+                        @endif
                     </div>
 
                     <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
                         <div style="padding: 12px 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 8px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #edf2f7; padding-bottom: 6px;">
                                 <span style="font-size: 11px; font-weight: 700; color: #64748b;">Page Name</span>
-                                <span style="font-size: 12px; font-weight: 800; color: #0f172a;">{{ $fbAcct->label ?? 'Online Puja' }}</span>
+                                <span style="font-size: 12px; font-weight: 800; color: #0f172a;">{{ $fbAcct->label ?? 'OnlinePuja.live' }}</span>
                             </div>
                             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #edf2f7; padding-bottom: 6px;">
                                 <span style="font-size: 11px; font-weight: 700; color: #64748b;">Permissions</span>
-                                <span style="font-size: 10px; font-weight: 800; font-family: monospace; color: #047857; background: #d1fae5; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 6px;">pages_manage_posts ✓</span>
+                                <span style="font-size: 10px; font-weight: 800; font-family: monospace; color: #047857; background: #d1fae5; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 6px;">{{ in_array('pages_manage_posts', $fbScopes) ? 'pages_manage_posts ✓' : ($fbScopes[0] ?? 'connected') }}</span>
                             </div>
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <span style="font-size: 11px; font-weight: 700; color: #64748b;">Auto-Publish Mode</span>
                                 <span style="font-size: 11px; font-weight: 800; color: #1e293b;">Autonomous (Blogs & Pujas)</span>
                             </div>
                         </div>
-                        <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px;">
-                            <label style="font-size: 11px; font-weight: 700; color: #334155;">Paste Page / System User Token</label>
-                            <div style="display: flex; gap: 8px;">
-                                <input type="password" id="input-fb-token-meta" placeholder="Paste Page Access or System User Token (EAA...)" style="flex: 1; font-size: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; font-family: monospace; color: #0f172a;">
-                                <button type="button" id="btn-save-fb-token-meta" onclick="saveMetaToken(this, 'facebook')" style="background: #2563eb !important; color: #ffffff !important; font-weight: 800 !important; font-size: 11px !important; border-radius: 10px !important; padding: 10px 16px !important; border: 1px solid #2563eb !important; cursor: pointer !important; white-space: nowrap !important;">
-                                    Save Token
+                        <details style="margin-top: 4px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; background: #f8fafc;">
+                            <summary style="font-size: 11px; font-weight: 700; color: #475569; display: flex; align-items: center; justify-content: space-between;">
+                                <span>🔑 Advanced: Rotate Manual Token</span>
+                                <span style="font-size: 10px; color: #64748b;">▾</span>
+                            </summary>
+                            <div style="display: flex; gap: 8px; margin-top: 8px;">
+                                <input type="password" id="input-fb-token-meta" placeholder="Paste new EAA... token" style="flex: 1; font-size: 11.5px; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-family: monospace; color: #0f172a;">
+                                <button type="button" id="btn-save-fb-token-meta" onclick="saveMetaToken(this, 'facebook')" style="background: #2563eb !important; color: #ffffff !important; font-weight: 800 !important; font-size: 11px !important; border-radius: 8px !important; padding: 8px 12px !important; border: none !important; white-space: nowrap !important;">
+                                    Save
                                 </button>
                             </div>
-                        </div>
+                        </details>
                     </div>
                 </div>
 
                 <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #f1f5f9; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <button type="button" onclick="verifyMetaConnection('facebook', this)" style="padding: 10px 14px; border-radius: 12px; background: #0f172a !important; color: #ffffff !important; font-weight: 800; font-size: 11px; border: 1px solid #0f172a; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                        ✓ Verify FB Token
+                    <button type="button" onclick="verifyMetaConnection('facebook', this)" style="padding: 10px 12px; border-radius: 12px; background: #0f172a !important; color: #ffffff !important; font-weight: 800; font-size: 11px; border: 1px solid #0f172a; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                        ✓ Verify FB
                     </button>
-                    <a href="https://facebook.com/1252263081299388" target="_blank" rel="noopener noreferrer" style="padding: 10px 14px; border-radius: 12px; background: #eff6ff !important; color: #2563eb !important; font-weight: 800; font-size: 11px; border: 1px solid #bfdbfe; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center;">
-                        View Live Page ↗
+                    <a href="https://facebook.com/{{ $fbAcct->external_id ?? '1252263081299388' }}" target="_blank" rel="noopener noreferrer" style="padding: 10px 12px; border-radius: 12px; background: #eff6ff !important; color: #2563eb !important; font-weight: 800; font-size: 11px; border: 1px solid #bfdbfe; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                        Live Page ↗
                     </a>
                 </div>
             </div>
 
             {{-- Instagram Professional Card --}}
-            <div style="background: #ffffff; border: 1px solid #fbcfe8; border-radius: 16px; padding: 20px; box-shadow: 0 4px 16px rgba(236,72,153,0.06); display: flex; flex-direction: column; justify-content: space-between;">
+            <div style="background: #ffffff; border: 1px solid {{ $igConnected ? '#e2e8f0' : '#fbcfe8' }}; border-radius: 16px; padding: 20px; box-shadow: 0 4px 16px rgba(236,72,153,0.06); display: flex; flex-direction: column; justify-content: space-between;">
                 <div>
                     <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 14px;">
                         <div style="display: flex; align-items: center; gap: 12px;">
@@ -435,48 +486,198 @@
                             </div>
                             <div>
                                 <h3 style="font-size: 14px; font-weight: 800; color: #0f172a; margin: 0;">Instagram Professional</h3>
-                                <span style="font-size: 11px; color: #64748b; font-family: monospace;">IG ID: {{ $igAcct->external_id ?? '17841434469409429' }}</span>
+                                <span style="font-size: 11px; color: #64748b; font-family: monospace;">IG ID: {{ $igAcct->external_id ?? '17841474153880030' }}</span>
                             </div>
                         </div>
+                        @if($igConnected)
+                        <span style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; display: inline-flex; align-items: center; gap: 6px;">
+                            <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e;"></span> Active & Publishing
+                        </span>
+                        @else
                         <span style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; background: #fef3c7; color: #b45309; border: 1px solid #fde68a; display: inline-flex; align-items: center; gap: 6px;">
                             <span style="width: 7px; height: 7px; border-radius: 50%; background: #f59e0b;"></span> Scope Refresh Needed
                         </span>
+                        @endif
                     </div>
 
-                    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 12px;">
+                    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+                        @if($igConnected)
+                        <div style="padding: 12px 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #edf2f7; padding-bottom: 6px;">
+                                <span style="font-size: 11px; font-weight: 700; color: #64748b;">Account Handle</span>
+                                <span style="font-size: 12px; font-weight: 800; color: #0f172a;">{{ $igAcct->label ?? '@onlinepujalive' }}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #edf2f7; padding-bottom: 6px;">
+                                <span style="font-size: 11px; font-weight: 700; color: #64748b;">Permissions</span>
+                                <span style="font-size: 10px; font-weight: 800; font-family: monospace; color: #047857; background: #d1fae5; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 6px;">{{ in_array('instagram_content_publish', $igScopes) ? 'instagram_content_publish ✓' : 'instagram_basic ✓' }}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 11px; font-weight: 700; color: #64748b;">Auto-Publish Mode</span>
+                                <span style="font-size: 11px; font-weight: 800; color: #1e293b;">Autonomous (Reels & Posts)</span>
+                            </div>
+                        </div>
+                        @else
                         <div style="padding: 12px 14px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e;">
                             <div style="font-weight: 800; font-size: 12px; display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
                                 <span>⚠️</span> Required for Autonomous Instagram Posting:
                             </div>
                             <p style="font-size: 11px; line-height: 1.5; color: #78350f; margin: 0;">
-                                1. Connect <strong>@onlinepuja.live</strong> as a Professional Account inside Facebook Page Settings → <em>Linked Accounts</em>.<br>
+                                1. Connect <strong>@onlinepujalive</strong> as a Professional Account inside Facebook Page Settings → <em>Linked Accounts</em>.<br>
                                 2. Generate token with <code>instagram_content_publish</code> & <code>instagram_basic</code>.
                             </p>
                         </div>
+                        @endif
 
                         {{-- Token Update Box --}}
-                        <div style="display: flex; flex-direction: column; gap: 6px;">
-                            <label style="font-size: 11px; font-weight: 700; color: #334155;">Paste Fresh Page Access Token</label>
-                            <div style="display: flex; gap: 8px;">
-                                <input type="password" id="input-ig-token-meta" placeholder="Paste Page Access Token (EAA...)" style="flex: 1; font-size: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; font-family: monospace; color: #0f172a;">
-                                <button type="button" id="btn-save-ig-token-meta" onclick="saveMetaToken(this)" style="background: #0f172a !important; color: #ffffff !important; font-weight: 800 !important; font-size: 11px !important; border-radius: 10px !important; padding: 10px 16px !important; border: 1px solid #0f172a !important; cursor: pointer !important; white-space: nowrap !important;">
-                                    Save Token
+                        <details style="margin-top: 4px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; background: #f8fafc;">
+                            <summary style="font-size: 11px; font-weight: 700; color: #475569; display: flex; align-items: center; justify-content: space-between;">
+                                <span>🔑 Advanced: Rotate Manual Token</span>
+                                <span style="font-size: 10px; color: #64748b;">▾</span>
+                            </summary>
+                            <div style="display: flex; gap: 8px; margin-top: 8px;">
+                                <input type="password" id="input-ig-token-meta" placeholder="Paste new EAA... token" style="flex: 1; font-size: 11.5px; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-family: monospace; color: #0f172a;">
+                                <button type="button" id="btn-save-ig-token-meta" onclick="saveMetaToken(this, 'instagram')" style="background: #0f172a !important; color: #ffffff !important; font-weight: 800 !important; font-size: 11px !important; border-radius: 8px !important; padding: 8px 12px !important; border: none !important; white-space: nowrap !important;">
+                                    Save
                                 </button>
                             </div>
-                        </div>
+                        </details>
                     </div>
                 </div>
 
-                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #f1f5f9; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-                    <button type="button" onclick="verifyMetaConnection('instagram', this)" style="padding: 10px 12px; border-radius: 12px; background: #0f172a !important; color: #ffffff !important; font-weight: 800; font-size: 11px; border: 1px solid #0f172a; cursor: pointer; text-align: center;">
-                        ✓ Verify Token
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #f1f5f9; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <button type="button" onclick="verifyMetaConnection('instagram', this)" style="padding: 10px 12px; border-radius: 12px; background: #0f172a !important; color: #ffffff !important; font-weight: 800; font-size: 11px; border: 1px solid #0f172a; text-align: center;">
+                        ✓ Verify IG
                     </button>
-                    <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener noreferrer" style="padding: 10px 12px; border-radius: 12px; background: #f1f5f9 !important; color: #334155 !important; font-weight: 800; font-size: 11px; border: 1px solid #cbd5e1; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center;">
-                        Graph Explorer ↗
-                    </a>
                     <a href="https://business.facebook.com/latest/settings/instagram_account?business_id={{ $metaBusinessId }}" target="_blank" rel="noopener noreferrer" style="padding: 10px 12px; border-radius: 12px; background: #fdf2f8 !important; color: #db2777 !important; font-weight: 800; font-size: 11px; border: 1px solid #fbcfe8; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center;">
                         Meta Suite ↗
                     </a>
+                </div>
+            </div>
+
+            {{-- YouTube Channel & Shorts Card (Google OAuth 2.0) --}}
+            <div style="background: #ffffff; border: 1px solid {{ $ytConnected ? '#e2e8f0' : '#fecaca' }}; border-radius: 16px; padding: 20px; box-shadow: 0 4px 16px rgba(220,38,38,0.06); display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 14px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 42px; height: 42px; border-radius: 12px; background: #dc2626; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; box-shadow: 0 2px 8px rgba(220,38,38,0.3);">
+                                ▶
+                            </div>
+                            <div>
+                                <h3 style="font-size: 14px; font-weight: 800; color: #0f172a; margin: 0;">YouTube Channel & Shorts</h3>
+                                <span style="font-size: 11px; color: #64748b; font-family: monospace;">ID: {{ $ytAcct->external_id ?? 'Not Linked' }}</span>
+                            </div>
+                        </div>
+                        @if($ytConnected)
+                        <span style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; display: inline-flex; align-items: center; gap: 6px;">
+                            <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e;"></span> Active & Uploading
+                        </span>
+                        @else
+                        <span style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; display: inline-flex; align-items: center; gap: 6px;">
+                            <span style="width: 7px; height: 7px; border-radius: 50%; background: #ef4444;"></span> {{ $ytAcct ? 'Reconnect Required' : 'Not Connected' }}
+                        </span>
+                        @endif
+                    </div>
+
+                    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+                        <div style="padding: 12px 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #edf2f7; padding-bottom: 6px;">
+                                <span style="font-size: 11px; font-weight: 700; color: #64748b;">Channel Name</span>
+                                <span style="font-size: 12px; font-weight: 800; color: #0f172a;">{{ $ytAcct->label ?? 'Online puja' }}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #edf2f7; padding-bottom: 6px;">
+                                <span style="font-size: 11px; font-weight: 700; color: #64748b;">OAuth Scopes</span>
+                                <span style="font-size: 10px; font-weight: 800; font-family: monospace; color: {{ $ytConnected ? '#047857' : '#b91c1c' }}; background: {{ $ytConnected ? '#d1fae5' : '#fee2e2' }}; border: 1px solid {{ $ytConnected ? '#a7f3d0' : '#fecaca' }}; padding: 2px 8px; border-radius: 6px;">youtube.upload {{ $ytConnected ? '✓' : '!' }}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 11px; font-weight: 700; color: #64748b;">Auto-Publish Mode</span>
+                                <span style="font-size: 11px; font-weight: 800; color: #1e293b;">YouTube Shorts (9:16)</span>
+                            </div>
+                        </div>
+
+                        @if(!$ytConnected)
+                        <div style="padding: 10px 12px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; font-size: 11px; line-height: 1.45; color: #78350f;">
+                            <strong>{{ $ytAcct->last_error ?? 'Google OAuth token expired.' }}</strong><br>
+                            Click below to authorize with Google. Tip: set Google Cloud <em>OAuth Consent Screen</em> to <strong>In Production</strong> so refresh tokens never expire after 7 days.
+                        </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 8px;">
+                    <a href="{{ route('social.connect', 'youtube') }}" style="padding: 10px 14px; border-radius: 12px; background: #dc2626 !important; color: #ffffff !important; font-weight: 800; font-size: 11.5px; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 3px 10px rgba(220,38,38,0.25);">
+                        🔗 {{ $ytConnected ? 'Reconnect YouTube (Google OAuth)' : 'Connect YouTube via Google Login' }}
+                    </a>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <button type="button" onclick="verifyYouTubeConnection(this)" style="padding: 9px 12px; border-radius: 12px; background: #0f172a !important; color: #ffffff !important; font-weight: 800; font-size: 11px; border: 1px solid #0f172a; text-align: center;">
+                            ✓ Verify YT
+                        </button>
+                        <a href="{{ !empty($ytAcct->external_id) ? 'https://www.youtube.com/channel/' . $ytAcct->external_id : 'https://studio.youtube.com' }}" target="_blank" rel="noopener noreferrer" style="padding: 9px 12px; border-radius: 12px; background: #fef2f2 !important; color: #dc2626 !important; font-weight: 800; font-size: 11px; border: 1px solid #fecaca; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                            YouTube Studio ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Google Business Profile (GMB) Card --}}
+            <div style="background: #ffffff; border: 1px solid {{ $gmbConnected ? '#e2e8f0' : '#99f6e4' }}; border-radius: 16px; padding: 20px; box-shadow: 0 4px 16px rgba(13,148,136,0.06); display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 14px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 42px; height: 42px; border-radius: 12px; background: #0d9488; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 19px; box-shadow: 0 2px 8px rgba(13,148,136,0.3);">
+                                📍
+                            </div>
+                            <div>
+                                <h3 style="font-size: 14px; font-weight: 800; color: #0f172a; margin: 0;">Google Business Profile</h3>
+                                <span style="font-size: 11px; color: #64748b; font-family: monospace;">{{ $gmbAcct->external_id ?? 'Not Linked Yet' }}</span>
+                            </div>
+                        </div>
+                        @if($gmbConnected)
+                        <span style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; display: inline-flex; align-items: center; gap: 6px;">
+                            <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e;"></span> Active & Posting
+                        </span>
+                        @else
+                        <span style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; display: inline-flex; align-items: center; gap: 6px;">
+                            <span style="width: 7px; height: 7px; border-radius: 50%; background: #14b8a6;"></span> {{ $gmbAcct ? ucfirst($gmbAcct->status) : 'Connect Needed' }}
+                        </span>
+                        @endif
+                    </div>
+
+                    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+                        <div style="padding: 12px 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #edf2f7; padding-bottom: 6px;">
+                                <span style="font-size: 11px; font-weight: 700; color: #64748b;">Business Location</span>
+                                <span style="font-size: 12px; font-weight: 800; color: #0f172a;">{{ $gmbAcct->label ?? 'OnlinePuja.live' }}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #edf2f7; padding-bottom: 6px;">
+                                <span style="font-size: 11px; font-weight: 700; color: #64748b;">OAuth Scope</span>
+                                <span style="font-size: 10px; font-weight: 800; font-family: monospace; color: {{ $gmbConnected ? '#047857' : '#0f766e' }}; background: {{ $gmbConnected ? '#d1fae5' : '#ccfbf1' }}; border: 1px solid {{ $gmbConnected ? '#a7f3d0' : '#99f6e4' }}; padding: 2px 8px; border-radius: 6px;">business.manage {{ $gmbConnected ? '✓' : '' }}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 11px; font-weight: 700; color: #64748b;">Auto-Publish Mode</span>
+                                <span style="font-size: 11px; font-weight: 800; color: #1e293b;">Local Updates & Book CTA</span>
+                            </div>
+                        </div>
+
+                        @if(!$gmbConnected)
+                        <div style="padding: 10px 12px; border-radius: 10px; background: #f0fdfa; border: 1px solid #99f6e4; font-size: 11px; line-height: 1.45; color: #115e59;">
+                            {{ $gmbAcct->last_error ?? 'Connect your Google Business Profile to auto-post Puja offers, festival updates & Google Maps links.' }}
+                        </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 8px;">
+                    <a href="{{ route('social.connect', 'gmb') }}" style="padding: 10px 14px; border-radius: 12px; background: #0d9488 !important; color: #ffffff !important; font-weight: 800; font-size: 11.5px; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 3px 10px rgba(13,148,136,0.25);">
+                        📍 {{ $gmbConnected ? 'Reconnect Google Business (OAuth)' : 'Connect Google Business via Google Login' }}
+                    </a>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <button type="button" onclick="verifyGmbConnection(this)" style="padding: 9px 12px; border-radius: 12px; background: #0f172a !important; color: #ffffff !important; font-weight: 800; font-size: 11px; border: 1px solid #0f172a; text-align: center;">
+                            ✓ Verify GMB
+                        </button>
+                        <a href="https://business.google.com/locations" target="_blank" rel="noopener noreferrer" style="padding: 9px 12px; border-radius: 12px; background: #f0fdfa !important; color: #0f766e !important; font-weight: 800; font-size: 11px; border: 1px solid #99f6e4; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                            Business Manager ↗
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -493,7 +694,7 @@
                             </div>
                             <div>
                                 <h3 style="font-size: 14px; font-weight: 800; color: #0f172a; margin: 0;">Meta Ads & CAPI Tracking</h3>
-                                <span style="font-size: 11px; color: #64748b; font-family: monospace;">Dataset / Pixel ID: {{ \App\Brain\Vault::get('meta_pixel_id', '1738490804042986') }}</span>
+                                <span style="font-size: 11px; color: #64748b; font-family: monospace;">Dataset / Pixel ID: {{ \App\Brain\Vault::get('meta_pixel_id', '1152520234328969') }}</span>
                             </div>
                         </div>
                         <span style="padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; display: inline-flex; align-items: center; gap: 6px;">
@@ -503,7 +704,7 @@
 
                     <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 10px;">
                         <p style="font-size: 11.5px; color: #64748b; line-height: 1.5; margin: 0;">
-                            Dispatches high-precision server-to-server conversion events (<code>Lead</code>, <code>InitiateCheckout</code>, <code>Purchase</code>) directly to Meta Graph CAPI v19.0 to bypass ad-blockers and iOS privacy drops.
+                            Dispatches high-precision server-to-server conversion events (<code>Lead</code>, <code>InitiateCheckout</code>, <code>Purchase</code>) directly to Meta Graph CAPI v21.0 to bypass ad-blockers and iOS privacy drops.
                         </p>
 
                         <div style="padding: 10px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 11px; color: #334155; display: flex; flex-direction: column; gap: 4px;">
@@ -584,7 +785,12 @@
                     </h3>
                     <p class="text-xs text-slate-500 mt-0.5">Live audit log of all social campaigns, promotional banners, and automated dispatches.</p>
                 </div>
-                <span class="text-xs font-mono text-slate-400">Total: {{ isset($recentDispatches) ? $recentDispatches->count() : 0 }} Records</span>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="dispatchSocialQueueNow(this)" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] transition">
+                        ⚡ Dispatch Queue Now
+                    </button>
+                    <span class="text-xs font-mono text-slate-400">Total: {{ isset($recentDispatches) ? $recentDispatches->count() : 0 }} Records</span>
+                </div>
             </div>
 
             <div class="mt-4 overflow-x-auto">
@@ -867,80 +1073,8 @@
     <div id="pane-automation" class="section-pane {{ $currentTab === 'automation' ? '' : 'hidden' }}" style="{{ $currentTab === 'automation' ? 'display: block;' : 'display: none;' }}">
         <div class="grid grid-cols-12 gap-5">
 
-            {{-- 0. Meta & Instagram Business Suite Card --}}
-            <div class="col-span-12 lg:col-span-6">
-                <div class="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-2xs flex flex-col justify-between h-full">
-                    <div>
-                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center font-bold text-lg shadow-xs">
-                                    📸
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Meta & Instagram Business</h4>
-                                    <span class="text-[11px] text-slate-500 font-mono">@onlinepuja.live &middot; Meta Graph v21.0</span>
-                                </div>
-                            </div>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                                Native Graph API
-                            </span>
-                        </div>
-
-                        <div class="mt-4 space-y-2.5 text-xs text-slate-600">
-                            @php
-                                $fbAcct = isset($socialAccounts) ? $socialAccounts->firstWhere('platform', 'facebook') : null;
-                                $igAcct = isset($socialAccounts) ? $socialAccounts->firstWhere('platform', 'instagram') : null;
-                            @endphp
-                            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
-                                <span class="text-slate-500 flex items-center gap-1.5">
-                                    <span class="text-blue-600 font-bold">f</span> Facebook Page
-                                </span>
-                                <span class="font-medium text-slate-800 flex items-center gap-1">
-                                    {{ $fbAcct ? $fbAcct->label : 'Online Puja' }}
-                                    <span class="w-2 h-2 rounded-full bg-emerald-500 ml-1"></span>
-                                    <span class="text-[10px] text-emerald-600 font-bold">Publishing Active</span>
-                                </span>
-                            </div>
-                            <div class="flex items-center justify-between py-1.5 border-b border-slate-50">
-                                <span class="text-slate-500 flex items-center gap-1.5">
-                                    <span class="text-pink-600 font-bold">📸</span> Instagram Account
-                                </span>
-                                <span class="font-medium text-slate-800 flex items-center gap-1">
-                                    {{ $igAcct ? $igAcct->label : '@onlinepuja.live' }}
-                                    <span class="w-2 h-2 rounded-full bg-amber-500 ml-1"></span>
-                                    <span class="text-[10px] text-amber-600 font-bold">Token Refresh Required</span>
-                                </span>
-                            </div>
-                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] text-slate-600 leading-relaxed">
-                                💡 To enable autonomous Instagram posting, connect your Meta App with <code>instagram_content_publish</code> permissions, or paste a fresh Page Access Token below.
-                            </div>
-                        </div>
-
-                        {{-- Token Update Box --}}
-                        <div class="mt-3 space-y-2">
-                            <label class="block text-[11px] font-bold text-slate-700">Update Instagram / Meta Page Access Token</label>
-                            <div class="flex items-center gap-2">
-                                <input type="password" id="input-ig-token" placeholder="Paste Page Access Token (EAA...)" class="flex-1 text-xs rounded-xl border-slate-200 px-3 py-2 bg-slate-50 focus:bg-white font-mono">
-                                <button type="button" id="btn-save-ig-token" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs whitespace-nowrap transition">
-                                    Save Token
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
-                        <a href="{{ route('social.connect', 'instagram') }}" class="flex-1 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl font-bold text-xs transition text-center shadow-xs">
-                            🔗 Connect via Meta OAuth
-                        </a>
-                        <a href="https://developers.facebook.com/tools/explorer/" target="_blank" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition text-center border border-slate-200">
-                            Graph Explorer ↗
-                        </a>
-                    </div>
-                </div>
-            </div>
-
             {{-- 1. WhatsApp Evolution API Card --}}
-            <div class="col-span-12 lg:col-span-6">
+            <div class="col-span-12 lg:col-span-4">
                 <div class="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-2xs flex flex-col justify-between h-full">
                     <div>
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1005,23 +1139,35 @@
                                     <span class="text-[11px] text-slate-500 font-mono">api.brevo.com (v3)</span>
                                 </div>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                            @php
+                                $brevoReady = !empty(\App\Brain\Vault::get('brevo_api_key'));
+                                $brevoEmail = \App\Brain\Vault::get('brevo_sender_email', 'care@onlinepuja.live') ?: 'care@onlinepuja.live';
+                                $brevoName  = \App\Brain\Vault::get('brevo_sender_name', 'Onlinepuja.live') ?: 'Onlinepuja.live';
+                                $brevoList  = \App\Brain\Vault::get('brevo_list_id', '2') ?: '2';
+                            @endphp
+                            @if($brevoReady)
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 Vault API Key Ready
                             </span>
+                            @else
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                API Key Missing
+                            </span>
+                            @endif
                         </div>
 
                         <div class="mt-4 space-y-2.5 text-xs text-slate-600">
                             <div class="flex justify-between py-1 border-b border-slate-50">
                                 <span class="text-slate-400">Sender Email</span>
-                                <span class="font-mono font-medium text-slate-800">no-reply@onlinepuja.live</span>
+                                <span class="font-mono font-medium text-slate-800">{{ $brevoEmail }}</span>
                             </div>
                             <div class="flex justify-between py-1 border-b border-slate-50">
                                 <span class="text-slate-400">Sender Name</span>
-                                <span class="font-medium text-slate-800">Onlinepuja Live</span>
+                                <span class="font-medium text-slate-800">{{ $brevoName }}</span>
                             </div>
                             <div class="flex justify-between py-1 border-b border-slate-50">
                                 <span class="text-slate-400">Subscriber List</span>
-                                <span class="font-mono font-bold text-slate-800">List #2 (Synced)</span>
+                                <span class="font-mono font-bold text-slate-800">List #{{ $brevoList }}</span>
                             </div>
                         </div>
 
@@ -1293,6 +1439,157 @@ window.verifyMetaConnection = function(platform, btn) {
     });
 };
 
+window.publishQueuedPost = function(postId, btn) {
+    if (!confirm('Publish this post live to connected Facebook / Instagram / YouTube channels now?')) return;
+    var b = btn;
+    var orig = b ? b.innerHTML : 'Publish Live';
+    if (b) { b.disabled = true; b.innerHTML = '⏳ Publishing…'; }
+    fetch('{{ route("growth-os.action") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ action: 'publish_social_post', post_id: postId })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (b) { b.disabled = false; b.innerHTML = orig; }
+        if (d.ok) {
+            if (window.showGrowthNotification) window.showGrowthNotification('success', d.message);
+            setTimeout(function() { window.location.reload(); }, 1200);
+        } else {
+            if (window.showGrowthNotification) window.showGrowthNotification('error', d.error || 'Publish failed');
+            else alert(d.error || 'Publish failed');
+        }
+    })
+    .catch(function(err) {
+        if (b) { b.disabled = false; b.innerHTML = orig; }
+        if (window.showGrowthNotification) window.showGrowthNotification('error', err.message);
+    });
+};
+
+window.deleteQueuedPost = function(postId, btn) {
+    if (!confirm('Remove this post from queue?')) return;
+    var b = btn;
+    if (b) b.disabled = true;
+    fetch('{{ route("growth-os.action") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ action: 'delete_social_post', post_id: postId })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (d.ok) {
+            if (window.showGrowthNotification) window.showGrowthNotification('success', d.message || 'Removed');
+            setTimeout(function() { window.location.reload(); }, 600);
+        } else {
+            if (b) b.disabled = false;
+            if (window.showGrowthNotification) window.showGrowthNotification('error', d.error || 'Delete failed');
+        }
+    })
+    .catch(function(err) {
+        if (b) b.disabled = false;
+        if (window.showGrowthNotification) window.showGrowthNotification('error', err.message);
+    });
+};
+
+window.dispatchSocialQueueNow = function(btn) {
+    var b = btn;
+    var orig = b ? b.innerHTML : 'Dispatch Queue Now';
+    if (b) { b.disabled = true; b.innerHTML = '⏳ Dispatching…'; }
+    fetch('{{ route("growth-os.action") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ action: 'dispatch_social_queue' })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (b) { b.disabled = false; b.innerHTML = orig; }
+        if (d.ok) {
+            if (window.showGrowthNotification) window.showGrowthNotification('success', d.message || 'Dispatched!');
+            setTimeout(function() { window.location.reload(); }, 1200);
+        } else {
+            if (window.showGrowthNotification) window.showGrowthNotification('error', d.error || 'Dispatch failed');
+        }
+    })
+    .catch(function(err) {
+        if (b) { b.disabled = false; b.innerHTML = orig; }
+        if (window.showGrowthNotification) window.showGrowthNotification('error', err.message);
+    });
+};
+
+window.verifyGmbConnection = function(btn) {
+    var b = btn;
+    var origText = b ? b.textContent : 'Verify GMB';
+    if (b) {
+        b.disabled = true;
+        b.textContent = 'Checking…';
+    }
+    fetch('{{ route("growth-os.action") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ action: 'test_gmb' })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (b) {
+            b.disabled = false;
+            b.textContent = origText;
+        }
+        if (d.ok) {
+            if (window.showGrowthNotification) window.showGrowthNotification('success', d.message);
+            else alert(d.message);
+            setTimeout(function() { window.location.reload(); }, 1000);
+        } else {
+            if (window.showGrowthNotification) window.showGrowthNotification('error', d.error || 'Google Business verification failed');
+            else alert(d.error || 'Google Business verification failed');
+        }
+    })
+    .catch(function(err) {
+        if (b) {
+            b.disabled = false;
+            b.textContent = origText;
+        }
+        if (window.showGrowthNotification) window.showGrowthNotification('error', err.message);
+        else alert('Network error: ' + err.message);
+    });
+};
+
+window.verifyYouTubeConnection = function(btn) {
+    var b = btn;
+    var origText = b ? b.textContent : 'Verify YT';
+    if (b) {
+        b.disabled = true;
+        b.textContent = 'Checking…';
+    }
+    fetch('{{ route("growth-os.action") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ action: 'test_youtube' })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+        if (b) {
+            b.disabled = false;
+            b.textContent = origText;
+        }
+        if (d.ok) {
+            if (window.showGrowthNotification) window.showGrowthNotification('success', d.message);
+            else alert(d.message);
+            setTimeout(function() { window.location.reload(); }, 1000);
+        } else {
+            if (window.showGrowthNotification) window.showGrowthNotification('error', d.error || 'YouTube verification failed');
+            else alert(d.error || 'YouTube verification failed');
+        }
+    })
+    .catch(function(err) {
+        if (b) {
+            b.disabled = false;
+            b.textContent = origText;
+        }
+        if (window.showGrowthNotification) window.showGrowthNotification('error', err.message);
+        else alert('Network error: ' + err.message);
+    });
+};
+
 window.testMetaCapi = function(btn) {
     var b = btn;
     var origText = b ? b.textContent : '⚡ Test CAPI Event';
@@ -1398,22 +1695,12 @@ window.scheduleFestivals = function(btn) {
 };
 
 function initSocialSuite() {
-    var tabBtnSchedule = document.getElementById('tab-btn-schedule');
-    var tabBtnMeta = document.getElementById('tab-btn-meta');
-    var tabBtnStudio = document.getElementById('tab-btn-studio');
-    var tabBtnAutomation = document.getElementById('tab-btn-automation');
-
-    if (tabBtnSchedule) tabBtnSchedule.addEventListener('click', function() { switchSectionTab('schedule'); });
-    if (tabBtnMeta) tabBtnMeta.addEventListener('click', function() { switchSectionTab('meta'); });
-    if (tabBtnStudio) tabBtnStudio.addEventListener('click', function() { switchSectionTab('studio'); });
-    if (tabBtnAutomation) tabBtnAutomation.addEventListener('click', function() { switchSectionTab('automation'); });
-
     // Auto-open requested sub-tab if specified in URL hash or query
     var urlParams = new URLSearchParams(window.location.search);
     var tabParam = urlParams.get('tab') || urlParams.get('subtab');
     if (tabParam) {
         switchSectionTab(tabParam);
-    } else if (window.location.hash === '#meta' || window.location.hash === '#instagram' || window.location.hash === '#facebook') {
+    } else if (window.location.hash === '#meta' || window.location.hash === '#instagram' || window.location.hash === '#facebook' || window.location.hash === '#youtube') {
         switchSectionTab('meta');
     } else if (window.location.hash === '#channels' || window.location.hash === '#whatsapp') {
         switchSectionTab('automation');
@@ -1478,14 +1765,7 @@ function initSocialSuite() {
         });
     }
 
-    // 3. Webhook Drawer Toggle
-    var toggleWebhookBtn = document.getElementById('toggle-webhook-config');
-    var webhookDrawer = document.getElementById('webhook-config-drawer');
-    if (toggleWebhookBtn && webhookDrawer) {
-        toggleWebhookBtn.addEventListener('click', function() {
-            webhookDrawer.classList.toggle('hidden');
-        });
-    }
+    // 3. Webhook Drawer Toggle (handled cleanly via onclick="toggleWebhookConfig()")
 
     // 4. Creative Studio Logic
     var styleSelect = document.getElementById('creative-style');
@@ -1764,54 +2044,7 @@ function initSocialSuite() {
         });
     }
 
-    // 9. Auto Schedule Festivals
-    var schedBtn = document.getElementById('btn-schedule-festivals');
-    if (schedBtn) {
-        schedBtn.addEventListener('click', function() {
-            var b = this;
-            b.disabled = true;
-            b.innerHTML = '<span class="animate-spin inline-block mr-1">⏳</span> Scheduling Wishes…';
-            fetch('{{ route("growth-os.action") }}', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
-                body: JSON.stringify({ action: 'schedule_festivals' })
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(d) {
-                b.disabled = false;
-                b.innerHTML = '<i data-lucide="wand" class="w-3.5 h-3.5 mr-1 text-amber-400"></i> Auto-Schedule Wishes';
-                if (d.ok) {
-                    if (window.showGrowthNotification) {
-                        window.showGrowthNotification('success', d.message || 'Festival wishes queued successfully!');
-                    } else if (typeof toastr !== 'undefined') {
-                        toastr.success(d.message || 'Wishes queued!');
-                    } else {
-                        alert(d.message || 'Wishes queued!');
-                    }
-                    setTimeout(function() { window.location.reload(); }, 1200);
-                } else {
-                    if (window.showGrowthNotification) {
-                        window.showGrowthNotification('error', d.error || 'Scheduling failed');
-                    } else if (typeof toastr !== 'undefined') {
-                        toastr.error(d.error || 'Scheduling failed');
-                    } else {
-                        alert('Error: ' + (d.error || 'Failed'));
-                    }
-                }
-            })
-            .catch(function(err) {
-                b.disabled = false;
-                b.innerHTML = '<i data-lucide="wand" class="w-3.5 h-3.5 mr-1 text-amber-400"></i> Auto-Schedule Wishes';
-                if (window.showGrowthNotification) {
-                    window.showGrowthNotification('error', err.message);
-                } else if (typeof toastr !== 'undefined') {
-                    toastr.error(err.message);
-                } else {
-                    alert('Error: ' + err.message);
-                }
-            });
-        });
-    }
+    // 9. Auto Schedule Festivals (handled cleanly via onclick="scheduleFestivals(this)")
 
     // 10. Save & Test Social Webhook
     var btnSaveWebhook = document.getElementById('btn-save-social-webhook');
@@ -1870,47 +2103,28 @@ function initSocialSuite() {
         });
     }
 
-    var btnSaveIgToken = document.getElementById('btn-save-ig-token');
-    var inputIgToken = document.getElementById('input-ig-token');
-    if (btnSaveIgToken && inputIgToken) {
-        btnSaveIgToken.addEventListener('click', function() {
-            var tok = inputIgToken.value.trim();
-            if (!tok) {
-                if (typeof toastr !== 'undefined') toastr.error('Please enter a valid token.');
-                return;
+    // 8. Omnichannel Marketing Handlers (WhatsApp QR, Live Status, Test WA, Test Brevo)
+    var badgeWaStatus = document.getElementById('badge-wa-status');
+    if (badgeWaStatus) {
+        fetch('{{ route("growth-os.action") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ action: 'check_wa_status' })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.state === 'open') {
+                badgeWaStatus.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                badgeWaStatus.textContent = 'Connected (Open)';
+            } else {
+                badgeWaStatus.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+                badgeWaStatus.textContent = d.state ? ('State: ' + d.state) : 'QR Scan Needed';
             }
-            btnSaveIgToken.disabled = true;
-            btnSaveIgToken.textContent = 'Saving…';
-            fetch('{{ route("growth-os.action") }}', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
-                body: JSON.stringify({ action: 'save_social_token', platform: 'instagram', token: tok })
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(d) {
-                btnSaveIgToken.disabled = false;
-                btnSaveIgToken.textContent = 'Save Token';
-                if (d.ok) {
-                    if (typeof toastr !== 'undefined') toastr.success(d.message || 'Token saved!');
-                    setTimeout(function() { window.location.reload(); }, 1000);
-                } else {
-                    if (typeof toastr !== 'undefined') toastr.error(d.error || 'Failed to save token');
-                }
-            })
-            .catch(function(err) {
-                btnSaveIgToken.disabled = false;
-                btnSaveIgToken.textContent = 'Save Token';
-                if (typeof toastr !== 'undefined') toastr.error(err.message);
-            });
+        })
+        .catch(function() {
+            badgeWaStatus.textContent = 'Offline';
         });
     }
-                btnTestWebhook.textContent = 'Test Ping';
-                if (typeof toastr !== 'undefined') toastr.error(err.message);
-            });
-        });
-    }
-
-    // 8. Omnichannel Marketing Handlers (WhatsApp QR, Test WA, Test Brevo)
     var modalWaQr = document.getElementById('modal-wa-qr');
     var btnOpenWaQr = document.getElementById('btn-open-wa-qr');
     var btnCloseWaQr = document.getElementById('btn-close-wa-qr');

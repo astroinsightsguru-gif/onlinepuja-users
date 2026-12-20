@@ -333,6 +333,127 @@
         </div>
     </div>
 
+    {{-- Google reporting + live Paperclip operations --}}
+    @if($trackingAdmin)
+    <section style="margin-bottom:20px;padding:20px;background:#0f172a;border:1px solid #334155;border-radius:18px;color:#f8fafc;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+            <div>
+                <h3 style="margin:0;font-size:18px;font-weight:800;color:#f8fafc!important;">Google Growth Suite</h3>
+                <p style="margin:5px 0 0;color:#94a3b8;font-size:12px;">Connect <strong style="color:#e2e8f0;">astroinsights.guru@gmail.com</strong> for Ads, GA4, Search Console, Drive and Gmail. Credentials stay encrypted server-side.</p>
+            </div>
+            <a href="https://agents.vmstudio.digital/ONL/dashboard" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;background:#1e293b;border:1px solid #475569;color:#c4b5fd;text-decoration:none;font-size:12px;font-weight:700;">Open Paperclip live board ↗</a>
+        </div>
+        <div id="google-suite-connectors" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:16px;"></div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" id="google-suite-refresh" class="ai-btn" style="padding:9px 14px;">Refresh Google status</button>
+            <span id="google-suite-message" style="font-size:11px;color:#94a3b8;">Loading live connection status…</span>
+        </div>
+        <p style="margin:10px 0 0;color:#64748b;font-size:10px;">Ads, GA4 and Search Console reports are read-only. Drive/Gmail are connection-only today; file browsing and mailbox features are not enabled. Campaign edits still require a separate reviewed approval flow.</p>
+        <div id="google-ads-report" style="display:none;margin-top:14px;padding:14px;background:#111c30;border:1px solid #334155;border-radius:12px;"></div>
+    </section>
+
+    <script>
+    (() => {
+        const statusUrl = @json(route('growth-os.google-ads.status'));
+        const campaignsUrl = @json(route('growth-os.google-ads.campaigns'));
+        const reviewUrl = @json(route('growth-os.google-ads.review'));
+        const postHeaders = {Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':@json(csrf_token())};
+        const connectUrls = {
+            google_ads: @json(route('growth-os.google-ads.connect')),
+            @foreach(['ga4','search_console','drive','gmail'] as $product)
+            {{ $product }}: @json(route('growth-os.tracking.provider', $product)),
+            @endforeach
+        };
+        const providers = [
+            ['tag_manager','Google Tag Manager','Read-only container audit and conversion checks'],
+            ['google_ads','Google Ads','Campaign spend and conversion reporting'],
+            ['ga4','Google Analytics 4','Sessions, users and key events'],
+            ['search_console','Search Console','Search queries, clicks and impressions'],
+            ['drive','Google Drive','App-created or user-selected files'],
+            ['gmail','Gmail','Read-only email metadata; no message bodies'],
+        ];
+        const host = document.getElementById('google-suite-connectors');
+        const message = document.getElementById('google-suite-message');
+        const report = document.getElementById('google-ads-report');
+        let state = null;
+        const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        async function loadStatus() {
+            message.textContent = 'Loading live connection status…';
+            try {
+                const res = await fetch(statusUrl, {credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+                state = await res.json();
+                if (!res.ok || state.success !== true) throw new Error(state.message || `HTTP ${res.status}`);
+                const connected = new Map((state.connections || []).map(row => [row.provider,row]));
+                host.innerHTML = providers.map(([key,label,scope]) => {
+                    const row = connected.get(key) || {};
+                    const live = row.connected === true;
+                    return `<article style="padding:12px;background:#111c30;border:1px solid ${live?'#16785f':'#334155'};border-radius:12px;min-width:0;">
+                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><strong style="font-size:13px;">${esc(label)}</strong><span style="font-size:10px;color:${live?'#6ee7b7':'#94a3b8'};">${live?'CONNECTED':'NOT CONNECTED'}</span></div>
+                        <div style="margin:5px 0 10px;color:#94a3b8;font-size:10px;">${esc(live ? row.email : scope)}</div>
+                        <button type="button" data-google-connect="${key}" ${state.configured||key==='tag_manager'?'':'disabled'} style="border:0;border-radius:8px;padding:7px 10px;background:${state.configured||key==='tag_manager'?'#b45309':'#475569'};color:white;font-weight:700;font-size:12px;cursor:pointer;">${key==='tag_manager'?'Open tracking checks':live?'Reconnect':'Connect'}</button>
+                    </article>`;
+                }).join('');
+                message.textContent = state.configured ? `Google OAuth ready · Ads customer ${state.ads_customer_id || 'not configured'}` : 'Setup required: configure the Google OAuth client ID and secret in the encrypted server vault.';
+                report.style.display='none'; report.textContent='';
+                if (state.ads_ready && new URLSearchParams(location.search).get('tab')!=='tracking') loadAdsReport();
+            } catch (error) { message.textContent = `Google status unavailable: ${error.message}`; }
+        }
+        async function loadAdsReport() {
+            report.style.display = 'block'; report.textContent = 'Loading Google Ads campaign report…';
+            try {
+                const res = await fetch(campaignsUrl+'?period=LAST_30_DAYS', {credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+                const data = await res.json();
+                if (!res.ok || data.success !== true) throw new Error(data.message || `HTTP ${res.status}`);
+                const t = data.totals || {}; const money = n => `${esc(data.currency || 'INR')} ${Number(n || 0).toLocaleString(undefined,{maximumFractionDigits:0})}`;
+                const flags = [];
+                if (Number(t.cost||0) > 0 && Number(t.conversions||0) <= 0) flags.push('Spend is recorded but no conversions are attributed. Verify the lead conversion action before changing budgets.');
+                if (Number(t.impressions||0) >= 1000 && Number(t.ctr||0) < .01) flags.push('CTR is below 1% after 1,000+ impressions. Review search terms, ad relevance and landing-page alignment.');
+                report.innerHTML = `<strong style="font-size:13px;">Google Ads · Last 30 days</strong><div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#cbd5e1;">`+
+                    `<span>Spend <b style="color:#fbbf24;">${money(t.cost)}</b></span><span>Clicks <b>${Number(t.clicks||0).toLocaleString()}</b></span><span>Conversions <b>${Number(t.conversions||0).toLocaleString()}</b></span><span>Impressions <b>${Number(t.impressions||0).toLocaleString()}</b></span></div>`+
+                    `<div style="margin-top:8px;color:#94a3b8;font-size:10px;">${(data.campaigns||[]).length} campaigns returned · Direct Google Ads API data · reporting access only</div>`+
+                    (flags.length ? `<div style="margin-top:10px;padding-top:9px;border-top:1px solid #334155;color:#fbbf24;font-size:10px;"><b>Review flags · rules-based</b>${flags.map(flag=>`<div style="margin-top:5px;color:#cbd5e1;">${esc(flag)}</div>`).join('')}</div>` : '')+
+                    `<div style="margin-top:12px;"><button type="button" id="google-ads-ai-review" style="border:0;border-radius:8px;padding:9px 12px;background:#7c3aed;color:white;font-weight:700;font-size:11px;cursor:pointer;">Generate AI optimization review</button><div id="google-ads-ai-result" style="white-space:pre-wrap;margin-top:10px;color:#cbd5e1;font-size:11px;line-height:1.5;"></div><div style="margin-top:5px;color:#64748b;font-size:9px;">Advisory only · this does not change your Google Ads account.</div></div>`;
+            } catch (error) { report.textContent = `Google Ads report unavailable: ${error.message}`; }
+        }
+        report.addEventListener('click', async event => {
+            const button = event.target.closest('#google-ads-ai-review'); if (!button) return;
+            const output = document.getElementById('google-ads-ai-result');
+            button.disabled = true; button.textContent = 'Preparing evidence-based review…';
+            try {
+                const res = await fetch(reviewUrl, {method:'POST',credentials:'same-origin',headers:postHeaders,body:JSON.stringify({period:'LAST_30_DAYS'})});
+                const data = await res.json();
+                if (!res.ok || data.success !== true) throw new Error(data.message || `HTTP ${res.status}`);
+                output.textContent = data.recommendations || 'No recommendation text returned.';
+            } catch (error) { output.textContent = `AI review unavailable: ${error.message}`; }
+            finally { button.disabled = false; button.textContent = 'Generate AI optimization review'; }
+        });
+        host.addEventListener('click', async event => {
+            const button = event.target.closest('[data-google-connect]'); if (!button) return;
+            const provider = button.dataset.googleConnect;
+            if(provider==='tag_manager'){
+                window.switchMarketingTab('tracking');
+                return;
+            }
+            if(!Object.prototype.hasOwnProperty.call(connectUrls,provider)) return;
+            const popup = window.open('about:blank','googleOAuth','popup,width=560,height=720');
+            button.disabled = true;
+            try {
+                const res = await fetch(connectUrls[provider], {method:'POST',credentials:'same-origin',headers:postHeaders,body:'{}'});
+                const data = await res.json();
+                if (!res.ok || data.success !== true || !data.authorization_url) throw new Error(data.message || `HTTP ${res.status}`);
+                if (new URL(data.authorization_url).origin!=='https://accounts.google.com') throw Error('Unexpected Google sign-in URL.');
+                if (popup) popup.location.href = data.authorization_url; else window.location.href = data.authorization_url;
+                message.textContent = 'Finish authorization in the Google window, then refresh status here.';
+            } catch (error) { if (popup) popup.close(); message.textContent = `Could not start Google authorization: ${error.message}`; }
+            finally { button.disabled = false; }
+        });
+        document.getElementById('google-suite-refresh').addEventListener('click', loadStatus);
+        loadStatus();
+    })();
+    </script>
+    @endif
+
+
     {{-- Audience Metrics Strip --}}
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px;">
         <div class="ai-stat-card">
@@ -477,7 +598,10 @@
         </div>
     </div>
 
-        {{-- WORKFLOW NAVIGATION TABS: Declutters the 1900-line screen into focused cockpit views --}}
+    <style>
+      button.mkt-tab-btn.active {background:#152239!important;color:#fff!important}
+      button.mkt-tab-btn {min-height:44px;padding:8px 12px;border-radius:10px}
+    </style>
     <div class="flex items-center justify-between border-b border-slate-200/80 pb-3 mb-5 mt-2">
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
             <button type="button" id="tab-btn-broadcast" onclick="switchMarketingTab('broadcast')" class="mkt-tab-btn active px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-slate-900 text-white shadow-2xs cursor-pointer">
@@ -499,7 +623,12 @@
     </div>
 
         {{-- PANE 5: AD TRACKING, PIXEL & MARKETING CONTROL CENTER --}}
-    <div id="pane-tracking" class="mkt-pane" style="display: none;">
+    <div id="pane-tracking" class="mkt-pane" style="display: {{ request('tab')==='tracking'?'block':'none' }};">
+        @if($trackingAdmin)
+            @include('pages.growth-os.tracking-hub')
+        @else
+            <p>Only administrators can view or change tracking settings.</p>
+        @endif
         <div class="ai-box">
             <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
                 <div>
@@ -512,12 +641,13 @@
                     </p>
                 </div>
                 <button type="button" onclick="saveTrackingSettings(event)" id="btn-save-tracking" class="ai-btn-gold" style="font-size: 13px; padding: 10px 22px;">
-                    <i data-lucide="save" style="width: 15px; height: 15px;"></i> Save All Ad & Tracking Settings
+                    <i data-lucide="save" style="width: 15px; height: 15px;"></i> Save changes
                 </button>
             </div>
 
-            <form id="form-tracking-settings" onsubmit="saveTrackingSettings(event)">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px;">
+            <p id="tracking-save-result" role="status">Blank fields keep saved values. Tokens and webhook URLs are write-only. {{ !empty($trackingSettings['meta_capi_token_configured']) ? 'Meta token saved.' : '' }} {{ !empty($trackingSettings['social_webhook_url_configured']) ? 'Webhook saved.' : '' }}</p>
+            <form id="form-tracking-settings"  onsubmit="saveTrackingSettings(event)">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,360px), 1fr)); gap: 20px;">
                     
                     {{-- Card 1: Meta (Facebook & Instagram) Pixel & CAPI --}}
                     <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px;">
@@ -527,7 +657,7 @@
                                 <h4 style="font-size: 14px; font-weight: 800; color: #0f172a; margin: 0;">Meta (Facebook & Instagram) Ads</h4>
                             </div>
                             <span class="ai-pill" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;">
-                                Site-Wide Active
+                                {{ empty($trackingSettings['meta_pixel_id']) ? 'Check configuration' : 'Pixel ID saved' }}
                             </span>
                         </div>
 
@@ -535,16 +665,16 @@
                             <label style="display: block; font-size: 12px; font-weight: 700; color: #1e293b; margin-bottom: 4px;">
                                 Meta Pixel ID <span style="color: #ef4444;">*</span>
                             </label>
-                            <input type="text" name="meta_pixel_id" id="track-meta-pixel-id" value="{{ $trackingSettings['meta_pixel_id'] ?? '1738490804042986' }}" placeholder="1738490804042986" class="ai-input" style="width: 100%; font-family: monospace;">
-                            <span style="font-size: 11px; color: #64748b; margin-top: 3px; display: block;">Injected across all pages in &lt;head&gt; firing PageView, ViewContent, InitiateCheckout & Purchase.</span>
+                            <input type="text" name="meta_pixel_id" id="track-meta-pixel-id" value="{{ $trackingSettings['meta_pixel_id'] ?? '' }}" placeholder="1152520234328969" class="ai-input" style="width: 100%; font-family: monospace;">
+                            <span style="font-size: 11px; color: #64748b; margin-top: 3px; display: block;">The booking page uses the OnlinePuja pixel configured in GTM. Verify delivery in Events Manager after any change.</span>
                         </div>
 
                         <div style="margin-bottom: 14px;">
                             <label style="display: block; font-size: 12px; font-weight: 700; color: #1e293b; margin-bottom: 4px;">
                                 Meta Conversions API (CAPI) Access Token
                             </label>
-                            <input type="password" name="meta_capi_token" id="track-meta-capi-token" value="{{ $trackingSettings['meta_capi_token'] ?? '' }}" placeholder="EAAG... (from Meta Events Manager > Settings > Generate Access Token)" class="ai-input" style="width: 100%; font-family: monospace;">
-                            <span style="font-size: 11px; color: #64748b; margin-top: 3px; display: block;">Server-to-server purchase backup that bypasses iOS 14.5+ and browser ad-blockers.</span>
+                            <input type="password" name="meta_capi_token" id="track-meta-capi-token" value="" autocomplete="new-password" placeholder="EAAG... (from Meta Events Manager > Settings > Generate Access Token)" class="ai-input" style="width: 100%; font-family: monospace;">
+                            <span style="font-size: 11px; color: #64748b; margin-top: 3px; display: block;">Server event credential only. Ads reporting requires separate access.</span>
                         </div>
 
                         <div style="margin-bottom: 10px;">
@@ -569,7 +699,7 @@
                                 <h4 style="font-size: 14px; font-weight: 800; color: #0f172a; margin: 0;">Google Ecosystem (Analytics, Ads & GTM)</h4>
                             </div>
                             <span class="ai-pill" style="background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;">
-                                Active in Layout
+                                {{ !empty($trackingSettings['gtm_container_id']) ? 'Container saved' : 'Check settings' }}
                             </span>
                         </div>
 
@@ -577,8 +707,8 @@
                             <label style="display: block; font-size: 12px; font-weight: 700; color: #1e293b; margin-bottom: 4px;">
                                 Google Analytics 4 (GA4) Measurement ID
                             </label>
-                            <input type="text" name="ga4_measurement_id" id="track-ga4-id" value="{{ $trackingSettings['ga4_measurement_id'] ?? 'G-7T63JY1D93' }}" placeholder="G-7T63JY1D93" class="ai-input" style="width: 100%; font-family: monospace;">
-                            <span style="font-size: 11px; color: #64748b; margin-top: 3px; display: block;">Fires standard pageviews and purchase events to GA4.</span>
+                            <input type="text" name="ga4_measurement_id" id="track-ga4-id" value="{{ $trackingSettings['ga4_measurement_id'] ?? '' }}" placeholder="G-7T63JY1D93" class="ai-input" style="width: 100%; font-family: monospace;">
+                            <span style="font-size: 11px; color: #64748b; margin-top: 3px; display: block;">Fallback measurement ID. When GTM is installed, check GA4 in Tag Manager.</span>
                         </div>
 
                         <div style="margin-bottom: 14px;">
@@ -586,19 +716,19 @@
                                 Google Tag Manager (GTM) Container ID
                             </label>
                             <input type="text" name="gtm_container_id" id="track-gtm-id" value="{{ $trackingSettings['gtm_container_id'] ?? '' }}" placeholder="GTM-XXXXXXX" class="ai-input" style="width: 100%; font-family: monospace;">
-                            <span style="font-size: 11px; color: #64748b; margin-top: 3px; display: block;">If provided, GTM container &lt;script&gt; and &lt;noscript&gt; iframe will load automatically.</span>
+                            <span style="font-size: 11px; color: #64748b; margin-top: 3px; display: block;">Saving a container ID does not publish tags. Blank fields preserve saved values.</span>
                         </div>
 
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                             <div>
                                 <label style="display: block; font-size: 12px; font-weight: 700; color: #1e293b; margin-bottom: 4px;">
-                                    Google Ads Conversion ID
+                                    Fallback Ads ID
                                 </label>
                                 <input type="text" name="google_ads_id" id="track-gads-id" value="{{ $trackingSettings['google_ads_id'] ?? '' }}" placeholder="AW-123456789" class="ai-input" style="width: 100%; font-family: monospace;">
                             </div>
                             <div>
                                 <label style="display: block; font-size: 12px; font-weight: 700; color: #1e293b; margin-bottom: 4px;">
-                                    Conversion Label
+                                    Fallback purchase label
                                 </label>
                                 <input type="text" name="google_ads_label" id="track-gads-label" value="{{ $trackingSettings['google_ads_label'] ?? '' }}" placeholder="AbC-D_eFgHiJkLm" class="ai-input" style="width: 100%; font-family: monospace;">
                             </div>
@@ -632,7 +762,7 @@
                         </div>
 
                         <div style="padding: 10px 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; font-size: 11.5px; color: #1e40af; line-height: 1.45;">
-                            <strong>Sender Address:</strong> no-reply@onlinepuja.live | <strong>List ID:</strong> 2
+                            <strong>Sender Address:</strong> {{ \App\Brain\Vault::get('brevo_sender_email', 'care@onlinepuja.live') ?: 'care@onlinepuja.live' }} | <strong>List ID:</strong> {{ \App\Brain\Vault::get('brevo_list_id', '2') ?: '2' }}
                         </div>
                     </div>
 
@@ -1015,7 +1145,7 @@
         </div>
 
     {{-- PANE 1: OMNICHANNEL BROADCAST STUDIO & PHONE PREVIEW (DEFAULT ACTIVE) --}}
-    <div id="pane-broadcast" class="mkt-pane">
+    <div id="pane-broadcast" class="mkt-pane" @if(request('tab')==='tracking') style="display:none" @endif>
     {{-- SECTION: Omnichannel Campaign Studio & Devotee Smartphone Preview --}}
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 24px;">
 
@@ -1419,25 +1549,7 @@ function applyPujaPreset(sel) {
     document.getElementById('camp-cta-url').value = 'https://onlinepuja.live/pujas/' + (slug || '');
 
     updateLivePreview();
-    function switchMarketingTab(targetTab) {
-    var tabs = ['broadcast', 'festival', 'b2b', 'triggers', 'tracking'];
-    tabs.forEach(function(t) {
-        var pane = document.getElementById('pane-' + t);
-        var btn = document.getElementById('tab-btn-' + t);
-        if (pane) pane.style.display = (t === targetTab) ? 'block' : 'none';
-        if (btn) {
-            if (t === targetTab) {
-                btn.className = 'mkt-tab-btn active px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-slate-900 text-white shadow-2xs cursor-pointer';
-                var icon = btn.querySelector('i');
-                if (icon) icon.className.baseVal = icon.className.baseVal.replace('text-slate-400', 'text-amber-400');
-            } else {
-                btn.className = 'mkt-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 cursor-pointer';
-            }
-        }
-    });
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-    window.scrollTo({ top: 180, behavior: 'smooth' });
-}
+    if (window.switchMarketingTab) window.switchMarketingTab('broadcast');
 }
 
 function loadFestivalCampaign(festivalName) {
@@ -1462,25 +1574,7 @@ function loadFestivalCampaign(festivalName) {
             document.getElementById('camp-channel').value = 'both';
 
             updateLivePreview();
-    function switchMarketingTab(targetTab) {
-    var tabs = ['broadcast', 'festival', 'b2b', 'triggers', 'tracking'];
-    tabs.forEach(function(t) {
-        var pane = document.getElementById('pane-' + t);
-        var btn = document.getElementById('tab-btn-' + t);
-        if (pane) pane.style.display = (t === targetTab) ? 'block' : 'none';
-        if (btn) {
-            if (t === targetTab) {
-                btn.className = 'mkt-tab-btn active px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-slate-900 text-white shadow-2xs cursor-pointer';
-                var icon = btn.querySelector('i');
-                if (icon) icon.className.baseVal = icon.className.baseVal.replace('text-slate-400', 'text-amber-400');
-            } else {
-                btn.className = 'mkt-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 cursor-pointer';
-            }
-        }
-    });
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-    window.scrollTo({ top: 180, behavior: 'smooth' });
-}
+    if (window.switchMarketingTab) window.switchMarketingTab('broadcast');
             var comp = document.getElementById('form-broadcast');
             if (comp) comp.scrollIntoView({ behavior: 'smooth' });
         } else {
@@ -1519,25 +1613,7 @@ function generateFestivalReel(festivalName) {
             document.getElementById('camp-media-url').value = res.video_url;
             document.getElementById('camp-media-type').value = 'video';
             updateLivePreview();
-    function switchMarketingTab(targetTab) {
-    var tabs = ['broadcast', 'festival', 'b2b', 'triggers', 'tracking'];
-    tabs.forEach(function(t) {
-        var pane = document.getElementById('pane-' + t);
-        var btn = document.getElementById('tab-btn-' + t);
-        if (pane) pane.style.display = (t === targetTab) ? 'block' : 'none';
-        if (btn) {
-            if (t === targetTab) {
-                btn.className = 'mkt-tab-btn active px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-slate-900 text-white shadow-2xs cursor-pointer';
-                var icon = btn.querySelector('i');
-                if (icon) icon.className.baseVal = icon.className.baseVal.replace('text-slate-400', 'text-amber-400');
-            } else {
-                btn.className = 'mkt-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 cursor-pointer';
-            }
-        }
-    });
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-    window.scrollTo({ top: 180, behavior: 'smooth' });
-}
+    if (window.switchMarketingTab) window.switchMarketingTab('broadcast');
             alert('🎉 Video Reel Synthesized Successfully!\n\nURL: ' + res.video_url);
         } else {
             alert('Video generation note: ' + (res.message || 'Check logs for status'));
@@ -1587,25 +1663,7 @@ function orchestrateMasterCampaign(festivalName) {
                 document.getElementById('camp-media-type').value = pkg.video_reel_url ? 'video' : 'image';
                 document.getElementById('camp-channel').value = 'both';
                 updateLivePreview();
-    function switchMarketingTab(targetTab) {
-    var tabs = ['broadcast', 'festival', 'b2b', 'triggers', 'tracking'];
-    tabs.forEach(function(t) {
-        var pane = document.getElementById('pane-' + t);
-        var btn = document.getElementById('tab-btn-' + t);
-        if (pane) pane.style.display = (t === targetTab) ? 'block' : 'none';
-        if (btn) {
-            if (t === targetTab) {
-                btn.className = 'mkt-tab-btn active px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-slate-900 text-white shadow-2xs cursor-pointer';
-                var icon = btn.querySelector('i');
-                if (icon) icon.className.baseVal = icon.className.baseVal.replace('text-slate-400', 'text-amber-400');
-            } else {
-                btn.className = 'mkt-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 cursor-pointer';
-            }
-        }
-    });
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-    window.scrollTo({ top: 180, behavior: 'smooth' });
-}
+    if (window.switchMarketingTab) window.switchMarketingTab('broadcast');
             }
 
             var dock = document.getElementById('master-asset-dock');
@@ -1663,25 +1721,7 @@ function generateFestivalBanners(festivalName) {
             document.getElementById('camp-media-url').value = res.landscape;
             document.getElementById('camp-media-type').value = 'image';
             updateLivePreview();
-    function switchMarketingTab(targetTab) {
-    var tabs = ['broadcast', 'festival', 'b2b', 'triggers', 'tracking'];
-    tabs.forEach(function(t) {
-        var pane = document.getElementById('pane-' + t);
-        var btn = document.getElementById('tab-btn-' + t);
-        if (pane) pane.style.display = (t === targetTab) ? 'block' : 'none';
-        if (btn) {
-            if (t === targetTab) {
-                btn.className = 'mkt-tab-btn active px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-slate-900 text-white shadow-2xs cursor-pointer';
-                var icon = btn.querySelector('i');
-                if (icon) icon.className.baseVal = icon.className.baseVal.replace('text-slate-400', 'text-amber-400');
-            } else {
-                btn.className = 'mkt-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 cursor-pointer';
-            }
-        }
-    });
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-    window.scrollTo({ top: 180, behavior: 'smooth' });
-}
+    if (window.switchMarketingTab) window.switchMarketingTab('broadcast');
             alert('🎉 Landscape & Square Banners Generated!\n\nLandscape: ' + res.landscape + '\nSquare: ' + res.square);
         } else {
             alert('Banner generation note: ' + (res.message || 'Error'));
@@ -2193,35 +2233,9 @@ function fetchWaQr() {
     });
 }
 
-document.addEventListener('DOMContentLoaded', function() {
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
-    }
-    updateLivePreview();
-    function switchMarketingTab(targetTab) {
+window.switchMarketingTab = function(targetTab, skipScroll) {
     var tabs = ['broadcast', 'festival', 'b2b', 'triggers', 'tracking'];
-    tabs.forEach(function(t) {
-        var pane = document.getElementById('pane-' + t);
-        var btn = document.getElementById('tab-btn-' + t);
-        if (pane) pane.style.display = (t === targetTab) ? 'block' : 'none';
-        if (btn) {
-            if (t === targetTab) {
-                btn.className = 'mkt-tab-btn active px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-slate-900 text-white shadow-2xs cursor-pointer';
-                var icon = btn.querySelector('i');
-                if (icon) icon.className.baseVal = icon.className.baseVal.replace('text-slate-400', 'text-amber-400');
-            } else {
-                btn.className = 'mkt-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 cursor-pointer';
-            }
-        }
-    });
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-    window.scrollTo({ top: 180, behavior: 'smooth' });
-}
-});
-</script>
-<script>
-window.switchMarketingTab = function(targetTab) {
-    var tabs = ['broadcast', 'festival', 'b2b', 'triggers', 'tracking'];
+    if (tabs.indexOf(targetTab) === -1) targetTab = 'broadcast';
     tabs.forEach(function(t) {
         var pane = document.getElementById('pane-' + t);
         var btn = document.getElementById('tab-btn-' + t);
@@ -2234,9 +2248,21 @@ window.switchMarketingTab = function(targetTab) {
             }
         }
     });
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-    window.scrollTo({ top: 180, behavior: 'smooth' });
+    if (targetTab==='tracking') {
+        const tab=document.getElementById('tab-btn-tracking');
+        if(tab) requestAnimationFrame(()=>window.scrollTo({top:tab.getBoundingClientRect().top + window.scrollY - 120,behavior:'instant'}));
+        if(!skipScroll)document.querySelector('#op-attribution [data-op="base"]')?.click();
+    } else if (!skipScroll) window.scrollTo({ top: 180, behavior: 'smooth' });
+    if (typeof window.lucide?.createIcons === 'function') window.lucide.createIcons();
 };
+
+function initMarketingPanel() {
+    const initTab = new URLSearchParams(window.location.search).get('tab') || 'broadcast';
+    window.switchMarketingTab(initTab, true);
+    try { updateLivePreview(); } catch (_) {}
+}
+if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',initMarketingPanel,{once:true});
+else initMarketingPanel();
 
 window.saveTrackingSettings = function(e) {
     if (e && e.preventDefault) e.preventDefault();
@@ -2256,6 +2282,11 @@ window.saveTrackingSettings = function(e) {
         google_ads_label: document.getElementById('track-gads-label').value
     };
 
+    var feedback = document.getElementById('tracking-save-result');
+    feedback.textContent='Saving…';
+    document.querySelectorAll('#form-tracking-settings input[name]').forEach(function(field){
+        if (!field.value.trim() || field.value === field.defaultValue) delete payload[field.name];
+    });
     var brevoVal = document.getElementById('track-brevo-api-key').value;
     if (brevoVal && brevoVal.trim().length > 0) {
         payload.brevo_api_key = brevoVal.trim();
@@ -2275,15 +2306,19 @@ window.saveTrackingSettings = function(e) {
         btn.innerHTML = oldText;
         btn.disabled = false;
         if (res && res.ok) {
-            toastr.success(res.message || 'Ad tracking & Pixel settings updated site-wide!');
+            feedback.textContent=res.message;
+            document.querySelectorAll('#form-tracking-settings input[name]').forEach(function(field) {
+                if (['meta_capi_token','brevo_api_key','social_webhook_url'].includes(field.name)) field.value='';
+                else if (!field.value.trim()) field.value=field.defaultValue;
+                field.defaultValue=field.value;
+            });
+            if (payload.gtm_container_id || payload.ga4_measurement_id) location.assign(location.pathname+'?tab=tracking');
         } else {
-            toastr.error((res && res.error) || 'Failed to save settings.');
+            feedback.textContent=res.error || res.message || 'Could not save settings.';
         }
-    })
-    .catch(function(err){
-        btn.innerHTML = oldText;
-        btn.disabled = false;
-        toastr.error('Network error: ' + err.message);
+    }).catch(function(){
+        btn.innerHTML=oldText; btn.disabled=false;
+        feedback.textContent='Save failed. Check your sign-in and retry.';
     });
 };
 

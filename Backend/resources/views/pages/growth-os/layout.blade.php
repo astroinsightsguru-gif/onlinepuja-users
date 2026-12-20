@@ -314,6 +314,7 @@
         <a href="{{ route('growth-os.seo') }}" class="py-2 px-3 rounded-lg text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-all {{ $currentRoute === 'growth-os.seo' ? 'bg-slate-900 text-white shadow-2xs border-b-2 border-rose-400' : 'text-slate-600 hover:text-rose-700 hover:bg-rose-50/70' }}">
             <i data-lucide="shield-check" class="w-3.5 h-3.5 {{ $currentRoute === 'growth-os.seo' ? 'text-rose-400' : 'text-rose-500' }}"></i> SEO Auditor & Fixer
         </a>
+        <a href="{{ route('growth-os.video') }}" class="py-2 px-3 rounded-lg text-xs font-bold whitespace-nowrap {{ $currentRoute === 'growth-os.video' ? 'bg-slate-900 text-white' : 'text-slate-600' }}">Video Studio</a>
         <a href="{{ route('growth-os.social') }}" class="py-2 px-3 rounded-lg text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-all {{ $currentRoute === 'growth-os.social' ? 'bg-slate-900 text-white shadow-2xs border-b-2 border-amber-400' : 'text-slate-600 hover:text-amber-700 hover:bg-amber-50/70' }}">
             <i data-lucide="share-2" class="w-3.5 h-3.5 {{ $currentRoute === 'growth-os.social' ? 'text-amber-400' : 'text-amber-500' }}"></i> Social & Festivals
         </a>
