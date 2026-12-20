@@ -578,6 +578,7 @@ Route::post('user/gotra-vault', [\App\Http\Controllers\API\User\GrowthEngineCont
 Route::get('user/sankalp-vault', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'getSankalpVault'])->name('api.user.sankalp_vault');
 Route::get('user/checkFirstConsultOffer', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'checkFirstConsultOffer'])->name('api.user.first_consult_offer');
 Route::get('panchang/choghadiya', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'getChoghadiya'])->name('api.panchang.choghadiya');
+Route::get('panchang/today', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'getTodayPanchang'])->name('api.panchang.today');
 
 // Devotee Consultation & Order History
 Route::post('user/consultation-history', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'getConsultationHistory'])->name('api.user.consultation_history');
@@ -694,6 +695,12 @@ Route::prefix('manager')->group(function () {
     // Contact Management (Devotees & Astrologers)
     Route::get('contacts', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getContacts']);
     Route::get('contacts/{id}', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getContactDetail']);
+    Route::post('contacts/devotee/{id}/gotra-vault', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'updateDevoteeGotraVault']);
+    Route::get('contacts/devotee/{id}/sankalp-patra', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getDevoteeSankalpPatra']);
+
+    // Email Campaigns (Brevo Audience & Sync)
+    Route::get('email/overview', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getEmailOverview']);
+    Route::post('email/sync', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'syncEmailContacts']);
 
     // WhatsApp Central Inbox (Evolution API v2)
     Route::get('whatsapp/status', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getWhatsappStatus']);
@@ -717,10 +724,14 @@ Route::prefix('manager')->group(function () {
     Route::post('leads', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'createLead']);
     Route::post('leads/{id}/stage', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'updateLeadStage']);
     Route::post('leads/{id}/note', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'addLeadNote']);
+    Route::post('leads/{id}/assign-pandit', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'assignPanditToLead']);
 
     // Marketing Automation Campaigns
     Route::get('campaigns', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getCampaignAutomations']);
     Route::post('campaigns/trigger', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'triggerCampaignAutomation']);
+
+    // Master AI Executive Assistant & Ops Copilot
+    Route::post('ai/chat', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'masterAiChat']);
 
     // 🤖 Paperclip Autonomous AI Squad Proxy (7 AI Agents)
     Route::get('paperclip/companies', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getPaperclipCompanies']);
@@ -731,6 +742,7 @@ Route::prefix('manager')->group(function () {
     Route::get('paperclip/issues', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getPaperclipIssues']);
     Route::post('paperclip/dispatch', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'dispatchPaperclipMission']);
     Route::post('paperclip/pause-agent', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'togglePaperclipAgentPause']);
+    Route::post('paperclip/emergency-halt', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'emergencyHaltPaperclipSwarm']);
     Route::post('paperclip/unblock-issue', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'unblockPaperclipIssue']);
     Route::get('paperclip/issue-details/{id}', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getPaperclipIssueDetails']);
     Route::get('paperclip/attachment/{id}', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getPaperclipAttachmentContent']);

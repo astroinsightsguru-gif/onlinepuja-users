@@ -2001,23 +2001,172 @@ class ManagerApiController extends Controller
                 ->get();
 
             $totalSpent = (float)$orders->sum('order_total_price');
+            $vault = DB::getSchemaBuilder()->hasTable('user_gotra_vaults')
+                ? DB::table('user_gotra_vaults')->where('user_id', $rawId)->first()
+                : null;
+            $gotra = ($vault && !empty($vault->gotra))
+                ? $vault->gotra
+                : ($orders->first()->sankalp_gotra ?? 'Kashyap');
+            $kuldevta = ($vault && !empty($vault->kuldevta)) ? $vault->kuldevta : '';
+            $familyMembers = ($vault && !empty($vault->family_members))
+                ? (json_decode($vault->family_members, true) ?? [])
+                : [];
 
             return response()->json([
                 'status' => 200,
                 'success' => true,
                 'role' => 'devotee',
+                'gotra' => $gotra,
+                'kuldevta' => $kuldevta,
+                'family_members' => $familyMembers,
                 'contact' => [
                     'id' => $user->id,
                     'name' => $user->name ?: 'Devotee',
                     'phone' => $user->contactNo,
                     'email' => $user->email,
                     'city' => $user->location ?: $user->birthPlace,
+                    'gotra' => $gotra,
+                    'kuldevta' => $kuldevta,
+                    'family_members' => $familyMembers,
                     'created_at' => $user->created_at,
                     'total_spent' => $totalSpent,
                     'orders_count' => $orders->count(),
                     'orders' => $orders,
                 ],
             ], 200);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 500, 'success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST /api/manager/contacts/devotee/{id}/gotra-vault
+     */
+    public function updateDevoteeGotraVault(Request $request, $id)
+    {
+        try {
+            $rawId = (int)str_replace(['devotee_', 'astrologer_'], '', (string)$id);
+            if ($rawId <= 0) {
+                return response()->json(['status' => 422, 'success' => false, 'message' => 'Invalid devotee id'], 422);
+            }
+
+            if (!DB::getSchemaBuilder()->hasTable('user_gotra_vaults')) {
+                DB::getSchemaBuilder()->create('user_gotra_vaults', function ($table) {
+                    $table->id();
+                    $table->unsignedBigInteger('user_id')->unique();
+                    $table->string('gotra')->nullable();
+                    $table->string('kuldevta')->nullable();
+                    $table->json('family_members')->nullable();
+                    $table->timestamps();
+                });
+            }
+
+            $data = $request->json()->all() ?: $request->all();
+            $gotra = trim((string)($data['gotra'] ?? 'Kashyap')) ?: 'Kashyap';
+            $kuldevta = trim((string)($data['kuldevta'] ?? ''));
+            $members = $data['family_members'] ?? [];
+            if (is_string($members)) {
+                $members = json_decode($members, true) ?? [];
+            }
+            if (!is_array($members)) {
+                $members = [];
+            }
+
+            DB::table('user_gotra_vaults')->updateOrInsert(
+                ['user_id' => $rawId],
+                [
+                    'gotra' => $gotra,
+                    'kuldevta' => $kuldevta,
+                    'family_members' => json_encode($members),
+                    'updated_at' => Carbon::now(),
+                    'created_at' => Carbon::now(),
+                ]
+            );
+
+            return response()->json([
+                'status' => 200,
+                'success' => true,
+                'message' => 'Sacred Gotra Vault updated successfully.',
+                'data' => [
+                    'user_id' => $rawId,
+                    'gotra' => $gotra,
+                    'kuldevta' => $kuldevta,
+                    'family_members' => $members,
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 500, 'success' => false, 'error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * GET /api/manager/contacts/devotee/{id}/sankalp-patra
+     */
+    public function getDevoteeSankalpPatra(Request $request, $id)
+    {
+        try {
+            $rawId = (int)str_replace(['devotee_', 'astrologer_'], '', (string)$id);
+            $user = DB::table('users')->where('id', $rawId)->first();
+            if (!$user) {
+                return response()->json(['status' => 404, 'success' => false, 'message' => 'Devotee not found.'], 404);
+            }
+
+            $vault = DB::getSchemaBuilder()->hasTable('user_gotra_vaults')
+                ? DB::table('user_gotra_vaults')->where('user_id', $rawId)->first()
+                : null;
+            $latestOrder = DB::table('puja_orders')
+                ->where('user_id', $rawId)
+                ->orderByDesc('id')
+                ->first();
+
+            $name = trim((string)($user->name ?: 'Devotee'));
+            $gotra = trim((string)(($vault && !empty($vault->gotra)) ? $vault->gotra : ($latestOrder->sankalp_gotra ?? 'Kashyap')));
+            $kuldevta = trim((string)(($vault && !empty($vault->kuldevta)) ? $vault->kuldevta : 'श्री काशी विश्वनाथ महादेव'));
+            $city = trim((string)($user->location ?: ($user->birthPlace ?: 'भारत')));
+            $phone = trim((string)($user->contactNo ?: '-'));
+            $pujaTitle = trim((string)($latestOrder->puja_name ?? 'श्री काशी विश्वनाथ वैदिक संकल्प पूजा'));
+
+            $familyList = [];
+            if ($vault && !empty($vault->family_members)) {
+                $decoded = json_decode($vault->family_members, true);
+                if (is_array($decoded)) {
+                    foreach ($decoded as $m) {
+                        if (!empty($m['name'])) {
+                            $rel = !empty($m['relation']) ? " ({$m['relation']})" : '';
+                            $familyList[] = trim((string)$m['name']) . $rel;
+                        }
+                    }
+                }
+            }
+            $familyLine = !empty($familyList) ? implode(', ', $familyList) : "{$name} सपरिवार";
+            $dateLine = Carbon::now('Asia/Kolkata')->format('d M Y, h:i A') . ' IST';
+
+            $formatted = "॥ श्री गणेशाय नमः ॥\n"
+                . "॥ पावन वैदिक संकल्प पत्र — OnlinePuja.live काशी ॥\n\n"
+                . "दिनांक: {$dateLine}\n"
+                . "यजमान नाम: {$name}\n"
+                . "संपर्क सूत्र: {$phone}\n"
+                . "निवास स्थान: {$city}\n"
+                . "गोत्र: {$gotra} गोत्र\n"
+                . "कुलदेवता / इष्टदेव: {$kuldevta}\n"
+                . "संकल्पित अनुष्ठान: {$pujaTitle}\n"
+                . "परिवार के सदस्य: {$familyLine}\n\n"
+                . "संस्कृत संकल्प वाचन:\n"
+                . "ॐ विष्णुर्विष्णुर्विष्णुः श्रीमद्भगवतो महापुरुषस्य विष्णोराज्ञया प्रवर्तमानस्य अद्य ब्रह्मणोऽह्नि द्वितीयपरार्धे श्रीश्वेतवाराहकल्पे वैवस्वतमन्वन्तरे अष्टाविंशतितमे कलियुगे कलिप्रथमचरणे जम्बूद्वीपे भरतखण्डे आर्यावर्तान्तर्गत काशी क्षेत्रे, {$gotra} गोत्रोत्पन्नः {$name} सपरिवारः ({$familyLine}) सर्वारिष्टशान्त्यर्थं, दीर्घायु-आरोग्य-ऐश्वर्य-सुख-समृद्धि प्राप्तये {$pujaTitle} कर्म अहं करिष्ये।\n\n"
+                . "हर हर महादेव 🔱";
+
+            return response()->json([
+                'status' => 200,
+                'success' => true,
+                'sankalp_patra' => [
+                    'user_id' => $rawId,
+                    'name' => $name,
+                    'gotra' => $gotra,
+                    'kuldevta' => $kuldevta,
+                    'family_members' => $familyList,
+                    'formatted_text' => $formatted,
+                ],
+            ]);
         } catch (\Throwable $e) {
             return response()->json(['status' => 500, 'success' => false, 'error' => $e->getMessage()], 500);
         }
@@ -2459,17 +2608,39 @@ class ManagerApiController extends Controller
     public function generateKundliPdf(Request $request)
     {
         try {
-            $name = trim((string)$request->input("name", "Devotee"));
-            $dob = trim((string)$request->input("dob", ""));
-            $tob = trim((string)$request->input("tob", ""));
-            $pob = trim((string)$request->input("pob", "Varanasi"));
-            $phone = trim((string)$request->input("phone", ""));
+            $data = $request->json()->all() ?: $request->all();
+            $name = trim((string)($data['name'] ?? 'Devotee')) ?: 'Devotee';
+            $dob = trim((string)($data['dob'] ?? '1995-01-01')) ?: '1995-01-01';
+            $tob = trim((string)($data['tob'] ?? '10:30')) ?: '10:30';
+            $pob = trim((string)($data['pob'] ?? 'Varanasi')) ?: 'Varanasi';
+            $gender = trim((string)($data['gender'] ?? 'Male')) ?: 'Male';
+            $phone = trim((string)($data['phone'] ?? ''));
+            $shouldDispatch = array_key_exists('dispatch_whatsapp', $data)
+                ? filter_var($data['dispatch_whatsapp'], FILTER_VALIDATE_BOOLEAN)
+                : true;
 
-            $pdfFileName = "kundli_report_" . \Illuminate\Support\Str::slug($name) . ".pdf";
-            $publicUrl = "https://onlinepuja.live/storage/docs/sample_kundli_report.pdf";
+            $gen = \App\Services\FreeKundaliEngine::generate([
+                'name' => $name,
+                'dob' => $dob,
+                'tob' => $tob,
+                'pob' => $pob,
+                'gender' => $gender,
+            ]);
+
+            if (empty($gen['ok'])) {
+                return response()->json([
+                    'status' => 500,
+                    'success' => false,
+                    'error' => $gen['error'] ?? 'Failed to generate Kundli PDF',
+                ], 500);
+            }
+
+            $pdfFileName = $gen['fileName'];
+            $publicUrl = $gen['url'];
+            $astro = $gen['data'] ?? [];
 
             $dispatched = false;
-            if (!empty($phone)) {
+            if ($shouldDispatch && !empty($phone)) {
                 $wa = new \App\Services\EvolutionWaService();
                 $caption = "🕉️ *ॐ नमः शिवाय* 🙏\n\n{$name} जी, काशी विश्वनाथ धाम से आपकी पावन वैदिक जन्मपत्री एवं ग्रह दशा विवरण तैयार है। 📜🔱";
                 $res = $wa->sendMedia($phone, $publicUrl, $caption, "document", $pdfFileName);
@@ -2482,6 +2653,18 @@ class ManagerApiController extends Controller
                 'pdf_url' => $publicUrl,
                 'file_name' => $pdfFileName,
                 'whatsapp_dispatched' => $dispatched,
+                'whatsapp' => ['sent' => $dispatched],
+                'data' => [
+                    'ascendant' => $astro['lagna']['sign'] ?? 'Mesha',
+                    'rashi' => $astro['panchang']['moonSign'] ?? 'Simha',
+                    'nakshatra' => $astro['panchang']['nakshatra'] ?? 'Rohini',
+                    'sun_sign' => $astro['planets']['Sun (Surya)']['sign'] ?? 'Mesha',
+                    'doshas' => [
+                        'Mangal Dosha' => $astro['doshas']['manglik']['status'] ?? 'No Kuja Dosha',
+                        'Kaalsarp Dosha' => $astro['doshas']['kaalsarp']['status'] ?? 'Kaal Sarp Mukta',
+                        'Saturn Sade Sati' => $astro['doshas']['sadeSati'] ?? 'Not Active',
+                    ],
+                ],
                 'devotee' => [
                     'name' => $name,
                     'dob' => $dob,
@@ -2490,7 +2673,7 @@ class ManagerApiController extends Controller
                 ],
             ]);
         } catch (\Throwable $e) {
-            return response()->json(["status" => 500, "error" => $e->getMessage()], 500);
+            return response()->json(["status" => 500, "success" => false, "error" => $e->getMessage()], 500);
         }
     }
     public function getWhatsappPairingCode(Request $request)

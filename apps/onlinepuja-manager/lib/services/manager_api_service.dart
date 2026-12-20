@@ -1940,7 +1940,7 @@ class ManagerApiService {
     try {
       final res = await http
           .post(
-            Uri.parse('$baseUrl/kundli/generate'),
+            Uri.parse('$baseUrl/kundli/generate-pdf'),
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json'

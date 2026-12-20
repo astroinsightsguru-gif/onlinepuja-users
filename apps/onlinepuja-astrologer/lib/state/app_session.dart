@@ -124,7 +124,8 @@ class PartnerSession extends ChangeNotifier {
 
   /// Start a timed break (DND) that automatically restores Online status.
   void startBreak(int minutes) {
-    cancelBreak();
+    if (minutes <= 0) return;
+    _clearBreakTimer();
     activeBreakMinutes = minutes;
     setStatus(chat: 'Offline', call: 'Offline', videoCall: 'Offline');
     _breakTimer = Timer(Duration(minutes: minutes), () {
@@ -136,9 +137,7 @@ class PartnerSession extends ChangeNotifier {
 
   /// Cancel active break and return online.
   void cancelBreak() {
-    _breakTimer?.cancel();
-    _breakTimer = null;
-    activeBreakMinutes = null;
+    _clearBreakTimer();
     setStatus(chat: 'Online', call: 'Online', videoCall: 'Online');
   }
 
@@ -267,7 +266,20 @@ class PartnerSession extends ChangeNotifier {
     await logout();
   }
 
+  void _clearBreakTimer() {
+    _breakTimer?.cancel();
+    _breakTimer = null;
+    activeBreakMinutes = null;
+  }
+
+  @override
+  void dispose() {
+    _clearBreakTimer();
+    super.dispose();
+  }
+
   Future<void> logout() async {
+    _clearBreakTimer();
     await AuthApi.instance.logout();
     await AnalyticsService.instance.clearUser();
     user = null;

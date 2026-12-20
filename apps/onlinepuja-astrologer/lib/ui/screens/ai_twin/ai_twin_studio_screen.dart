@@ -60,16 +60,7 @@ class _AiTwinStudioScreenState extends State<AiTwinStudioScreen>
   final _newAnswerCtrl = TextEditingController();
 
   // Active AI Twin Live Sessions for Human Takeover
-  final List<Map<String, dynamic>> _activeTwinSessions = [
-    {
-      'id': 'sess_1029',
-      'devotee_name': 'अमित शर्मा (Amit Sharma)',
-      'topic': 'शनि की साढ़ेसाती एवं करियर बाधा',
-      'duration': '३ मिनट से लाइव',
-      'status': 'AI ट्विन परामर्श जारी',
-      'customerId': 1029,
-    },
-  ];
+  final List<Map<String, dynamic>> _activeTwinSessions = [];
 
   @override
   void initState() {
@@ -90,9 +81,12 @@ class _AiTwinStudioScreenState extends State<AiTwinStudioScreen>
   }
 
   Future<void> _loadAiTwinData() async {
+    final astroId = context.read<PartnerSession>().astrologerId;
+    if (astroId <= 0) {
+      if (mounted) setState(() => _isLoading = false);
+      return;
+    }
     setState(() => _isLoading = true);
-    final user = context.read<PartnerSession>().user;
-    final astroId = user?.id ?? 1;
 
     try {
       final data = await AiTwinApi.instance.getAiTwinStatus(astrologerId: astroId);
@@ -119,8 +113,8 @@ class _AiTwinStudioScreenState extends State<AiTwinStudioScreen>
   }
 
   Future<void> _saveAiTwin() async {
-    final user = context.read<PartnerSession>().user;
-    final astroId = user?.id ?? 1;
+    final astroId = context.read<PartnerSession>().astrologerId;
+    if (astroId <= 0) return;
     setState(() => _isSaving = true);
 
     try {

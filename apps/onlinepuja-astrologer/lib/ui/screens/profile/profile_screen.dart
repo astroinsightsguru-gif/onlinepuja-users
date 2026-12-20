@@ -53,10 +53,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadAiTwinStatus() async {
-    final u = context.read<PartnerSession>().user;
-    if (u?.id == null) return;
+    final astroId = context.read<PartnerSession>().astrologerId;
+    if (astroId <= 0) return;
     try {
-      final data = await AiTwinApi.instance.getAiTwinStatus(astrologerId: u!.id!);
+      final data = await AiTwinApi.instance.getAiTwinStatus(astrologerId: astroId);
       if (mounted && data.isNotEmpty) {
         setState(() {
           _aiTwinEnabled = (data['ai_twin_enabled'] == 1 || data['ai_twin_enabled'] == true);
@@ -74,13 +74,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _saveAiTwin() async {
-    final u = context.read<PartnerSession>().user;
-    if (u?.id == null) return;
+    final astroId = context.read<PartnerSession>().astrologerId;
+    if (astroId <= 0) return;
     setState(() => _savingAiTwin = true);
     try {
       final chargeVal = double.tryParse(_aiTwinCharge.text.trim()) ?? 8.0;
       await AiTwinApi.instance.setupAiTwin(
-        astrologerId: u!.id!,
+        astrologerId: astroId,
         enabled: _aiTwinEnabled,
         tone: _aiTwinTone,
         greeting: _aiTwinGreeting.text.trim(),

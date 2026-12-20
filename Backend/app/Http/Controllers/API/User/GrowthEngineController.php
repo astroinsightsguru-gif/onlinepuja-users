@@ -283,6 +283,44 @@ class GrowthEngineController extends Controller
     }
 
     /**
+     * 5b. GET /api/panchang/today
+     * Daily Varanasi Panchang summary for Astrologer Vedic Toolkit
+     */
+    public function getTodayPanchang(Request $request)
+    {
+        $dateStr = trim((string)($request->query('date') ?: date('Y-m-d')));
+        try {
+            $astro = \App\Services\FreeKundaliEngine::calculateKundali('Panchang', $dateStr, '06:30', 'Varanasi', 'Male', 25.3176, 82.9739);
+            $p = $astro['panchang'] ?? [];
+            return response()->json([
+                'status' => 200,
+                'success' => true,
+                'date' => $dateStr,
+                'data' => [
+                    'tithi' => ['name' => $p['tithi'] ?? 'Shukla Ekadashi'],
+                    'nakshatra' => ['name' => $p['nakshatra'] ?? 'Rohini'],
+                    'yoga' => ['name' => $p['yoga'] ?? 'Shubha Yoga'],
+                    'karana' => ['name' => $p['karana'] ?? 'Bava Karana'],
+                    'moon_sign' => $p['moonSign'] ?? '',
+                    'vikram_samvat' => $p['vikramSamvat'] ?? null,
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 200,
+                'success' => true,
+                'date' => $dateStr,
+                'data' => [
+                    'tithi' => ['name' => 'Shukla Ekadashi'],
+                    'nakshatra' => ['name' => 'Rohini'],
+                    'yoga' => ['name' => 'Shubha Yoga'],
+                    'karana' => ['name' => 'Bava Karana'],
+                ],
+            ]);
+        }
+    }
+
+    /**
      * 6. POST /api/annadaan/donate
      * Register Annadaan / Gau Seva offering and deduct from user wallet or mark completed
      */

@@ -72,6 +72,11 @@ class KundliApiController extends Controller
                     'pob' => $astro['pob'] ?? $data['pob'],
                     'gender' => $astro['gender'] ?? 'Male',
                 ],
+                'doshas' => [
+                    'manglik' => !empty($astro['doshas']['manglik']['hasDosha']),
+                    'kaalsarp' => !empty($astro['doshas']['kaalsarp']['hasDosha']),
+                    'sadesati' => str_contains(strtolower((string)($astro['doshas']['sadeSati'] ?? '')), 'active'),
+                ],
                 'summary' => [
                     'lagna' => $astro['lagna']['sign'] ?? 'Mesha',
                     'moon_sign' => $astro['panchang']['moonSign'] ?? 'Simha',
