@@ -320,6 +320,10 @@ Route::post('appReview/get', [AppReviewController::class, 'getAppReview']);
 Route::post('appReview/add', [AppReviewController::class, 'addAppReview']);
 Route::post('getAstrologerUserReview', [UserReviewController::class, 'getAstrologerUserReview'])->name('api.getAstrologerUserReview');
 Route::post('getUserHistoryReview', [UserReviewController::class, 'getUserHistoryReview']);
+
+// Google Ads Growth Hub routes
+Route::get('google-ads/campaigns', [\App\Http\Controllers\API\Manager\GrowthIntelligenceController::class, 'getAdsCampaigns'])->name('api.google-ads.campaigns');
+Route::post('google-ads/conversions', [\App\Http\Controllers\API\Manager\GrowthIntelligenceController::class, 'reportAdsConversion'])->name('api.google-ads.conversions');
 Route::post('userReview/reply', [UserReviewController::class, 'replyAstrologerReview']);
 Route::post('blockUserReview', [UserReviewController::class, 'blockUserReview']);
 Route::post('getBlockUserReview', [UserReviewController::class, 'getBlockReview']);
@@ -595,9 +599,26 @@ Route::get('feed/live-darshan', [\App\Http\Controllers\API\User\GrowthEngineCont
 Route::post('feed/shorts/like', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'likeShort'])->name('api.feed.shorts.like');
 Route::post('feed/shorts/view', [\App\Http\Controllers\API\User\GrowthEngineController::class, 'viewShort'])->name('api.feed.shorts.view');
 
+Route::get('manager/video-preview/{id}', [\App\Http\Controllers\API\Manager\ManagerContentStudioController::class, 'preview'])->name('manager.video.preview');
+
 Route::prefix('manager')->group(function () {
     // 🔐 Executive Superadmin Authentication Gate
     Route::post('login', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'login']);
+    Route::post('google-login', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'googleLogin']);
+    Route::post('refresh', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'refreshToken']);
+    Route::post('whatsapp/webhook', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'handleWhatsappWebhook']);
+    // Google's OAuth redirect is public but protected by a single-use, expiring state token.
+    Route::get('google-suite/callback', [\App\Http\Controllers\API\Manager\GoogleSuiteController::class, 'callback'])->name('api.manager.google.callback');
+
+    Route::middleware('manager.auth')->group(function () {
+    $googleAdminHeaders = \App\Http\Middleware\RequireManagerAuthHeader::class;
+    Route::get('google-suite/status', [\App\Http\Controllers\API\Manager\GoogleSuiteController::class, 'status'])->middleware($googleAdminHeaders);
+    Route::post('google-suite/connect/{provider}', [\App\Http\Controllers\API\Manager\GoogleSuiteController::class, 'connect'])->middleware($googleAdminHeaders);
+    Route::delete('google-suite/connect/{provider}', [\App\Http\Controllers\API\Manager\GoogleSuiteController::class, 'disconnect'])->middleware($googleAdminHeaders);
+    Route::get('google-suite/google-ads/campaigns', [\App\Http\Controllers\API\Manager\GoogleSuiteController::class, 'adsCampaigns'])->middleware($googleAdminHeaders);
+    Route::post('google-suite/google-ads/review', [\App\Http\Controllers\API\Manager\GoogleSuiteController::class, 'adsOptimizationReview'])->middleware([$googleAdminHeaders, 'throttle:5,1']);
+    Route::get('google-suite/ga4/report', [\App\Http\Controllers\API\Manager\GoogleSuiteController::class, 'analyticsReport'])->middleware($googleAdminHeaders);
+    Route::get('google-suite/search-console/report', [\App\Http\Controllers\API\Manager\GoogleSuiteController::class, 'searchConsoleReport'])->middleware($googleAdminHeaders);
 
     Route::get('radar', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getLiveRadar']);
     Route::post('radar', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getLiveRadar']);
@@ -608,7 +629,8 @@ Route::prefix('manager')->group(function () {
     Route::get('sankalps', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getPendingSankalps']);
     Route::post('sankalp/fulfill', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'fulfillSankalp']);
     Route::post('growth/run-action', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'triggerGrowthAction']);
-    Route::post('growth/broadcast', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'broadcastPush']);
+    Route::get('finance/overview', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getFinanceOverview']);
+    Route::post('growth/broadcast', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'broadcastPush'])->middleware('throttle:3,1');
 
     // 🤖 Online Puja AI Multi-Agent Pocket Control Center
     Route::get('agents', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'listAgents']);
@@ -644,8 +666,11 @@ Route::prefix('manager')->group(function () {
     Route::get('growth/traffic-forecast', [\App\Http\Controllers\API\Manager\GrowthIntelligenceController::class, 'getForecast']);
     Route::get('growth/goal-status', [\App\Http\Controllers\API\Manager\GrowthIntelligenceController::class, 'getGoalStatus']);
     Route::post('growth/trigger-catchup', [\App\Http\Controllers\API\Manager\GrowthIntelligenceController::class, 'triggerCatchup']);
+    Route::post('growth/festival-campaign-preview', [\App\Http\Controllers\API\Manager\GrowthIntelligenceController::class, 'previewFestivalCampaign']);
 
     // 📱 Social Media Omnichannel Control
+    Route::get('social/content-studio', [\App\Http\Controllers\API\Manager\ManagerContentStudioController::class, 'index'])->middleware(\App\Http\Middleware\RequireManagerAuthHeader::class);
+    Route::post('social/content-studio', [\App\Http\Controllers\API\Manager\ManagerContentStudioController::class, 'create'])->middleware([\App\Http\Middleware\RequireManagerAuthHeader::class, 'throttle:4,1']);
     Route::get('social/analytics', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getSocialAnalytics']);
     Route::get('social/posts', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getSocialPosts']);
     Route::post('social/posts/create', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'createSocialPost']);
@@ -655,6 +680,9 @@ Route::prefix('manager')->group(function () {
     Route::post('social/posts/{id}/publish', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'publishSocialNow']);
     Route::post('social/{id}/publish', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'publishSocialNow']);
     Route::post('social/generate-reel', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'generateSocialReel']);
+    Route::get('social/video-jobs/{id}', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getSocialVideoJob']);
+    Route::get('social/video-episodes', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'listVideoEpisodes']);
+    Route::post('social/video-episodes', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'saveVideoEpisode']);
     Route::post('social/generate-poster', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'generateSocialPoster']);
     Route::post('social/broadcast-reel', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'generateSocialReel']);
     Route::post('social/synthesize-master-video', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'synthesizeMasterVideo']);
@@ -674,11 +702,12 @@ Route::prefix('manager')->group(function () {
     Route::post('whatsapp/send', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'sendWhatsappMessage']);
     Route::post('whatsapp/toggle-ai', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'toggleWhatsappAi']);
     Route::post('whatsapp/stage', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'updateWhatsappStage']);
-    Route::post('whatsapp/webhook', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'handleWhatsappWebhook']);
     Route::get('whatsapp/pair-code', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getWhatsappPairingCode']);
     Route::post('whatsapp/restart', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'restartWhatsappInstance']);
     Route::get('campaigns/whatsapp/qr', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getWhatsappStatus']);
-    Route::post('growth/whatsapp-devotee-blast', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'whatsappDevoteeBlast']);
+    Route::post('growth/whatsapp-devotee-blast', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'whatsappDevoteeBlast'])->middleware('throttle:3,1');
+    Route::post('growth/whatsapp-import-send', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'whatsappImportSendOne'])->middleware('throttle:10,1');
+    Route::post('growth/import-contacts', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'importContactsBulk'])->middleware('throttle:6,1');
     Route::get('campaigns/b2b/cockpit', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getB2bLeads']);
     Route::post('campaigns/b2b/mark-contacted', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'updateB2bLeadStatus']);
     Route::post('kundli/generate-pdf', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'generateKundliPdf']);
@@ -709,13 +738,13 @@ Route::prefix('manager')->group(function () {
     Route::post('paperclip/sync-deliverable', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'syncPaperclipDeliverable']);
 
     // 👥 Team & Access Control Management
-    Route::post('google-login', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'googleLogin']);
     Route::get('team', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getTeamList']);
     Route::get('team/roles', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getTeamRoles']);
     Route::post('team/create', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'createTeamMember']);
     Route::post('team/update', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'updateTeamMember']);
     Route::post('team/toggle-status', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'toggleTeamMemberStatus']);
     Route::post('team/delete', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'deleteTeamMember']);
+    });
 });
 
 
@@ -724,6 +753,7 @@ Route::prefix('v1/ai-worker')->group(function () {
     Route::get('ping', [\App\Http\Controllers\API\AiWorkerController::class, 'ping']);
     Route::get('jobs', [\App\Http\Controllers\API\AiWorkerController::class, 'jobs']);
     Route::post('upload', [\App\Http\Controllers\API\AiWorkerController::class, 'upload']);
+    Route::post('fail', [\App\Http\Controllers\API\AiWorkerController::class, 'fail']);
 });
 
 // Test / Mock Webhook Endpoints for Social Dispatch verification
@@ -830,6 +860,10 @@ Route::prefix('partner/social')->group(function () {
 Route::get('feeds/meta-catalog.xml', [\App\Http\Controllers\API\MetaCommerceFeedController::class, 'xmlFeed'])->name('api.feeds.meta-catalog.xml');
 Route::get('feeds/meta-catalog.csv', [\App\Http\Controllers\API\MetaCommerceFeedController::class, 'csvFeed'])->name('api.feeds.meta-catalog.csv');
 
+// 📊 Unified App & PWA Analytics / Meta CAPI Telemetry
+Route::post('tracking/event', [\App\Http\Controllers\API\TrackingController::class, 'track'])->name('api.tracking.event');
 
-
-
+// Remote MCP endpoint for scoped AI agent integrations.
+Route::post('oauth/token', [\App\Http\Controllers\API\McpOAuthController::class, 'token'])->middleware('throttle:10,1')->name('api.mcp.oauth.token');
+Route::any('mcp', [\App\Http\Controllers\API\McpController::class, 'handle'])->middleware('mcp.auth')->name('api.mcp');
+Route::any('mcp/dev', [\App\Http\Controllers\API\McpDeveloperController::class, 'handle'])->middleware('mcp.auth')->name('api.mcp.developer');

@@ -82,6 +82,7 @@ use Illuminate\Support\Facades\Route;
 
 $professionTitle = strtolower(getProfessionTitle() ?: 'partner');
 
+
 Route::get('/no-permission', function () {
     return view('pages.no-permission');
 })->name('no.permission');
@@ -96,6 +97,8 @@ Route::post('/update-permission/{roleId}', [DemoController::class, 'updatePermis
 Route::get('/admin/sendnotifictionmyusers', [UserReminderController::class, 'sendNotificationMyUsers']);
 
 // 🧠 MASTER BRAIN — AI command chatbot
+
+
 Route::middleware(['auth'])->prefix('brain')->group(function () {
     Route::post('chat', [BrainChatController::class, 'ask'])->name('brain.chat');
     Route::get('history', [BrainChatController::class, 'history'])->name('brain.history');
@@ -107,16 +110,42 @@ Route::middleware(['auth'])->prefix('growth-os')->group(function () {
     Route::get('keywords', [GrowthOsController::class, 'keywords'])->name('growth-os.keywords');
     Route::post('keywords', [GrowthOsController::class, 'storeKeyword'])->name('growth-os.keywords.store');
     Route::get('content', [GrowthOsController::class, 'contentPipeline'])->name('growth-os.content');
+    Route::get('video-studio', [\App\Http\Controllers\Admin\MarketingVideoController::class, 'index'])->name('growth-os.video');
+    Route::post('video-studio', [\App\Http\Controllers\Admin\MarketingVideoController::class, 'store'])->middleware('throttle:4,1')->name('growth-os.video.store');
+    Route::post('video-studio/{id}/review', [\App\Http\Controllers\Admin\MarketingVideoController::class, 'review'])->name('growth-os.video.review');
+    Route::post('video-studio/{id}/schedule', [\App\Http\Controllers\Admin\MarketingVideoController::class, 'schedule'])->name('growth-os.video.schedule');
+    Route::get('video-studio/{id}/media/{file}', [\App\Http\Controllers\Admin\MarketingVideoController::class, 'media'])->name('growth-os.video.media');
     Route::post('content/{id}/status', [GrowthOsController::class, 'updateContentStatus'])->name('growth-os.content.status');
     Route::get('seo', [GrowthOsController::class, 'seoAuditor'])->name('growth-os.seo');
     Route::post('seo/{id}/revert', [GrowthOsController::class, 'revertSeoIssue'])->name('growth-os.seo.revert');
     Route::get('social', [GrowthOsController::class, 'socialScheduler'])->name('growth-os.social');
+    Route::prefix('tracking')->middleware('throttle:20,1')->group(function () {
+        $ctrl = \App\Http\Controllers\API\Manager\GoogleSuiteController::class;
+        Route::get('health', [$ctrl,'trackingHealth'])->name('growth-os.tracking.health');
+        Route::post('connect', [$ctrl,'trackingConnect'])->name('growth-os.tracking.connect');
+        Route::post('providers/{provider}', [$ctrl,'connect'])
+            ->whereIn('provider', ['ga4','search_console','drive','gmail'])
+            ->name('growth-os.tracking.provider');
+        Route::post('link', [$ctrl,'trackingLink'])->name('growth-os.tracking.link');
+        Route::post('review', [$ctrl,'trackingReview'])->middleware('throttle:4,1')->name('growth-os.tracking.review');
+    });
     Route::get('marketing', [GrowthOsController::class, 'marketingHub'])->name('growth-os.marketing');
     Route::get('marketing-hub', [GrowthOsController::class, 'marketingHub']);
     Route::get('marketing_hub', [GrowthOsController::class, 'marketingHub']);
     Route::get('autopilot', [GrowthOsController::class, 'autopilot'])->name('growth-os.autopilot');
     Route::post('autopilot/save', [GrowthOsController::class, 'saveAutopilotSettings'])->name('growth-os.autopilot.save');
     Route::get('ai', [GrowthOsController::class, 'aiEngine'])->name('growth-os.ai');
+    Route::prefix('google-ads')->middleware('throttle:60,1')->group(function () {
+        $controller = \App\Http\Controllers\API\Manager\GoogleSuiteController::class;
+        Route::get('status', [$controller, 'status'])->name('growth-os.google-ads.status');
+        Route::post('settings', [$controller, 'saveAdsSettings'])->name('growth-os.google-ads.settings');
+        Route::post('connect', [$controller, 'connectAds'])->name('growth-os.google-ads.connect');
+        Route::get('accounts', [$controller, 'adsAccounts'])->name('growth-os.google-ads.accounts');
+        Route::get('campaigns', [$controller, 'adsCampaigns'])->name('growth-os.google-ads.campaigns');
+        Route::post('review', [$controller, 'adsOptimizationReview'])->name('growth-os.google-ads.review');
+        Route::post('propose-status', [$controller, 'proposeAdsStatus'])->name('growth-os.google-ads.propose');
+        Route::post('apply-status', [$controller, 'applyAdsStatus'])->name('growth-os.google-ads.apply');
+    });
     Route::post('save-vault', [GrowthOsController::class, 'saveVault'])->name('growth-os.ai.vault');
     Route::post('action', [GrowthOsController::class, 'runAction'])->name('growth-os.action');
 });
@@ -725,4 +754,5 @@ Route::group([], function () use ($professionTitle) {
 Route::get('feeds/meta-catalog.xml', [\App\Http\Controllers\API\MetaCommerceFeedController::class, 'xmlFeed']);
 Route::get('feeds/meta-catalog.csv', [\App\Http\Controllers\API\MetaCommerceFeedController::class, 'csvFeed']);
 Route::get('feeds/facebook-products.xml', [\App\Http\Controllers\API\MetaCommerceFeedController::class, 'xmlFeed']);
+
 

@@ -8,6 +8,7 @@ use App\Brain\GoalPlanner;
 use App\Brain\KeywordResearch;
 use App\Brain\SiteAuditor;
 use App\Brain\Vault;
+use App\Services\GrowthTracking;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -316,7 +317,7 @@ class GrowthOsController extends Controller
                 ->where('isDelete', 0)->limit(30)->get();
         });
 
-        $socialAccounts = DB::table('social_accounts')->get();
+        $socialAccounts = DB::table('social_accounts')->whereNull('astrologer_id')->get();
         $recentDispatches = DB::table('social_posts')->orderByDesc('id')->limit(15)->get();
 
         return view('pages.growth-os.social', compact('festivals', 'socialPosts', 'socialCreds', 'webhookUrl', 'pujas', 'astrologers', 'socialAccounts', 'recentDispatches'));
@@ -390,7 +391,12 @@ class GrowthOsController extends Controller
                 ->get();
         });
 
+        $trackingAdmin = GrowthTracking::admin();
+        $trackingSettings = $trackingAdmin ? GrowthTracking::settings() : [];
+        $trackingReport = $trackingAdmin ? GrowthTracking::report() : [];
+        $gtmConnected = $trackingAdmin && DB::table('google_suite_connections')->where('provider','tag_manager')->where('status','connected')->whereNotNull('refresh_token_enc')->exists();
         return view('pages.growth-os.marketing', compact(
+            'trackingSettings','trackingReport','trackingAdmin','gtmConnected',
             'waState',
             'brevoConfigured',
             'totalDevotees',
@@ -507,6 +513,15 @@ class GrowthOsController extends Controller
     public function aiEngine()
     {
         $creds = Vault::aiCredentials();
+        $googleSuiteSettings = [
+            'client_id' => Vault::get('google_oauth_client_id'),
+            'client_secret_configured' => Vault::get('google_oauth_client_secret') !== '',
+            'ads_developer_token_configured' => Vault::get('google_ads_developer_token') !== '',
+            'ads_customer_id' => Vault::get('google_ads_customer_id'),
+            'ads_currency' => Vault::get('google_ads_currency', 'INR'),
+            'ga4_property_id' => Vault::get('ga4_property_id'),
+            'gsc_site_url' => Vault::get('gsc_site_url', 'https://onlinepuja.live/'),
+        ];
         $providers = [
             'omniroute' => [
                 'name' => 'OmniRoute Gateway',
@@ -534,7 +549,7 @@ class GrowthOsController extends Controller
             ],
         ];
 
-        // Synced Live OmniRoute Models (Cached for 30 minutes)
+        // Synced Live OmniRoute Models (Cache is cleared immediately after sync)
         $modelData = \Illuminate\Support\Facades\Cache::remember('growth_ai_models_data_v1', 1800, function () {
             return [
                 'omniTextModels'   => DB::table('ai_models')->select('id', 'model_id', 'label')->where('provider', 'omniroute')->where('kind', 'text')->orderBy('label')->get(),
@@ -567,17 +582,27 @@ class GrowthOsController extends Controller
             'comfyVideoModels', 
             'omniTotal', 
             'lastSyncedAt', 
-            'totalModelsCount'
+            'totalModelsCount',
+            'googleSuiteSettings'
         ));
     }
 
     /** Save Vault settings (API keys) */
     public function saveVault(Request $request)
     {
+        $request->validate([
+            'google_oauth_client_id' => 'nullable|string|max:255',
+            'google_oauth_client_secret' => 'nullable|string|max:500',
+            'google_ads_developer_token' => 'nullable|string|max:255',
+            'google_ads_customer_id' => ['nullable', 'regex:/^\d{10}$/'],
+            'google_ads_currency' => ['nullable', 'regex:/^[A-Z]{3}$/'],
+            'ga4_property_id' => ['nullable', 'regex:/^\d{1,20}$/'],
+            'gsc_site_url' => 'nullable|string|max:255',
+        ]);
         $keys = [
             'omniroute_url', 'omniroute_key',
             'comfy_url', 'model_comfyui_image', 'model_comfyui_video',
-            'openrouter_key', 'gemini_key', 'ai_text_chain', 'ai_image_chain', 'ai_video_chain',
+            'openrouter_key', 'gemini_key', 'ai_text_chain', 'ai_image_chain', 'ai_video_chain', 'ai_worker_token',
             'model_omniroute', 'model_omniroute_image', 'model_omniroute_video', 'model_openrouter',
             'cloudflare_account_id', 'cloudflare_api_token', 'huggingface_token',
             'evolution_api_url', 'evolution_api_key', 'evolution_instance',
@@ -591,11 +616,25 @@ class GrowthOsController extends Controller
             'video_audio_track',
             'meta_business_id', 'meta_pixel_id', 'meta_capi_token', 'ga4_measurement_id', 'gtm_container_id',
             'google_ads_id', 'google_ads_label', 'social_webhook_url', 'instagram_token',
+            'google_oauth_client_id', 'google_oauth_client_secret', 'google_ads_developer_token',
+            'google_ads_customer_id', 'google_ads_currency', 'ga4_property_id', 'gsc_site_url',
         ];
+
+        $trackingKeys = ['meta_pixel_id','meta_capi_token','ga4_measurement_id','gtm_container_id','google_ads_id','google_ads_label','social_webhook_url'];
+        if ($request->hasAny($trackingKeys)) {
+            abort_unless(GrowthTracking::admin(),403);
+            try { GrowthTracking::save($request->only($trackingKeys)); }
+            catch (\InvalidArgumentException $e) { return back()->withErrors(['tracking'=>$e->getMessage()]); }
+        }
+        $keys = array_diff($keys,$trackingKeys);
+        $writeOnlySecrets = ['google_oauth_client_secret', 'google_ads_developer_token', 'ai_worker_token', 'omniroute_key', 'gemini_key', 'openrouter_key', 'cloudflare_api_token', 'huggingface_token', 'evolution_api_key', 'brevo_api_key'];
 
         foreach ($keys as $key) {
             if ($request->has($key)) {
                 $val = trim((string) $request->input($key));
+                if (in_array($key, $writeOnlySecrets, true) && $val === '') {
+                    continue; // Empty password inputs preserve the currently stored secret.
+                }
                 Vault::set($key, $val);
 
                 // Auto-sync social_accounts when social tokens are updated in Vault
@@ -622,6 +661,27 @@ class GrowthOsController extends Controller
     public function runAction(Request $request)
     {
         $action = $request->input('action');
+        if (in_array($action, ['create_service_reel', 'test_branded_reel', 'generate_festival_reel'], true)
+            || ($action === 'generate_social_creative' && $request->input('type') === 'video')) {
+            abort_unless(GrowthTracking::admin(), 403);
+            return response()->json([
+                'ok' => false,
+                'error' => 'Reel generation has moved to Growth Hub > Video Studio. Create a private preview and review it before export.',
+                'studio_url' => route('growth-os.video'),
+            ], 409);
+        }
+
+        if ($action === 'save_tracking_settings') {
+            abort_unless(GrowthTracking::admin(),403);
+            try {
+                $n=GrowthTracking::save($request->all());
+                return response()->json(['ok'=>true,'message'=>$n ? 'Updated '.$n.' settings. Blank fields were preserved.' : 'No settings changed. Blank fields keep saved values.']);
+            } catch (\InvalidArgumentException $e) {
+                return response()->json(['ok'=>false,'error'=>$e->getMessage()],422);
+            } catch (\Throwable $e) {
+                return response()->json(['ok'=>false,'error'=>'Settings could not be saved.'],500);
+            }
+        }
         $output = '';
 
         try {
@@ -808,18 +868,32 @@ class GrowthOsController extends Controller
                 case 'sync_models':
                     $startSync = microtime(true);
                     $pm = app(\App\AI\ProviderManager::class);
-                    $report = $pm->syncModels();
+                    try {
+                        $report = $pm->syncModels();
+                    } finally {
+                        \Illuminate\Support\Facades\Cache::forget('growth_ai_models_data_v1');
+                    }
+                    $lastSyncedAt = DB::table('ai_models')
+                        ->where('provider', 'omniroute')
+                        ->max('last_synced_at');
+                    $ok = empty($report['errors']) && ($report['total'] ?? 0) > 0;
+                    $errorSummary = collect($report['errors'] ?? [])
+                        ->map(fn ($error, $provider) => "{$provider}: {$error}")
+                        ->implode(' | ');
                     $counts = [
                         'text'        => DB::table('ai_models')->where('provider', 'omniroute')->where('kind', 'text')->count(),
                         'image'       => DB::table('ai_models')->where('provider', 'omniroute')->where('kind', 'image')->count(),
                         'video'       => DB::table('ai_models')->where('provider', 'omniroute')->where('kind', 'video')->count(),
                         'total'       => DB::table('ai_models')->where('provider', 'omniroute')->count(),
-                        'last_synced' => 'Just now',
+                        'last_synced' => $lastSyncedAt ? \Carbon\Carbon::parse($lastSyncedAt)->diffForHumans() : 'Never',
                     ];
                     $durationMs = round((microtime(true) - $startSync) * 1000);
                     return response()->json([
-                        'ok'      => true,
-                        'message' => "Successfully synced {$counts['total']} models from OmniRoute in {$durationMs}ms!",
+                        'ok'      => $ok,
+                        'message' => $ok
+                            ? "Successfully synced {$counts['total']} OmniRoute models in {$durationMs}ms."
+                            : ($errorSummary ?: 'No configured provider returned a usable model catalogue.'),
+                        'error'   => $ok ? null : ($errorSummary ?: 'No configured provider returned a usable model catalogue.'),
                         'counts'  => $counts,
                         'report'  => $report,
                     ]);
@@ -970,9 +1044,9 @@ class GrowthOsController extends Controller
                             if (in_array($channel, ['whatsapp', 'both']) && !empty($u->contactNo)) {
                                 $waMsg = "🕉️ *Pranam {$u->name}!*\n\n*{$headline}*\n\n{$body}\n\n👉 *{$ctaText}*: {$ctaUrl}\n\n_OnlinePuja.live Varanasi_";
                                 if (!empty($mediaUrl)) {
-                                    $waRes = $wa->sendMedia($u->contactNo, $mediaUrl, $waMsg, $mediaType === 'video' ? 'video' : 'image');
+                                    $waRes = $wa->sendMedia($u->contactNo, $mediaUrl, $waMsg, $mediaType === 'video' ? 'video' : 'image', null, true);
                                 } else {
-                                    $waRes = $wa->sendText($u->contactNo, $waMsg);
+                                    $waRes = $wa->sendText($u->contactNo, $waMsg, true);
                                 }
                                 if (!empty($waRes['ok'])) { $dispatched['wa_ok']++; } else { $dispatched['failed']++; }
                             }
@@ -1024,6 +1098,18 @@ class GrowthOsController extends Controller
                         $res['message'] = "Test email sent successfully to {$testTo}!";
                     }
                     return response()->json($res);
+                case 'check_wa_status':
+                    try {
+                        $wa = app(\App\Services\EvolutionWaService::class);
+                        $st = $wa->getConnectionState();
+                        return response()->json([
+                            'ok' => $st['ok'] ?? false,
+                            'state' => $st['state'] ?? 'unknown',
+                        ]);
+                    } catch (\Throwable $e) {
+                        return response()->json(['ok' => false, 'state' => 'offline', 'error' => $e->getMessage()]);
+                    }
+
                 case 'test_whatsapp':
                     $wa = app(\App\Services\EvolutionWaService::class);
                     $conn = $wa->getConnectionState();
@@ -1264,21 +1350,6 @@ class GrowthOsController extends Controller
                     }
 
                     return response()->json(['ok' => false, 'error' => 'Please select a Puja or Astrology topic'], 400);
-                case 'save_tracking_settings':
-                    $keysToSave = [
-                        'meta_pixel_id', 'meta_capi_token',
-                        'ga4_measurement_id', 'gtm_container_id',
-                        'google_ads_id', 'google_ads_label',
-                        'social_webhook_url', 'brevo_api_key'
-                    ];
-                    foreach ($keysToSave as $k) {
-                        if ($request->has($k)) {
-                            $v = trim((string)$request->input($k));
-                            Vault::set($k, $v, false);
-                        }
-                    }
-                    return response()->json(['ok' => true, 'message' => 'Marketing, Pixel & Ads settings saved successfully!']);
-
                 case 'test_brevo_key':
                     $testKey = trim((string)$request->input('brevo_api_key')) ?: Vault::get('brevo_api_key');
                     if (empty($testKey)) {
@@ -1458,7 +1529,10 @@ class GrowthOsController extends Controller
 
                 case 'test_meta_post':
                     $platform = $request->input('platform', 'facebook');
-                    $account = DB::table('social_accounts')->where('platform', $platform)->first();
+                    $account = DB::table('social_accounts')
+                        ->where('platform', $platform)
+                        ->whereNull('astrologer_id')
+                        ->first();
                     if (!$account) {
                         return response()->json(['ok' => false, 'error' => "No {$platform} account connected."], 404);
                     }
@@ -1486,6 +1560,125 @@ class GrowthOsController extends Controller
                         return response()->json(['ok' => false, 'error' => $e->getMessage()], 500);
                     }
 
+                case 'test_youtube':
+                    $ytAcct = DB::table('social_accounts')
+                        ->where('platform', 'youtube')
+                        ->whereNull('astrologer_id')
+                        ->first();
+                    if (!$ytAcct) {
+                        return response()->json(['ok' => false, 'error' => 'No brand YouTube channel connected yet. Click "Connect YouTube (Google OAuth)" to authorize.'], 404);
+                    }
+                    try {
+                        $creds = Vault::socialCredentials();
+                        if (empty($creds['youtube_client_id']) || empty($creds['youtube_client_secret'])) {
+                            return response()->json(['ok' => false, 'error' => 'YouTube OAuth Client ID/Secret missing in Vault.'], 400);
+                        }
+                        if (empty($ytAcct->refresh_token_enc)) {
+                            return response()->json(['ok' => false, 'error' => 'No refresh token stored. Click "Reconnect YouTube (Google OAuth)".'], 400);
+                        }
+                        $refreshToken = \Illuminate\Support\Facades\Crypt::decryptString($ytAcct->refresh_token_enc);
+                        $tokRes = \Illuminate\Support\Facades\Http::asForm()->timeout(10)->post('https://oauth2.googleapis.com/token', [
+                            'client_id' => $creds['youtube_client_id'],
+                            'client_secret' => $creds['youtube_client_secret'],
+                            'refresh_token' => $refreshToken,
+                            'grant_type' => 'refresh_token',
+                        ]);
+                        if ($tokRes->failed() || !$tokRes->json('access_token')) {
+                            $errDesc = $tokRes->json('error_description') ?? $tokRes->json('error') ?? 'Token expired';
+                            DB::table('social_accounts')->where('id', $ytAcct->id)->update([
+                                'status' => 'expired',
+                                'last_error' => "OAuth refresh failed: {$errDesc}",
+                                'updated_at' => now(),
+                            ]);
+                            return response()->json([
+                                'ok' => false,
+                                'error' => "YouTube token expired ({$errDesc}). Click 'Reconnect YouTube (Google OAuth)' to authorize."
+                            ], 400);
+                        }
+                        $newAccess = $tokRes->json('access_token');
+                        $expiresIn = (int) ($tokRes->json('expires_in') ?? 3600);
+                        $chanRes = \Illuminate\Support\Facades\Http::withToken($newAccess)->timeout(10)
+                            ->get('https://www.googleapis.com/youtube/v3/channels', ['part' => 'snippet,statistics', 'mine' => 'true']);
+                        $chanTitle = $chanRes->json('items.0.snippet.title') ?? $ytAcct->label;
+                        DB::table('social_accounts')->where('id', $ytAcct->id)->update([
+                            'access_token_enc' => \Illuminate\Support\Facades\Crypt::encryptString($newAccess),
+                            'token_expires_at' => now()->addSeconds($expiresIn),
+                            'status' => 'connected',
+                            'last_error' => null,
+                            'label' => $chanTitle,
+                            'updated_at' => now(),
+                        ]);
+                        return response()->json([
+                            'ok' => true,
+                            'message' => "✓ YouTube Verified! Channel: {$chanTitle} (ID: {$ytAcct->external_id})",
+                        ]);
+                    } catch (\Throwable $e) {
+                        return response()->json(['ok' => false, 'error' => 'YouTube check failed: ' . $e->getMessage()], 500);
+                    }
+
+                case 'test_gmb':
+                    $gmbAcct = DB::table('social_accounts')
+                        ->where('platform', 'gmb')
+                        ->whereNull('astrologer_id')
+                        ->first();
+                    if (!$gmbAcct) {
+                        return response()->json(['ok' => false, 'error' => 'No Google Business Profile connected yet. Click "Connect Google Business (OAuth)" to link your location.'], 404);
+                    }
+                    try {
+                        $manager = app(\App\Social\PublisherManager::class);
+                        $accountObj = $manager->account($gmbAcct->id);
+                        $publisher = $manager->publisher('gmb');
+                        $token = $accountObj->access_token;
+
+                        if ($accountObj->token_expires_at && now()->addMinutes(5)->greaterThan($accountObj->token_expires_at)) {
+                            $fresh = $publisher->refresh($accountObj);
+                            if (!$fresh) {
+                                DB::table('social_accounts')->where('id', $gmbAcct->id)->update([
+                                    'status' => 'expired',
+                                    'last_error' => 'Google Business OAuth token expired.',
+                                    'updated_at' => now(),
+                                ]);
+                                return response()->json(['ok' => false, 'error' => 'Google Business token expired. Click "Reconnect Google Business".'], 400);
+                            }
+                            $token = $fresh['access_token'];
+                            DB::table('social_accounts')->where('id', $gmbAcct->id)->update([
+                                'access_token_enc' => \Illuminate\Support\Facades\Crypt::encryptString($token),
+                                'token_expires_at' => $fresh['expires_at'],
+                                'status' => 'connected',
+                                'last_error' => null,
+                                'updated_at' => now(),
+                            ]);
+                        }
+
+                        // Verify location via Business Information API (or v4 fallback)
+                        $locPart = str_contains($gmbAcct->external_id, '/locations/')
+                            ? 'locations/' . explode('/locations/', $gmbAcct->external_id, 2)[1]
+                            : $gmbAcct->external_id;
+                        $locRes = \Illuminate\Support\Facades\Http::withToken($token)->timeout(10)
+                            ->get("https://mybusinessbusinessinformation.googleapis.com/v1/{$locPart}", [
+                                'readMask' => 'name,title,websiteUri,metadata',
+                            ]);
+
+                        if ($locRes->failed()) {
+                            return response()->json(['ok' => false, 'error' => 'GMB API error: ' . substr($locRes->body(), 0, 220)], 400);
+                        }
+
+                        $title = $locRes->json('title') ?? $gmbAcct->label;
+                        DB::table('social_accounts')->where('id', $gmbAcct->id)->update([
+                            'label' => $title,
+                            'status' => 'connected',
+                            'last_error' => null,
+                            'updated_at' => now(),
+                        ]);
+
+                        return response()->json([
+                            'ok' => true,
+                            'message' => "✓ Google Business Profile Verified! Location: {$title}",
+                        ]);
+                    } catch (\Throwable $e) {
+                        return response()->json(['ok' => false, 'error' => 'GMB check failed: ' . $e->getMessage()], 500);
+                    }
+
                 case 'test_meta_capi':
                     try {
                         $capi = app(\App\Services\MetaCapiService::class);
@@ -1507,32 +1700,128 @@ class GrowthOsController extends Controller
                         return response()->json(['ok' => false, 'error' => 'CAPI test error: ' . $e->getMessage()], 500);
                     }
                 case 'publish_social_post':
-                    $postId = $request->input('post_id');
-                    $post = DB::table('content_plans')->where('id', $postId)->first();
-                    if ($post) {
-                        DB::table('content_plans')->where('id', $postId)->update([
-                            'status' => 'published',
-                            'posted_url' => 'https://instagram.com/onlinepuja.live',
-                            'updated_at' => now(),
-                        ]);
-                        DB::table('outcomes')->insert([
-                            'channel' => 'social',
-                            'entity_type' => 'social_post',
-                            'entity_id' => $postId,
-                            'metric' => 'published',
-                            'value' => 1,
-                            'meta' => json_encode([
-                                'title' => $post->title,
-                                'channels' => ['instagram', 'facebook', 'x', 'telegram'],
-                                'published_at' => now()->toIso8601String(),
-                            ]),
-                            'at' => now(),
+                    $postId = (int) $request->input('post_id');
+                    $plan = DB::table('content_plans')->where('id', $postId)->first();
+                    if (!$plan) {
+                        return response()->json(['ok' => false, 'error' => 'Queued post not found'], 404);
+                    }
+
+                    $payload = json_decode((string) $plan->payload, true) ?: [];
+                    $caption = trim((string) ($payload['text'] ?? $plan->title));
+                    $hashtags = trim((string) ($payload['hashtags'] ?? '#OnlinePuja #SanatanDharma'));
+                    $linkUrl = trim((string) ($payload['link'] ?? 'https://onlinepuja.live'));
+                    $videoUrl = $payload['video_url'] ?? null;
+                    $imageUrl = $payload['image_url'] ?? null;
+
+                    $manager = app(\App\Social\PublisherManager::class);
+                    $accounts = $manager->connectedAccounts(businessOnly: true)
+                        ->where('status', 'connected')
+                        ->values();
+
+                    if ($accounts->isEmpty()) {
+                        return response()->json(['ok' => false, 'error' => 'No connected social accounts found. Connect Facebook, Instagram, or YouTube first.'], 400);
+                    }
+
+                    // Ensure media_assets row if image or video is attached
+                    $mediaAssetId = null;
+                    $mediaSource = $videoUrl ?: $imageUrl;
+                    if (!empty($mediaSource)) {
+                        $isVid = !empty($videoUrl);
+                        $assetPath = $mediaSource;
+                        if (str_starts_with($mediaSource, 'https://onlinepuja.live/')) {
+                            $rel = ltrim(substr($mediaSource, strlen('https://onlinepuja.live/')), '/');
+                            if (is_file(base_path($rel))) {
+                                $assetPath = $rel;
+                            }
+                        }
+                        $existingAsset = DB::table('media_assets')->where('content_plan_id', $plan->id)->first();
+                        if ($existingAsset) {
+                            $mediaAssetId = $existingAsset->id;
+                        } else {
+                            $mediaAssetId = DB::table('media_assets')->insertGetId([
+                                'content_plan_id' => $plan->id,
+                                'kind' => $isVid ? 'video' : 'image',
+                                'path' => $assetPath,
+                                'mime' => $isVid ? 'video/mp4' : 'image/jpeg',
+                                'preset' => $isVid ? 'vertical_reel' : 'instagram_square',
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                        }
+                    }
+
+                    $publishedLinks = [];
+                    $errors = [];
+
+                    foreach ($accounts as $acct) {
+                        // Skip YouTube if post has no video, and skip Instagram if no media
+                        if ($acct->platform === 'youtube' && empty($videoUrl)) {
+                            continue;
+                        }
+                        if ($acct->platform === 'instagram' && empty($mediaSource)) {
+                            continue;
+                        }
+
+                        $spId = DB::table('social_posts')->insertGetId([
+                            'content_plan_id' => $plan->id,
+                            'social_account_id' => $acct->id,
+                            'platform' => $acct->platform,
+                            'caption' => $caption,
+                            'hashtags' => $hashtags,
+                            'link_url' => $linkUrl,
+                            'media_asset_id' => $mediaAssetId,
+                            'status' => 'publishing',
+                            'scheduled_at' => now(),
+                            'attempts' => 0,
                             'created_at' => now(),
                             'updated_at' => now(),
                         ]);
-                        return response()->json(['ok' => true, 'message' => "Post \"{$post->title}\" dispatched and published to live social channels!"]);
+
+                        $spRow = DB::table('social_posts')->where('id', $spId)->first();
+                        $pubRes = $manager->publish($spRow);
+                        if (!empty($pubRes['ok'])) {
+                            $publishedLinks[$acct->platform] = $pubRes['permalink'] ?: ($pubRes['remote_id'] ?? 'published');
+                        } else {
+                            $errors[$acct->platform] = $pubRes['error'] ?? 'Failed';
+                        }
                     }
-                    return response()->json(['ok' => false, 'error' => 'Post not found'], 404);
+
+                    if (empty($publishedLinks)) {
+                        $errMsg = !empty($errors)
+                            ? implode(' | ', array_map(fn ($p, $e) => ucfirst($p) . ": {$e}", array_keys($errors), $errors))
+                            : 'No eligible media/channel for this post (Instagram requires image/video; YouTube requires video).';
+                        return response()->json(['ok' => false, 'error' => $errMsg], 400);
+                    }
+
+                    $primaryUrl = reset($publishedLinks);
+                    DB::table('content_plans')->where('id', $plan->id)->update([
+                        'status' => 'published',
+                        'posted_url' => is_string($primaryUrl) ? $primaryUrl : null,
+                        'updated_at' => now(),
+                    ]);
+
+                    DB::table('outcomes')->insert([
+                        'channel' => 'social',
+                        'entity_type' => 'social_post',
+                        'entity_id' => $plan->id,
+                        'metric' => 'published',
+                        'value' => count($publishedLinks),
+                        'meta' => json_encode([
+                            'title' => $plan->title,
+                            'permalinks' => $publishedLinks,
+                            'errors' => $errors,
+                            'published_at' => now()->toIso8601String(),
+                        ]),
+                        'at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    return response()->json([
+                        'ok' => true,
+                        'permalinks' => $publishedLinks,
+                        'message' => "✓ Published \"{$plan->title}\" live to " . implode(', ', array_map('ucfirst', array_keys($publishedLinks))) . "!",
+                    ]);
                 case 'delete_social_post':
                     $postId = $request->input('post_id');
                     DB::table('content_plans')->where('id', $postId)->delete();
