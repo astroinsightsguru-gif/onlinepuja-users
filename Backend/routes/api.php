@@ -558,6 +558,7 @@ Route::post('sendPujatoUser', [AstrologerPujaController::class, 'sendPujatoUser'
 // Show Suggested Puja to user
 Route::post('suggestedAstrologerPuja', [AstrologerPujaController::class, 'suggestedAstrologerPuja']);
 Route::post('deleteSuggestedPuja', [AstrologerPujaController::class, 'deleteSuggestedPuja']);
+Route::post('astrologer/confirmPujaBooking', [AstrologerPujaController::class, 'confirmPujaBooking']);
 
 // Training Video APi
 Route::post('getTrainingVideo', [TrainingVideoController::class, 'getTrainingVideo']);

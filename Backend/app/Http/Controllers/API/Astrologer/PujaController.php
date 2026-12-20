@@ -374,5 +374,52 @@ class PujaController extends Controller
         }
 
     }
-    
+
+    /**
+     * POST /api/astrologer/confirmPujaBooking
+     * Astrologer acknowledges and confirms a scheduled puja order.
+     */
+    public function confirmPujaBooking(Request $request)
+    {
+        try {
+            $astrologerId = (int)($request->input('astrologerId') ?? 0);
+            $pujaId = (int)($request->input('pujaId') ?? 0);
+            $orderId = $request->input('orderId');
+
+            if ($astrologerId <= 0 || ($pujaId <= 0 && empty($orderId))) {
+                return response()->json([
+                    'status' => 422,
+                    'success' => false,
+                    'message' => 'astrologerId and pujaId or orderId are required.',
+                ], 422);
+            }
+
+            $query = DB::table('puja_orders')->where('astrologer_id', $astrologerId);
+            if (!empty($orderId) && is_numeric($orderId)) {
+                $query->where('id', (int)$orderId);
+            } else {
+                $query->where('puja_id', $pujaId);
+            }
+
+            $updated = $query->update([
+                'is_puja_approved' => 1,
+                'puja_order_status' => DB::raw("CASE WHEN LOWER(COALESCE(puja_order_status,'')) IN ('pending','') THEN 'accepted' ELSE puja_order_status END"),
+                'updated_at' => Carbon::now(),
+            ]);
+
+            return response()->json([
+                'status' => 200,
+                'success' => true,
+                'updated' => $updated,
+                'message' => 'Puja booking confirmed successfully.',
+            ], 200);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 500,
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
 }
