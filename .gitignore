@@ -40,4 +40,5 @@ apps/PLAY_STORE_RELEASES/
 apps/release-apks/
 apps/customer/
 apps/partner/
-apps/=
+**/.DS_Store
+apps/onlinepuja-manager/manager-video-v*.tar.gz
