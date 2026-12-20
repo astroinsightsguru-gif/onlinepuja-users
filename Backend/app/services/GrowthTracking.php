@@ -11,7 +11,12 @@ final class GrowthTracking
     public const CONTAINER = 'GTM-PV6MCLL6';
     public const PILOT = '24629020006';
     private const EVENTS = ['pandit_booking_lead','chat_lead','deepdan_request','front_chat_open','front_chat_message','front_chat_whatsapp_click'];
-    private const ADS = ['GkV8CNLxnMkdEIuOg7BF'=>'Booking','NytUCNPZ0MgdEIuOg7BF'=>'WhatsApp'];
+    private const ADS = [
+        'GkV8CNLxnMkdEIuOg7BF'=>'Booking',
+        'NytUCNPZ0MgdEIuOg7BF'=>'WhatsApp',
+        'LlVXCPHhwNAdEIuOg7BF'=>'Purchase',
+        'APHVCKLDzMgdEIuOg7BF'=>'Phone',
+    ];
     private const IDS = [
         'gtm_container_id'=>'/^GTM-[A-Z0-9]{4,20}$/D',
         'ga4_measurement_id'=>'/^G-[A-Z0-9]{5,20}$/D',
@@ -125,7 +130,7 @@ final class GrowthTracking
         $enum=static fn($v)=>strtolower(str_replace('_','',(string)$v));
         foreach ($version['variable']??[] as $v) {
             $p=array_column($v['parameter']??[],'value','key');
-            if (($v['type']??'')==='v' && ($p['name']??'')==='transaction_id' && !empty($v['name']))
+            if (($v['type']??'')==='v' && in_array(($p['name']??''),['transaction_id','ecommerce.transaction_id'],true) && !empty($v['name']))
                 $orderVars[]='{{'.$v['name'].'}}';
         }
         foreach ($version['trigger']??[] as $t) {
@@ -162,8 +167,13 @@ final class GrowthTracking
             if (($p['conversionId']??'')!=='18622760715') continue;
             $action=self::ADS[$label]??null;
             if (!$action) continue;
-            if (count($tr)!==1 || !empty($t['blockingTriggerId']) || ($action==='Booking' && (!in_array('pandit_booking_lead',$fired,true) || !in_array($p['orderId']??'', $orderVars,true))) ||
-                ($action==='WhatsApp' && !str_contains($links,'wa.me'))) $warnings[]='Check '.$action.' trigger or deduplication.';
+            if (
+                empty($tr) || !empty($t['blockingTriggerId']) ||
+                ($action==='Booking' && (!in_array('pandit_booking_lead',$fired,true) || !in_array($p['orderId']??'', $orderVars,true))) ||
+                ($action==='Purchase' && (count($tr)!==1 || !in_array('purchase',$fired,true) || !in_array($p['orderId']??'', $orderVars,true))) ||
+                ($action==='WhatsApp' && (count($tr)!==1 || !str_contains($links,'wa.me'))) ||
+                ($action==='Phone' && (count($tr)!==1 || !str_contains($links,'tel:')))
+            ) $warnings[]='Check '.$action.' trigger or deduplication.';
             else $ads[]=$action;
         }
         foreach (array_merge(self::EVENTS,['phone_click','wa_click','purchase']) as $ev) if (!in_array($ev,$ga,true)) $warnings[]='Missing GA4 mapping for '.$ev;
