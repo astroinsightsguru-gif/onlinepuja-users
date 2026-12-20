@@ -265,6 +265,7 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                           final title = _missionTitleCtrl.text.trim();
                           if (title.isEmpty) return;
 
+                          final messenger = ScaffoldMessenger.of(context);
                           Navigator.pop(ctx);
                           final ok = await provider.dispatchMission(
                             title: title,
@@ -274,7 +275,7 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                           );
 
                           if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               SnackBar(
                                 content: Text(ok
                                     ? '🚀 Mission successfully dispatched!'
@@ -1845,12 +1846,12 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                                     style:
                                         TextStyle(fontWeight: FontWeight.bold)),
                                 onPressed: () async {
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  final provider = context.read<PaperclipProvider>();
                                   Navigator.pop(ctx);
-                                  final ok = await context
-                                      .read<PaperclipProvider>()
-                                      .unblockMission(issue.id);
+                                  final ok = await provider.unblockMission(issue.id);
                                   if (mounted && ok) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
+                                    messenger.showSnackBar(
                                       const SnackBar(
                                         content: Text(
                                             'Mission unblocked successfully! Routed to Gemini 3.1 Flash.'),
@@ -1962,6 +1963,7 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                                             size: 20),
                                         tooltip: 'Sync Deliverable to App CMS',
                                         onPressed: () async {
+                                          final messenger = ScaffoldMessenger.of(context);
                                           final content = await _api
                                               .fetchPaperclipAttachment(
                                                   attachmentId!);
@@ -1973,8 +1975,7 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                                               type: 'blog',
                                             );
                                             if (mounted) {
-                                              ScaffoldMessenger.of(context)
-                                                  .showSnackBar(
+                                              messenger.showSnackBar(
                                                 SnackBar(
                                                   content: Text(res?[
                                                           'message'] ??

@@ -774,7 +774,7 @@ class _GrowthBroadcastScreenState extends State<GrowthBroadcastScreen> with Sing
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             dense: true,
-            activeColor: ManagerTheme.brandEmerald,
+            activeThumbColor: ManagerTheme.brandEmerald,
             title: const Text('Save imported contacts to CRM Leads & Inbox', style: TextStyle(color: Colors.white70, fontSize: 12)),
             value: _saveImportedToCrm,
             onChanged: _isImportBroadcasting ? null : (v) => setState(() => _saveImportedToCrm = v),

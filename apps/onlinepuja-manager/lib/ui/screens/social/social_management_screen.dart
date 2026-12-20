@@ -69,30 +69,6 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
   ];
 
   // -------------------------------------------------------------
-  // TAB 2: 16:9 MASTER DEVOTIONAL VIDEO (1080p YOUTUBE LIVE)
-  // -------------------------------------------------------------
-  String _selectedMasterTrack = 'aarti';
-  bool _isSynthesizingMasterVideo = false;
-  Map<String, dynamic>? _latestMasterVideoResult;
-
-  final List<Map<String, String>> _masterVideoOptions = [
-    {
-      'type': 'aarti',
-      'title': 'ॐ जय शिव ओंकारा - श्री काशी विश्वनाथ आरती',
-      'subtitle': 'Full 1080p HD with Hindi Devanagari Karaoke Lyrics',
-      'deity': 'Lord Shiva (Kashi Vishwanath)',
-      'duration': '4m 30s',
-    },
-    {
-      'type': 'stotram',
-      'title': 'श्री काशी विश्वनाथ वैदिक स्तोत्रम्',
-      'subtitle': 'Sacred Shankhnaad & Tanpura 432Hz Pure Meditation',
-      'deity': 'Mahadev',
-      'duration': '3m 45s',
-    },
-  ];
-
-  // -------------------------------------------------------------
   // TAB 3: FLUX & DEVOTIONAL POSTER STUDIO
   // -------------------------------------------------------------
   final TextEditingController _posterPromptCtrl = TextEditingController(
@@ -277,37 +253,6 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
           ? 'GPU job failed: ${res?['error'] ?? 'see worker log'}'
           : 'GPU job #$id: $state'),
     ));
-  }
-
-  Future<void> _handleSynthesizeMasterDevotionalVideo() async {
-    setState(() => _isSynthesizingMasterVideo = true);
-    HapticFeedback.heavyImpact();
-
-    final res = await _api.synthesizeMasterDevotionalVideo(
-      type: _selectedMasterTrack,
-      publish: false,
-    );
-
-    if (mounted) {
-      setState(() {
-        _isSynthesizingMasterVideo = false;
-        _latestMasterVideoResult = res;
-      });
-      final ok = res != null && res['success'] == true;
-      final videoId = res?['video_id'];
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(ok && videoId != null
-              ? 'Master video published and confirmed by YouTube (ID: $videoId).'
-              : (res?['error']?.toString() ??
-                  'Long-form rendering and YouTube upload are not connected yet. No upload was started.')),
-          backgroundColor: ok ? ManagerTheme.brandEmerald : Colors.redAccent,
-        ),
-      );
-      if (ok) {
-        _loadPosts();
-      }
-    }
   }
 
   Future<void> _handleGeneratePoster() async {
@@ -1762,21 +1707,23 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
                     style:
                         TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
                   Navigator.pop(ctx);
                   final ok = await _api.updateSocialPost(
                     id,
                     caption: captionCtrl.text.trim(),
                     hashtags: hashtagsCtrl.text.trim(),
                   );
+                  if (!mounted) return;
                   if (ok) {
                     _loadPosts();
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       const SnackBar(
                           content: Text('✓ Post updated successfully!'),
                           backgroundColor: ManagerTheme.brandEmerald),
                     );
                   } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       const SnackBar(
                           content: Text('Failed to update post.'),
                           backgroundColor: Colors.redAccent),
@@ -2463,237 +2410,6 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
     );
   }
 
-  Widget _legacyMasterVideoTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Banner
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [
-                  Color(0xFFB91C1C),
-                  Color(0xFFE11D48),
-                  Color(0xFFC2410C)
-                ],
-              ),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.video_library_rounded,
-                    color: Colors.white, size: 26),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '1080p Master Devotional YouTube Studio',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13),
-                      ),
-                      Text(
-                        'The long-form renderer and YouTube upload are not connected. This panel is disabled until a real render and upload workflow is available.',
-                        style: TextStyle(color: Colors.white70, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Master Devotional Tracks Cards
-          const Text('Select Devotional Master Production',
-              style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-
-          ..._masterVideoOptions.map((opt) {
-            final isSelected = _selectedMasterTrack == opt['type'];
-            return InkWell(
-              onTap: () => setState(() => _selectedMasterTrack = opt['type']!),
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isSelected ? ManagerTheme.brandGold : Colors.white12,
-                    width: isSelected ? 2 : 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? ManagerTheme.brandGold
-                            : const Color(0xFF0F172A),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        opt['type'] == 'aarti'
-                            ? Icons.temple_hindu_rounded
-                            : Icons.self_improvement_rounded,
-                        color:
-                            isSelected ? Colors.black : ManagerTheme.brandGold,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            opt['title']!,
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(opt['subtitle']!,
-                              style: const TextStyle(
-                                  color: Colors.white60, fontSize: 11)),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color:
-                                      Colors.redAccent.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text('Duration: ${opt['duration']}',
-                                    style: const TextStyle(
-                                        color: Colors.redAccent,
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold)),
-                              ),
-                              const SizedBox(width: 8),
-                              const Text('Educational episode template',
-                                  style: TextStyle(
-                                      color: Color(0xFF38BDF8), fontSize: 9)),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    Radio<String>(
-                      value: opt['type']!,
-                      groupValue: _selectedMasterTrack,
-                      activeColor: ManagerTheme.brandGold,
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() => _selectedMasterTrack = val);
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
-          const SizedBox(height: 16),
-
-          // Result Card if published
-          if (_latestMasterVideoResult != null &&
-              _latestMasterVideoResult!['video_id'] != null)
-            Container(
-              padding: const EdgeInsets.all(14),
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: ManagerTheme.brandEmerald),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.check_circle_rounded,
-                          color: ManagerTheme.brandEmerald, size: 18),
-                      SizedBox(width: 6),
-                      Text('Successfully Published to YouTube Live!',
-                          style: TextStyle(
-                              color: ManagerTheme.brandEmerald,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12)),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text('Video ID: ${_latestMasterVideoResult!['video_id']}',
-                      style:
-                          const TextStyle(color: Colors.white70, fontSize: 12)),
-                  const SizedBox(height: 8),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF0000),
-                        foregroundColor: Colors.white),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Watch on YouTube (@onlinepuja-live)'),
-                    onPressed: () async {
-                      final url = _latestMasterVideoResult!['youtube_url'] ??
-                          'https://www.youtube.com/watch?v=${_latestMasterVideoResult!['video_id']}';
-                      final uri = Uri.parse(url);
-                      if (await canLaunchUrl(uri)) launchUrl(uri);
-                    },
-                  ),
-                ],
-              ),
-            ),
-
-          // Action Button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF0000),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-              icon: _isSynthesizingMasterVideo
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.rocket_launch_rounded, size: 20),
-              label: Text(
-                _isSynthesizingMasterVideo
-                    ? 'Preparing master video...'
-                    : 'Long-form renderer not connected',
-                style:
-                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-              onPressed: null,
-            ),
-          ),
-          const SizedBox(height: 60),
-        ],
-      ),
-    );
-  }
-
   // =============================================================
   // TAB 3: FLUX & DEVOTIONAL POSTERS
   // =============================================================
@@ -2875,13 +2591,15 @@ class _SocialManagementScreenState extends State<SocialManagementScreen>
                         icon: const Icon(Icons.send_rounded, size: 14),
                         label: const Text('Queue to Feed'),
                         onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
                           await _api.createSocialPost(
                             platform: 'facebook',
                             caption: _posterHeadlineCtrl.text,
                             hashtags: '#OnlinePuja #Kashi #Varanasi',
                           );
+                          if (!mounted) return;
                           _loadPosts();
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          messenger.showSnackBar(
                               const SnackBar(
                                   content: Text(
                                       'Post queued with synthesized banner!')));

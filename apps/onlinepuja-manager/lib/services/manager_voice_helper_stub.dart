@@ -67,9 +67,11 @@ class ManagerVoiceHelper {
     try {
       await _tts.stop();
       await _speech.listen(
-        localeId: _localeId,
-        listenFor: const Duration(seconds: 25),
-        pauseFor: const Duration(seconds: 4),
+        listenOptions: SpeechListenOptions(
+          localeId: _localeId,
+          listenFor: const Duration(seconds: 25),
+          pauseFor: const Duration(seconds: 4),
+        ),
         onResult: (result) {
           if (result.finalResult && result.recognizedWords.trim().isNotEmpty) {
             _onResult?.call(result.recognizedWords.trim());

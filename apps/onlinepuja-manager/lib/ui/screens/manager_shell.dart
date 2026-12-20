@@ -475,10 +475,11 @@ class _ManagerShellState extends State<ManagerShell> {
                       constraints: const BoxConstraints(),
                       onPressed: () async {
                         final messenger = ScaffoldMessenger.of(context);
+                        final navigator = Navigator.of(ctx);
                         final info = await UpdateService.checkForUpdate();
-                        if (!mounted) return;
+                        if (!context.mounted) return;
                         if (info != null && info.hasUpdate) {
-                          Navigator.pop(ctx);
+                          if (ctx.mounted) navigator.pop();
                           UpdateService.showUpdateDialog(context, info);
                         } else {
                           messenger.showSnackBar(

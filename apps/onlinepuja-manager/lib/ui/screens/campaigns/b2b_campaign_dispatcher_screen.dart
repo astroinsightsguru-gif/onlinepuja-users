@@ -93,6 +93,7 @@ class _B2bCampaignDispatcherScreenState extends State<B2bCampaignDispatcherScree
     }
     final uri = Uri.tryParse(urlStr);
     if (uri == null || !await canLaunchUrl(uri)) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('WhatsApp could not be opened. Lead status was not changed.')),
       );
