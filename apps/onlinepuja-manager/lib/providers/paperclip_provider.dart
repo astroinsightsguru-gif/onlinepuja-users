@@ -133,14 +133,6 @@ class PaperclipProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> createCompany(String name, String description) async {
-    final ok = await _apiService.createPaperclipCompany(name, description);
-    if (ok) {
-      await fetchCompanies();
-    }
-    return ok;
-  }
-
   Future<void> fetchActivities() async {
     _isLoadingActivities = true;
     notifyListeners();

@@ -1471,30 +1471,6 @@ class ManagerApiService {
     return [];
   }
 
-  Future<bool> createPaperclipCompany(String name, String description) async {
-    try {
-      final res = await http
-          .post(
-            Uri.parse('$baseUrl/paperclip/companies'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: jsonEncode({
-              'name': name,
-              'description': description,
-            }),
-          )
-          .timeout(const Duration(seconds: 15));
-
-      if (res.statusCode == 200) {
-        final decoded = jsonDecode(res.body);
-        return decoded['ok'] == true;
-      }
-    } catch (_) {}
-    return false;
-  }
-
   Future<List<Map<String, dynamic>>> fetchPaperclipActivity(
       {String? companyId}) async {
     try {
