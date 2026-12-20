@@ -161,7 +161,7 @@
       border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
     }
     .pandit-top { display: flex; gap: 12px; align-items: center; }
-    .pandit-avatar { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); flex-shrink: 0; }
+    .pandit-avatar { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; object-position: top center; border: 2px solid var(--gold); flex-shrink: 0; }
     .pandit-badge {
       display: inline-block; font-size: 10.5px; font-weight: 800; color: var(--emerald);
       background: rgba(37,211,102,0.14); padding: 2px 8px; border-radius: 999px; margin-bottom: 3px;

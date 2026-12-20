@@ -9,9 +9,27 @@
 @section('meta_description', 'Book authentic ' . ($puja->puja_title ?? $puja->puja_name ?? 'Vedic Puja') . ' performed by qualified Vedic Pandits in Varanasi. Includes live sankalp video recording and sacred prasad delivery.')
 @section('canonical_url', !empty($puja->slug) ? route('front.pujaDetails', $puja->slug) : url('/'))
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('public/frontend/css/onlinepuja-design-system.css?v=1.0.0') }}">
+<style>
+    .puja-detail-card { gap: 1.5rem; }
+    .main-image-wrapper { height: 380px; }
+    .main-image-wrapper img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .puja-thumbs { display: flex; flex-wrap: nowrap; gap: 10px; justify-content: center; overflow-x: auto; }
+    .thumb-img { flex: 0 0 76px; width: 76px !important; height: 76px !important; object-fit: cover; }
+    .thumb-img.active-thumb { border-color: var(--op-primary) !important; box-shadow: 0 0 0 2px rgba(255, 102, 0, 0.25); }
+    .btn-select-package { background: var(--op-primary-gradient); color: #fff !important; border: none; border-radius: 12px; padding: 12px 18px; }
+    @media (max-width: 767.98px) {
+        .puja-detail-card { padding: 1rem !important; gap: 1rem; }
+        .main-image-wrapper { height: 240px; }
+        .thumb-img { flex: 0 0 64px; width: 64px !important; height: 64px !important; }
+    }
+</style>
+@endpush
+
 @section('schema_markup')
 @php
-    $firstImg = !empty($puja->puja_images) ? $puja->puja_images[0] : 'build/assets/images/logo.png';
+    $firstImg = !empty($puja->puja_images) ? $puja->puja_images[0] : 'public/storage/images/AdminLogo1732085016.png';
     $schemaImg = Str::startsWith($firstImg, ['http://','https://']) ? $firstImg : asset($firstImg);
 @endphp
 <script type="application/ld+json">
@@ -106,23 +124,23 @@
                 <div class="col-md-6 d-flex flex-column align-items-center">
                     <div class="w-100 main-image-wrapper">
                         @php
-                            $firstImage = !empty($puja->puja_images) ? $puja->puja_images[0] : 'public/frontend/homeimage/360.png';
+                            $firstImage = !empty($puja->puja_images) ? $puja->puja_images[0] : 'public/storage/images/AdminLogo1732085016.png';
                             $mainImageSrc = Str::startsWith($firstImage, ['http://','https://']) ? $firstImage : asset($firstImage);
                         @endphp
                         <img id="mainImage" class="w-100 h-100 object-fit-cover transition-all"
                              src="{{ $mainImageSrc }}"
-                             onerror="this.onerror=null;this.src='/public/frontend/homeimage/360.png';"
+                             onerror="this.onerror=null;this.src='/public/storage/images/AdminLogo1732085016.png';"
                              alt="{{ $puja->puja_title }}" />
                     </div>
 
                     <!-- Thumbnails -->
                     @if(count($puja->puja_images) > 1)
-                        <div class="d-flex gap-3 mt-3 overflow-auto w-100 justify-content-center py-2">
+                        <div class="puja-thumbs mt-3 w-100 py-2">
                             @foreach ($puja->puja_images as $index => $image)
-                                <img class="thumb-img"
+                                <img class="thumb-img {{ $index === 0 ? 'active-thumb' : '' }}"
                                      src="{{ Str::startsWith($image, ['http://','https://']) ? $image : asset($image) }}"
-                                     onerror="this.onerror=null;this.src='/public/frontend/homeimage/360.png';"
-                                     alt="Puja image thumbnail"
+                                     onerror="this.onerror=null;this.src='/public/storage/images/AdminLogo1732085016.png';"
+                                     alt="{{ $puja->puja_title }} thumbnail {{ $index + 1 }}"
                                      onclick="changeImage(this)" />
                             @endforeach
                         </div>
@@ -355,6 +373,8 @@
     <script>
       function changeImage(el) {
           document.getElementById('mainImage').src = el.src;
+          document.querySelectorAll('.thumb-img').forEach(t => t.classList.remove('active-thumb'));
+          el.classList.add('active-thumb');
       }
 
       // Handle tab switching
