@@ -73,7 +73,7 @@ class PanditBookingLandingController extends Controller
             ->where('isDelete', 0)
             ->orderByDesc('isVerified')
             ->orderByRaw("CASE WHEN profileImage IS NOT NULL AND profileImage != '' THEN 0 ELSE 1 END")
-            ->orderByDesc('id')
+            ->orderBy('id')
             ->limit(6)
             ->get(['id', 'name', 'profileImage', 'experienceInYears', 'languageKnown', 'primarySkill', 'charge', 'isVerified'])
             ->map(function ($a) {
@@ -81,7 +81,13 @@ class PanditBookingLandingController extends Controller
                 if ($img !== '' && !str_starts_with($img, 'http')) {
                     $img = 'https://onlinepuja.live/' . ltrim($img, '/');
                 }
-                $a->image_url = $img ?: 'https://onlinepuja.live/public/storage/brain_media/astro_card_1_JEbBTCPQqnAJ.png';
+                $a->image_url = $img;
+                $words = preg_split('/\s+/', trim((string) $a->name)) ?: [];
+                $initials = '';
+                foreach (array_slice($words, 0, 2) as $w) {
+                    $initials .= mb_strtoupper(mb_substr($w, 0, 1));
+                }
+                $a->initials = $initials ?: 'ॐ';
                 $lang = trim((string) ($a->languageKnown ?? ''));
                 if ($lang === '' || preg_match('/^[0-9,\s]+$/', $lang)) {
                     $lang = '';

@@ -174,6 +174,13 @@
     }
     .pandit-top { display: flex; gap: 12px; align-items: center; }
     .pandit-avatar { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; object-position: top center; border: 2px solid var(--gold); flex-shrink: 0; }
+    .pandit-avatar-badge {
+      width: 58px; height: 58px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid var(--gold);
+      background: linear-gradient(135deg, #2b1d3d, #1e293b);
+      color: var(--gold); font-weight: 800; font-size: 18px;
+      display: grid; place-items: center; letter-spacing: 0.03em;
+    }
     .pandit-badge {
       display: inline-block; font-size: 10.5px; font-weight: 800; color: var(--emerald);
       background: rgba(37,211,102,0.14); padding: 2px 8px; border-radius: 999px; margin-bottom: 3px;
@@ -526,7 +533,11 @@
       @foreach($pandits as $a)
         <div class="pandit-card">
           <div class="pandit-top">
-            <img class="pandit-avatar" src="{{ $a->image_url }}" alt="{{ $a->name }}" loading="lazy">
+            @if(!empty($a->image_url))
+              <img class="pandit-avatar" src="{{ $a->image_url }}" alt="{{ $a->name }}" width="58" height="58" loading="lazy" decoding="async">
+            @else
+              <div class="pandit-avatar-badge" aria-hidden="true">{{ $a->initials ?? 'ॐ' }}</div>
+            @endif
             <div>
               @if((int)$a->isVerified === 1)<span class="pandit-badge" data-copy="verified" data-en="Verified" data-hi="सत्यापित">Verified</span>@endif
               <div style="font-weight:800;font-size:15px;">{{ $a->name }}</div>
@@ -551,7 +562,7 @@
       @foreach($pujas->take(6) as $p)
         @continue($paidBooking && preg_match('/deepdaa?n/i', $p->puja_title))
         <div class="puja-card">
-          <img class="puja-img" src="{{ $p->image_url }}" alt="{{ $p->puja_title }}" loading="lazy">
+          <img class="puja-img" src="{{ $p->image_url }}" alt="{{ $p->puja_title }}" width="360" height="240" loading="lazy" decoding="async">
           <div class="puja-body">
             <div class="puja-place">{{ $p->puja_place ?: 'Kashi Dham, Varanasi' }}</div>
             <div class="puja-title" data-ritual="p{{ $p->id }}">{{ explode(' - ', $p->puja_title)[0] }}</div>
