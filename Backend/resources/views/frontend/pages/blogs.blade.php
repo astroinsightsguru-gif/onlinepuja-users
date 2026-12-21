@@ -231,7 +231,9 @@
                             @else
                                 <img src="{{ $imageSrc }}"
                                     class="blog-card-img"
-                                    onerror="this.onerror=null; this.src='{{ asset('public/frontend/homeimage/home-analyze.png') }}';">
+                                    alt="{{ $blog->title ?? 'OnlinePuja Blog' }}"
+                                    loading="lazy" decoding="async"
+                                    onerror="this.onerror=null; this.src='{{ asset('public/frontend/homeimage/home-analyze.webp') }}';">
                             @endif
                         </div>
                         <div class="blog-card-content">

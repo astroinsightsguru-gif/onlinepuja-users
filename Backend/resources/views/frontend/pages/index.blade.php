@@ -334,9 +334,9 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
                             }
                             $centerImg = ($homeBanner && $homeBanner->value) 
                                 ? imgSrc($homeBanner->value) 
-                                : asset('public/frontend/homeimage/home-analyze.png');
+                                : asset('public/frontend/homeimage/home-analyze.webp');
                         @endphp
-                        <img src="{{ $centerImg }}" alt="Zodiac Central" class="taramandal-logo img-fluid" width="110" height="110" fetchpriority="high" decoding="async" onerror="this.onerror=null; this.src='{{ asset('public/frontend/homeimage/home-analyze.png') }}';">
+                        <img src="{{ $centerImg }}" alt="Zodiac Central" class="taramandal-logo img-fluid" width="110" height="110" fetchpriority="high" decoding="async" onerror="this.onerror=null; this.src='{{ asset('public/frontend/homeimage/home-analyze.webp') }}';">
                     </div>
                 </div>
             </div>
@@ -973,7 +973,7 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
                 <div class="col-lg-5 text-center position-relative promo-device-col">
                     <div class="phone-mockup-frame">
                         <div class="phone-notch"></div>
-                        <div class="phone-screen" style="background-image: url('{{ asset('public/frontend/homeimage/astrologer_portrait.png') }}');">
+                        <div class="phone-screen" style="background-image: url('{{ asset('public/frontend/homeimage/astrologer_portrait.webp') }}');">
                             <div class="phone-app-overlay">
                                 <div class="phone-app-header-text">
                                     India's <span>#1</span><br>Astrology App
