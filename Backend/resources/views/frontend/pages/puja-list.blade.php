@@ -215,7 +215,7 @@
 @if($pujalists->isEmpty())
     <div class="container mt-5 mb-5 justify-content-center">
         <div class="text-center">
-            <img src="{{ asset('public/frontend/homeimage/360.png') }}" alt="No Puja Found" class="img-fluid" />
+            <img src="{{ asset('public/storage/images/AdminLogo1732085016.png') }}" alt="No Puja Found" class="img-fluid" style="max-width:140px;" />
             <h3 class="mt-4">No Puja Found !</h3>
         </div>
     </div>
@@ -230,7 +230,7 @@
             if($startDatetime && $endDatetime && $startDatetime->eq($endDatetime)) continue;
 
             $images = $puja->puja_images;
-            $firstImage = !empty($images) ? $images[0] : 'public/frontend/homeimage/360.png';
+            $firstImage = !empty($images) ? $images[0] : 'public/storage/images/AdminLogo1732085016.png';
             $imageSrc = Str::startsWith($firstImage, ['http://','https://']) ? $firstImage : asset($firstImage);
 
             $startDateDisplay = $startDatetime ? $startDatetime->format('j M, D') : 'Date not available';
@@ -244,8 +244,9 @@
                 <div class="puja-card-media">
                     <img class="puja-card-img"
                          src="{{ $imageSrc }}"
-                         onerror="this.onerror=null;this.src='{{ asset('public/frontend/homeimage/360.png') }}';"
+                         onerror="this.onerror=null;this.src='{{ asset('public/storage/images/AdminLogo1732085016.png') }}';"
                          alt="{{ $puja->puja_title }}"
+                         loading="lazy" decoding="async"
                          onclick="openImage('{{ $firstImage }}')" />
                 </div>
 

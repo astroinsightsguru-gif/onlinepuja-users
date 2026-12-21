@@ -83,6 +83,18 @@
     h1 { font-size: clamp(27px, 4vw, 43px); line-height: 1.18; font-weight: 900; margin-bottom: 14px; letter-spacing: -0.02em; }
     h1 span { background: linear-gradient(90deg, var(--gold), var(--saffron)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .hero-sub { font-size: 15.5px; color: #cbd5e1; margin-bottom: 20px; max-width: 560px; }
+    .hero-visual {
+      position: relative; border-radius: 16px; overflow: hidden;
+      border: 1px solid rgba(245, 185, 66, 0.28); margin: 14px 0 14px;
+      background: #0f172a; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    }
+    .hero-visual img { width: 100%; height: auto; aspect-ratio: 12 / 7; object-fit: cover; display: block; }
+    .hero-visual-cap {
+      position: absolute; inset: auto 0 0 0; padding: 28px 14px 10px;
+      background: linear-gradient(180deg, transparent 0%, rgba(11, 15, 25, 0.92) 95%);
+      font-size: 12.5px; font-weight: 700; color: var(--gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
     .trust-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
     .trust-item {
       background: var(--surface); border: 1px solid rgba(255,255,255,0.08);
@@ -335,6 +347,15 @@
       <div class="desk-links">
         <a href="tel:+{{ $deskPhone }}" data-copy="call" data-en="Call the Kashi desk" data-hi="फ़ोन करें">Call the Kashi desk</a>
         <a class="wa" href="https://wa.me/{{ $deskPhone }}?text=Please%20help%20me%20book%20a%20Kashi%20pandit." target="_blank" rel="noopener">WhatsApp ↗</a>
+      </div>
+      <div class="hero-visual">
+        <img src="https://onlinepuja.live/public/storage/brain_media/hero_kashi_ghat_aarti.webp"
+             alt="Vedic Pandits performing sacred Ganga Aarti and Sankalp on Dashashwamedh Ghat, Kashi Varanasi"
+             width="960" height="560" fetchpriority="high" decoding="async">
+        <div class="hero-visual-cap">
+          <span data-copy="herocap" data-en="Dashashwamedh Ghat · Live Kashi Sankalp" data-hi="दशाश्वमेध घाट · लाइव काशी संकल्प">Dashashwamedh Ghat · Live Kashi Sankalp</span>
+          <span style="color:#cbd5e1;font-weight:600;font-size:11.5px;">Varanasi</span>
+        </div>
       </div>
       <div class="ritual-notes">
         <details open class="join-steps"><summary data-copy="steps">How to join from home</summary>

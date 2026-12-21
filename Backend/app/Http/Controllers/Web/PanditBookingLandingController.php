@@ -55,7 +55,7 @@ class PanditBookingLandingController extends Controller
                 if ($firstImg !== '' && !str_starts_with($firstImg, 'http')) {
                     $firstImg = 'https://onlinepuja.live/' . ltrim($firstImg, '/');
                 }
-                $p->image_url = $firstImg ?: 'https://onlinepuja.live/public/storage/brain_media/brain_T2IxeHWXOutcgfwsUu_940x627.jpg';
+                $p->image_url = $firstImg ?: 'https://onlinepuja.live/public/storage/brain_media/opt_rudrabhishek_abhishek.webp';
 
                 $pr = (float) ($p->puja_price ?? 0);
                 if ($pr <= 0 && !empty($p->package_id)) {
