@@ -230,7 +230,7 @@ class KeywordIntelligenceEngine
                 ->where('phrase', 'LIKE', "%{$keyword}%")
                 ->whereNotNull('est_volume')
                 ->update([
-                    'est_volume' => DB::raw("ROUND(est_volume * {$cfg['multiplier']})"),
+                    'est_volume' => DB::raw("LEAST(ROUND(est_volume * {$cfg['multiplier']}), 100000)"),
                     'updated_at' => now()
                 ]);
             $surgesApplied += $updated;
