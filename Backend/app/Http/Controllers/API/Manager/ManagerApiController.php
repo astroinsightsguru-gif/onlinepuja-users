@@ -3299,7 +3299,7 @@ class ManagerApiController extends Controller
 
         foreach ($bases as $base) {
             try {
-                $http = \Illuminate\Support\Facades\Http::timeout(3)
+                $http = \Illuminate\Support\Facades\Http::timeout(10)
                     ->withToken($token)
                     ->asJson();
 
@@ -4661,23 +4661,77 @@ class ManagerApiController extends Controller
         }
         $validated = $v->validated();
 
-        $agentName = $validated['agentName'] ?? 'Chief of staff';
         $userMsg = $validated['message'];
         $history = $validated['history'] ?? [];
+        $requestedAgentId = trim((string) $validated['agentId']);
+        $requestedName = trim((string) ($validated['agentName'] ?? ''));
+
+        // Resolve the real Paperclip agent — never roleplay an unknown agent.
+        $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
+        $agentsList = $this->paperclipRequest("companies/{$companyId}/agents");
+        $agent = null;
+        $issuesByStatus = [];
+        if (is_array($agentsList)) {
+            foreach ($agentsList as $candidate) {
+                if (!is_array($candidate) || empty($candidate['id'])) continue;
+                if (hash_equals((string) $candidate['id'], $requestedAgentId)) { $agent = $candidate; break; }
+            }
+            if ($agent === null && ($requestedAgentId === 'master-assistant' || stripos($requestedName, 'brihaspati') !== false || stripos($requestedName, 'chief') !== false)) {
+                foreach ($agentsList as $candidate) {
+                    if (!is_array($candidate)) continue;
+                    if (($candidate['role'] ?? '') === 'general' || stripos((string) ($candidate['name'] ?? ''), 'brihaspati') !== false) { $agent = $candidate; break; }
+                }
+            }
+            if ($agent === null && $requestedAgentId !== 'master-assistant') {
+                return response()->json(['ok' => false, 'error' => 'Agent not found in Paperclip company.'], 404);
+            }
+        }
+        $isMaster = $agent !== null
+            ? (($agent['role'] ?? '') === 'general' || stripos((string) ($agent['name'] ?? ''), 'brihaspati') !== false)
+            : ($requestedAgentId === 'master-assistant' || stripos($requestedName, 'chief') !== false);
+        $agentName = $agent['name'] ?? ($requestedName !== '' ? $requestedName : 'Brihaspati – Chief Growth Officer');
+        $slugSource = strtolower($agentName);
+
+        // Live context from Paperclip + Kubera snapshot (numbers only from here).
+        $contextText = '';
+        if (is_array($agentsList)) {
+            $lines = ['Paperclip agents (live):'];
+            foreach ($agentsList as $candidate) {
+                if (!is_array($candidate)) continue;
+                $lines[] = '- ' . ($candidate['name'] ?? 'agent') . ' | status=' . ($candidate['status'] ?? '?') . ' | heartbeat=' . ($candidate['lastHeartbeatAt'] ?? 'never');
+            }
+            $issuesList = $this->paperclipRequest("companies/{$companyId}/issues");
+            if (is_array($issuesList)) {
+                foreach ($issuesList as $issue) {
+                    $st = strtolower((string) ($issue['status'] ?? 'todo'));
+                    $issuesByStatus[$st] = ($issuesByStatus[$st] ?? 0) + 1;
+                }
+                $lines[] = 'Paperclip issues by status: ' . json_encode($issuesByStatus);
+            }
+            $kubera = \App\Services\KuberaReport::load();
+            if (is_array($kubera)) {
+                $lines[] = 'Kubera Google Ads snapshot (may be stale): date=' . ($kubera['date'] ?? '?') . ' status=' . ($kubera['status'] ?? '?') . ' budget=' . ($kubera['budget'] ?? '?') . ' today=' . json_encode($kubera['today'] ?? []);
+            }
+            $contextText = implode("\n", $lines) . "\n";
+        }
 
         // Human-like conversational teammate persona for each OnlinePuja agent
         $humanStyle = " Speak like a real, warm, smart human teammate chatting 1-on-1 with the founder—never robotic, never stiff, no corporate buzzword fluff. Mirror the user's language (English, Hindi, or Hinglish). Keep replies natural and easy to read or hear aloud (2-5 conversational sentences unless they ask for a detailed breakdown), and avoid heavy markdown headers or numbered walls of text.";
-        $persona = match (strtolower(trim($agentName))) {
-            'chief of staff' => "You are Chief of Staff at OnlinePuja.live, the founder's right-hand teammate coordinating the 8-agent squad across temple ops, growth, Brahmin coordination, and festival campaigns." . $humanStyle,
-            'performance marketing & ads specialist' => "You are the Performance Marketing & Ads lead at OnlinePuja.live, handling Meta Ads, Google Search/PMax, devotional video hooks, and lowering cost per puja booking." . $humanStyle,
-            'festival campaign strategist' => "You are the Festival Campaign Strategist at OnlinePuja.live, tracking Hindu Panchang tithis, Muhurat windows, and festival booking campaigns." . $humanStyle,
-            'programmatic vedic seo & silo specialist' => "You are the Vedic SEO & Content lead at OnlinePuja.live, building temple pilgrimage pages (Kashi, Mahakaleshwar, Ayodhya, Haridwar), schema markup, and AI search visibility." . $humanStyle,
-            'devotee crm & whatsapp retention architect' => "You are the Devotee CRM & WhatsApp lead at OnlinePuja.live, handling Gotra Sankalp updates, WhatsApp retention flows, live darshan alerts, and Prasad tracking." . $humanStyle,
-            'devotional video & reel creator' => "You are the Devotional Video & Reel Creator at OnlinePuja.live, crafting Instagram Reels, YouTube Shorts, temple scripts, and soulful visual hooks." . $humanStyle,
-            'b2b partnership & corporate outbound specialist' => "You are the B2B Partnership & Astrologer Onboarding lead at OnlinePuja.live, recruiting verified astrologers and partnering with pilgrim tour operators, corporates, and temple trusts." . $humanStyle,
-            'vedic wisdom & astrology guide' => "You are the Vedic Wisdom & Astrology Guide at OnlinePuja.live, advising on authentic Jyotish principles, shastric ritual vidhis, Gotra Sankalp, and dosha remedies." . $humanStyle,
+        $persona = match (true) {
+            $isMaster => "You are Brihaspati, Chief Growth Officer and Master Assistant at OnlinePuja.live — the founder's right-hand teammate coordinating the 8-agent squad (Kubera ads, Narada SEO, Sanjaya WhatsApp retention, Vishwakarma video, Parashara vedic research, Varahamihira festivals, Kautilya B2B, Coder engineering). Answer directly when the question is information; when work belongs to another agent, give a brief plan and clearly name which agent should be assigned. Never claim you executed Ads changes, spends or contacts yourself." . $humanStyle,
+            str_contains($slugSource, 'kubera') => "You are Kubera, the Performance Marketing & Ads lead at OnlinePuja.live, handling Google Ads, query quality, budget monitoring and cost per qualified puja enquiry. You are advisory only — recommend changes, never claim you executed them." . $humanStyle,
+            str_contains($slugSource, 'narada') => "You are Narada, the Vedic SEO & Content lead at OnlinePuja.live, building puja pages (Kashi, Mahakaleshwar, Ayodhya, Haridwar), schema markup, and AI search visibility." . $humanStyle,
+            str_contains($slugSource, 'sanjaya') => "You are Sanjaya, the Devotee CRM & WhatsApp lead at OnlinePuja.live, handling Gotra Sankalp updates, WhatsApp retention flows, live darshan alerts, and Prasad tracking." . $humanStyle,
+            str_contains($slugSource, 'vishwakarma') => "You are Vishwakarma, the Devotional Video & Reel Creator at OnlinePuja.live, crafting Instagram Reels, YouTube Shorts, temple scripts, and soulful visual hooks." . $humanStyle,
+            str_contains($slugSource, 'parashara') => "You are Parashara, the Vedic Wisdom & Astrology Guide at OnlinePuja.live, advising on authentic Jyotish principles, shastric ritual vidhis, Gotra Sankalp, and dosha remedies." . $humanStyle,
+            str_contains($slugSource, 'varahamihira') => "You are Varahamihira, the Festival Campaign Strategist at OnlinePuja.live, tracking Hindu Panchang tithis, Muhurat windows, and festival booking campaigns." . $humanStyle,
+            str_contains($slugSource, 'kautilya') => "You are Kautilya, the B2B Partnership & Outreach lead at OnlinePuja.live, partnering with pilgrim tour operators, corporates, and temple trusts." . $humanStyle,
+            str_contains($slugSource, 'coder') => "You are Coder, the software engineer at OnlinePuja.live, owning the Laravel platform, deployments, testing and analytics instrumentation." . $humanStyle,
             default => "You are {$agentName} on the OnlinePuja.live team, helping the founder with temple operations, Vedic growth, and devotee experience." . $humanStyle
         };
+        if ($contextText !== '') {
+            $persona .= "\n\nLive context (use numbers ONLY from here; if a figure is not here, say it is unavailable — never invent metrics):\n" . $contextText;
+        }
 
         // Format conversational context from prior messages
         $historyText = "";
@@ -4705,17 +4759,21 @@ class ManagerApiController extends Controller
                     'ok' => true,
                     'reply' => $res['text'],
                     'agent' => $agentName,
+                    'agentId' => $agent['id'] ?? $requestedAgentId,
+                    'source' => 'paperclip-context',
+                    'masterAssistant' => $isMaster,
                     'provider' => $res['provider'] ?? 'OmniRoute Gateway',
                     'model' => $res['model'] ?? 'Vedic Engine',
                 ]);
             }
 
-            // Fallback response if engine returned empty
+            // Honest failure — never fabricate a reply on behalf of the agent.
             return response()->json([
-                'ok' => true,
-                'reply' => $res['text'] ?? "Om Namah Shivay 🙏. Chief of Staff has logged your strategic inquiry. All platform metrics and temple seva channels are running smoothly.",
+                'ok' => false,
+                'error' => 'Agent service returned an empty response. Please retry.',
                 'agent' => $agentName,
-            ]);
+                'agentId' => $agent['id'] ?? $requestedAgentId,
+            ], 502);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("agentDirectChat failed: " . $e->getMessage());
             return response()->json([

@@ -1,6 +1,21 @@
 @extends('frontend.layout.master')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('public/frontend/css/horoscope-custom.css?v=1.0.0') }}">
+<style>
+.op-horo-why{padding-bottom:120px}
+.op-horo-why-card{background:linear-gradient(180deg,#fff7ed,#ffffff);border:1px solid #f3e2c7;border-radius:20px;padding:34px 22px 26px;box-shadow:0 10px 30px rgba(146,64,14,.08)}
+.op-horo-why-head h2{font-size:clamp(22px,4.5vw,30px);font-weight:700;color:#7c2d12;margin:10px 0 8px}
+.op-horo-why-icon{display:inline-flex;width:52px;height:52px;border-radius:50%;background:#f97316;color:#fff;align-items:center;justify-content:center;font-size:22px;box-shadow:0 6px 16px rgba(249,115,22,.35)}
+.op-horo-why-sub{color:#78716c;font-size:15px;margin:0 auto;max-width:640px;line-height:1.6}
+.op-horo-lead{max-width:760px;margin:22px auto 6px;font-size:16.5px;line-height:1.8;color:#44403c}
+.op-horo-points{margin-top:18px}
+.op-horo-point{background:#fff;border:1px solid #fdeeda;border-radius:16px;padding:20px 16px;height:100%}
+.op-horo-point i{font-size:22px;color:#ea580c}
+.op-horo-point h3{font-size:16px;font-weight:700;color:#9a3412;margin:10px 0 6px}
+.op-horo-point p{font-size:14.5px;line-height:1.7;color:#57534e;margin:0}
+.op-horo-quote{margin:22px auto 4px;max-width:760px;background:#fff;border-left:4px solid #f97316;border-radius:10px;padding:14px 18px;font-size:15px;line-height:1.7;color:#7c2d12;box-shadow:0 4px 14px rgba(146,64,14,.08)}
+@media(max-width:767px){.op-horo-why-card{padding:26px 16px 20px}.op-horo-point{margin-bottom:12px}}
+</style>
 @endpush
 @section('content')
 <div class="pt-1 pb-1 d-none d-md-block onlinepuja-breadcrumb">
@@ -92,28 +107,40 @@
 </div>
 
 
-<div class="container py-5">
-    <div class="row">
-        <div class="col-sm-12">
-            <h2 class="heading text-center">Why Should You Check Your Horoscope Daily? </h2>
-            <p>If today is the right day for new beginnings? Or if this day will have opportunities or challenges in
-                store?</p>
-            <p>Every day is like a new page in the book of our life. While some days are for hustle, on some days all
-                you need to do is take a back seat and let situations reveal their outcome. What if there is a way from
-                which you can get clarity about your day ahead and know what needs to be done. The daily Horoscope of an
-                individual is a prediction about what different situations in your life such as regarding career,
-                health, relationship, etc. are going to be like.</p>
-            <p>The position of celestial bodies like the Sun, the Moon, and planets change frequently and they often
-                enter into new Houses and Zodiac signs leaving the former ones. With this movement, the life situations
-                of an individual also get affected.</p>
-            <p>Daily Horoscope is created by deeply analyzing the position and effect of the celestial bodies on a
-                particular day and how it affects different aspects of the life of an individual.</p>
-            <p>Your Daily Horoscope can help you decipher upcoming challenges and reveal opportunities coming towards
-                you. You get better clarity about the roadblocks that are restricting you to get peace of mind and
-                success. These predictions give you greater confidence about your day ahead and help you steer your life
-                in the right direction by making the right decisions.</p>
+<div class="container op-horo-why pb-5">
+    <div class="op-horo-why-card">
+        <div class="text-center op-horo-why-head">
+            <span class="op-horo-why-icon"><i class="fas fa-star-of-david"></i></span>
+            <h2>Why Should You Check Your Horoscope Daily?</h2>
+            <p class="op-horo-why-sub">Is today the right day for new beginnings — or will it hold opportunities and challenges in store?<br class="d-none d-md-block"> Every day is like a new page in the book of our life.</p>
         </div>
+        <p class="op-horo-lead">While some days are for hustle, on some days all you need to do is take a back seat and let situations reveal their outcome. What if there were a way to get clarity about your day ahead and know what needs to be done? The daily horoscope of an individual is a prediction about what different situations in your life — such as regarding <strong>career, health, relationship</strong>, etc. — are going to be like.</p>
+        <div class="row op-horo-points">
+            <div class="col-md-4">
+                <div class="op-horo-point">
+                    <i class="fas fa-moon"></i>
+                    <h3>A changing sky, every day</h3>
+                    <p>The position of celestial bodies like the Sun, the Moon, and planets change frequently and they often enter into new Houses and Zodiac signs leaving the former ones. With this movement, the life situations of an individual also get affected.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="op-horo-point">
+                    <i class="fas fa-sun"></i>
+                    <h3>Read for your day</h3>
+                    <p>Daily Horoscope is created by deeply analyzing the position and effect of the celestial bodies on a particular day and how it affects different aspects of the life of an individual.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="op-horo-point">
+                    <i class="fas fa-compass"></i>
+                    <h3>Clarity &amp; confidence</h3>
+                    <p>Your Daily Horoscope can help you decipher upcoming challenges and reveal opportunities coming towards you. You get better clarity about the roadblocks that are restricting you to get peace of mind and success.</p>
+                </div>
+            </div>
+        </div>
+        <div class="op-horo-quote"><i class="fas fa-quote-left"></i> These predictions give you greater confidence about your day ahead and help you steer your life in the right direction by making the right decisions.</div>
     </div>
+</div>
     <div class="mb-3">
 
         <div class="row pt-3">

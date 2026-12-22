@@ -120,11 +120,18 @@ class ManagerAuthSession extends ChangeNotifier {
       if (_isAuthenticated) {
         final sessionValid = await _refreshSession();
         if (sessionValid == false) {
-          _token = null;
-          _isAuthenticated = false;
-          ManagerHttpAuth.setToken(null);
-          await prefs.remove(_prefToken);
+          // Definitive server rejection (401/403): try silent Google recovery
+          // BEFORE discarding the stored token.
+          final recovered =
+              _explicitLogout ? false : await trySilentGoogleSignIn();
+          if (!recovered) {
+            _token = null;
+            _isAuthenticated = false;
+            ManagerHttpAuth.setToken(null);
+            await prefs.remove(_prefToken);
+          }
         } else {
+          // true = extended; null = transient failure — keep local session.
           _scheduleSessionRefresh();
         }
       }
@@ -133,8 +140,11 @@ class ManagerAuthSession extends ChangeNotifier {
       if (!_isAuthenticated && !_explicitLogout) {
         await trySilentGoogleSignIn();
       }
-    } catch (_) {
-      _isAuthenticated = false;
+    } catch (e) {
+      debugPrint('Manager session load deferred: $e');
+      // Preserve any stored token session instead of forcing re-login on
+      // unexpected local errors.
+      _isAuthenticated = _token != null && _token!.isNotEmpty;
     } finally {
       _initialized = true;
       notifyListeners();
@@ -158,8 +168,30 @@ class ManagerAuthSession extends ChangeNotifier {
         body: '{}',
       ).timeout(const Duration(seconds: 12));
       if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        return decoded is Map && decoded['success'] == true;
+        Map<dynamic, dynamic> decoded = {};
+        try {
+          final parsed = jsonDecode(response.body);
+          if (parsed is Map) decoded = parsed;
+        } catch (_) {
+          return null; // Unparseable body = transient, preserve session.
+        }
+        if (decoded['success'] == true) {
+          final issued = decoded['token']?.toString().trim() ?? '';
+          if (issued.isNotEmpty && issued != _token) {
+            _token = issued;
+            ManagerHttpAuth.setToken(_token);
+            await _persistSession();
+          }
+          return true;
+        }
+        final bodyStatus = decoded['status'];
+        if (bodyStatus == 401 ||
+            bodyStatus == 403 ||
+            bodyStatus == '401' ||
+            bodyStatus == '403') {
+          return false;
+        }
+        return null; // Unknown shape: transient — never destroy the session.
       }
       if (response.statusCode == 401 || response.statusCode == 403) return false;
       return null;
@@ -177,12 +209,16 @@ class ManagerAuthSession extends ChangeNotifier {
     _sessionRefreshTimer = Timer.periodic(const Duration(days: 30), (_) async {
       final valid = await _refreshSession();
       if (valid == false) {
-        _token = null;
-        _isAuthenticated = false;
-        ManagerHttpAuth.setToken(null);
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove(_prefToken);
-        notifyListeners();
+        final recovered =
+            _explicitLogout ? false : await trySilentGoogleSignIn();
+        if (!recovered) {
+          _token = null;
+          _isAuthenticated = false;
+          ManagerHttpAuth.setToken(null);
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.remove(_prefToken);
+          notifyListeners();
+        }
       }
     });
   }
