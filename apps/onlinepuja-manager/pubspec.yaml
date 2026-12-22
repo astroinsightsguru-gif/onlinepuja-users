@@ -13,8 +13,10 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  http: ^1.2.0
-  shared_preferences: ^2.3.0
+  op_shared:
+    path: ../shared
+  http: ^1.5.0
+  shared_preferences: ^2.5.3
   provider: ^6.1.2
   cached_network_image: ^3.4.1
   intl: ^0.20.2

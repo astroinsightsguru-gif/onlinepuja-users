@@ -23,6 +23,30 @@ class AppSession extends ChangeNotifier {
     ApiClient.instance.tokenResolver = () => SessionStore.instance.token;
     ApiClient.instance.tokenTypeResolver =
         () => SessionStore.instance.tokenType;
+
+    // Auto-refresh token on 401, then retry the failed request.
+    ApiClient.instance.onTokenRefresh = () async {
+      try {
+        final uid = user?.id;
+        if (uid == null || uid == 0) return false;
+        final decoded = await ApiClient.instance.post('/refresh',
+            auth: false, body: {'userId': uid});
+        if (decoded is Map<String, dynamic>) {
+          final token = decoded['token']?.toString() ?? '';
+          final tokenType = decoded['token_type']?.toString() ?? 'Bearer';
+          if (token.isNotEmpty) {
+            await SessionStore.instance.saveSession(
+              token: token,
+              tokenType: tokenType,
+              user: user!,
+            );
+            return true;
+          }
+        }
+      } catch (_) {}
+      return false;
+    };
+
     await SessionStore.instance.load();
     await LocaleManager.instance.init();
     user = SessionStore.instance.user;
@@ -102,31 +126,42 @@ class AppSession extends ChangeNotifier {
   }
 
   /// Continue as a guest devotee (allows full app browsing without phone OTP).
+  ///
+  /// Guest browsing is intentionally anonymous. No fake customer ID, phone
+  /// number, email or wallet balance is created. Guest users must authenticate
+  /// before any personal service, booking, chat, call or payment is allowed.
   Future<void> continueAsGuest() async {
-    user = User(
-      id: 999999,
-      name: 'Guest Devotee',
-      contactNo: '9999999999',
-      email: 'guest@onlinepuja.live',
-      walletAmount: 0.0,
-    );
-    await SessionStore.instance.saveSession(
-      token: 'guest_token_preview',
-      tokenType: 'Bearer',
-      user: user!,
-    );
+    user = null;
+    await SessionStore.instance.clear();
+    booted = true;
     notifyListeners();
   }
 
+  /// Verify a guest is not treated as an authenticated customer.
+  bool get isGuest => user == null && booted;
+
   Future<void> deleteAccount() async {
     final uid = user?.id;
-    if (uid != null && uid > 0) {
-      try {
-        await ApiClient.instance.post('/user/delete', body: {'id': uid, 'userId': uid});
-      } catch (e) {
-        debugPrint('deleteAccount api best-effort: $e');
-      }
+    if (uid == null || uid <= 0) {
+      return;
     }
+
+    try {
+      final deleted = await ApiClient.instance.post(
+        '/user/delete',
+        body: {'id': uid, 'userId': uid},
+      );
+
+      if (deleted is Map<String, dynamic> &&
+          deleted['success'] != true &&
+          deleted['status'] != 200) {
+        throw Exception('Server did not confirm account deletion.');
+      }
+    } catch (e) {
+      debugPrint('deleteAccount api error: $e');
+      rethrow;
+    }
+
     await logout();
   }
 

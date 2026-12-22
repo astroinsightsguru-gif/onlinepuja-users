@@ -34,6 +34,30 @@ class PartnerSession extends ChangeNotifier {
     ApiClient.instance.tokenResolver = () => SessionStore.instance.token;
     ApiClient.instance.tokenTypeResolver =
         () => SessionStore.instance.tokenType;
+
+    // Auto-refresh token on 401, then retry the failed request.
+    ApiClient.instance.onTokenRefresh = () async {
+      try {
+        final uid = user?.id;
+        if (uid == null || uid == 0) return false;
+        final decoded = await ApiClient.instance.post('/refresh',
+            auth: false, body: {'userId': uid});
+        if (decoded is Map<String, dynamic>) {
+          final token = decoded['token']?.toString() ?? '';
+          final tokenType = decoded['token_type']?.toString() ?? 'Bearer';
+          if (token.isNotEmpty) {
+            await SessionStore.instance.saveSession(
+              token: token,
+              tokenType: tokenType,
+              user: user!,
+            );
+            return true;
+          }
+        }
+      } catch (_) {}
+      return false;
+    };
+
     await SessionStore.instance.load();
     await LocaleManager.instance.init();
     user = SessionStore.instance.user;
