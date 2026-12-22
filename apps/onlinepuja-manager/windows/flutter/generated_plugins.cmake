@@ -4,7 +4,11 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   audioplayers_windows
+  connectivity_plus
+  firebase_core
   flutter_tts
+  flutter_webrtc
+  livekit_client
   speech_to_text_windows
   url_launcher_windows
 )
