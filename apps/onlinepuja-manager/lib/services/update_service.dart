@@ -32,8 +32,8 @@ class ManagerUpdateInfo {
 }
 
 class UpdateService {
-  static const int currentBuildNumber = 52;
-  static const String currentVersion = '1.0.28';
+  static const int currentBuildNumber = 53;
+  static const String currentVersion = '1.0.29';
   static const String versionManifestUrl = 'https://onlinepuja.live/manager/version.json';
   static bool _hasPromptedThisSession = false;
 
