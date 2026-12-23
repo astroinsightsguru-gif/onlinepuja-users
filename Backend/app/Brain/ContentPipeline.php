@@ -96,8 +96,25 @@ TXT;
             ->where('status', 'new')
             ->where('difficulty', '<=', 60)
             ->orderBy('difficulty')
-            ->limit(max($limit * 8, 40))
+            ->limit(max($limit * 16, 80))
             ->get();
+
+        // Cooldown for repeat failures: a keyword whose recent drafts keep
+        // failing (non-JSON model output, critic rejects) must not be retried
+        // every run. Failed plans are not "covered" topics, so without this
+        // the easiest failing keyword is picked on every single run.
+        $failedIds = \DB::table('content_plans')
+            ->whereIn('status', ['failed', 'critic_failed'])
+            ->where('updated_at', '>=', now()->subDays(14))
+            ->groupBy('keyword_id')
+            ->havingRaw('count(*) >= 3')
+            ->pluck('keyword_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if ($failedIds) {
+            $pool = $pool->reject(fn ($kw) => in_array((int) $kw->id, $failedIds, true))->values();
+        }
 
         $pool = $this->festivalFirst($pool);
 
