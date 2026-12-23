@@ -368,7 +368,7 @@
         <details open class="join-steps"><summary data-copy="steps">How to join from home</summary>
           <ol>
             <li data-copy="first">Choose a puja and date in Indian time. Share your name for the sankalp.</li>
-            <li data-copy="second">Confirm the full fee and what the pandit supplies. Ask what to keep ready at home.</li>
+            <li data-copy="second" data-en="See packages from ₹1,501 with samagri, sankalp video and prasad included. The desk confirms the final quote before payment." data-hi="₹1,501 से पैकेज देखें — सामग्री, संकल्प वीडियो और प्रसाद शामिल; भुगतान से पहले काशी टीम अंतिम शुल्क की पुष्टि करेगी।">See packages from ₹1,501 with samagri, sankalp video and prasad included. The desk confirms the final quote before payment.</li>
             <li data-copy="third">Agree on WhatsApp video, Zoom or Google Meet. Join at the confirmed time with your family.</li>
           </ol>
         </details>
@@ -566,6 +566,7 @@
           <div class="puja-body">
             <div class="puja-place">{{ $p->puja_place ?: 'Kashi Dham, Varanasi' }}</div>
             <div class="puja-title" data-ritual="p{{ $p->id }}">{{ explode(' - ', $p->puja_title)[0] }}</div>
+            <div style="font-size:11.5px;color:#78716c;margin-top:2px;">Sankalp in your name/gotra · Video on WhatsApp · Prasad at home</div>
             <div class="puja-foot">
               <div class="puja-price">
                 @if($p->puja_price > 0) from ₹{{ number_format((float)$p->puja_price, 0) }} @else Custom Sankalp @endif
