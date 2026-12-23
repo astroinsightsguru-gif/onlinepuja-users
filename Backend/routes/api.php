@@ -749,6 +749,8 @@ Route::prefix('manager')->group(function () {
     Route::get('paperclip/attachment/{id}', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getPaperclipAttachmentContent']);
     Route::post('paperclip/agent-chat', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'agentDirectChat']);
     Route::post('paperclip/sync-deliverable', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'syncPaperclipDeliverable']);
+    Route::get('paperclip/routines', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getPaperclipRoutines']);
+    Route::get('paperclip/heartbeat-runs', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getPaperclipHeartbeatRuns']);
 
     // 👥 Team & Access Control Management
     Route::get('team', [\App\Http\Controllers\API\Manager\ManagerApiController::class, 'getTeamList']);

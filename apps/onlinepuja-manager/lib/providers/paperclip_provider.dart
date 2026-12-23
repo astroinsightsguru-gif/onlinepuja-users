@@ -14,6 +14,8 @@ class PaperclipProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _companies = [];
   List<Map<String, dynamic>> _activities = [];
   List<Map<String, dynamic>> _reports = [];
+  List<Map<String, dynamic>> _routines = [];
+  List<Map<String, dynamic>> _heartbeatRuns = [];
 
   String _selectedCompanyId = 'fcb854e2-4cff-4d8f-a0e3-587e5f1cfc8d';
   String _selectedCompanyName = 'OnlinePuja.live';
@@ -33,6 +35,8 @@ class PaperclipProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get companies => _companies;
   List<Map<String, dynamic>> get activities => _activities;
   List<Map<String, dynamic>> get reports => _reports;
+  List<Map<String, dynamic>> get routines => _routines;
+  List<Map<String, dynamic>> get heartbeatRuns => _heartbeatRuns;
   String get selectedCompanyId => _selectedCompanyId;
   String get selectedCompanyName => _selectedCompanyName;
 
@@ -65,7 +69,8 @@ class PaperclipProvider extends ChangeNotifier {
     _hasAttemptedInitialLoad = true;
     await fetchAll();
     if (_hasFetched) {
-      await Future.wait([fetchActivities(), fetchReports()]);
+      await Future.wait(
+          [fetchActivities(), fetchReports(), fetchRoutines(), fetchHeartbeatRuns()]);
     }
   }
 
@@ -226,7 +231,31 @@ class PaperclipProvider extends ChangeNotifier {
 
   Future<void> refreshAll() async {
     _hasAttemptedInitialLoad = true;
-    await Future.wait([fetchAll(), fetchActivities(), fetchReports()]);
+    await Future.wait([
+      fetchAll(),
+      fetchActivities(),
+      fetchReports(),
+      fetchRoutines(),
+      fetchHeartbeatRuns()
+    ]);
+  }
+
+  Future<void> fetchRoutines() async {
+    try {
+      _routines = await _apiService.fetchPaperclipRoutines();
+    } catch (_) {
+      _routines = [];
+    }
+    notifyListeners();
+  }
+
+  Future<void> fetchHeartbeatRuns() async {
+    try {
+      _heartbeatRuns = await _apiService.fetchPaperclipHeartbeatRuns(limit: 50);
+    } catch (_) {
+      _heartbeatRuns = [];
+    }
+    notifyListeners();
   }
 
   Future<bool> dispatchMission({

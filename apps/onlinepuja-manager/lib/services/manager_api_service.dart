@@ -1583,6 +1583,63 @@ class ManagerApiService {
     return null;
   }
 
+  Future<List<Map<String, dynamic>>> fetchPaperclipRoutines() async {
+    try {
+      final res = await http.get(
+        Uri.parse('$baseUrl/paperclip/routines'),
+        headers: {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded != null && decoded['ok'] == true && decoded['routines'] is List) {
+          return (decoded['routines'] as List)
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList();
+        }
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<List<Map<String, dynamic>>> fetchPaperclipHeartbeatRuns({
+    String? agentId,
+    int limit = 50,
+  }) async {
+    try {
+      final qs = <String, String>{'limit': '$limit'};
+      if (agentId != null && agentId.isNotEmpty) qs['agentId'] = agentId;
+      final url = Uri.parse('$baseUrl/paperclip/heartbeat-runs')
+          .replace(queryParameters: qs);
+      final res = await http.get(
+        url,
+        headers: {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded != null && decoded['ok'] == true) {
+          final raw = decoded['runs'];
+          if (raw is List) {
+            return raw
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList();
+          }
+          if (raw is Map) {
+            final nested = raw['runs'] ?? raw['data'] ?? raw['items'];
+            if (nested is List) {
+              return nested
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList();
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    return [];
+  }
+
   Future<Map<String, dynamic>?> dispatchPaperclipMission({
     required String title,
     String description = '',

@@ -583,6 +583,77 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
                       ),
                     ),
 
+                    if (provider.routines.isNotEmpty) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E293B),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.white12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.sync_rounded,
+                                    color: ManagerTheme.brandGold, size: 18),
+                                const SizedBox(width: 8),
+                                Text(
+                                  lang.bi('Autopilot Routines',
+                                      'ऑटोपायलट रूटीन'),
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            for (final routine in provider.routines.take(5))
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.schedule_rounded,
+                                        color: ManagerTheme.brandGold,
+                                        size: 16),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        (routine['title'] ??
+                                                routine['name'] ??
+                                                'Routine')
+                                            .toString(),
+                                        style: const TextStyle(
+                                            color: Colors.white70, fontSize: 13),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    Text(
+                                      (routine['status'] ?? '').toString(),
+                                      style: const TextStyle(
+                                          color: Color(0xFF34D399), fontSize: 12),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (provider.heartbeatRuns.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  '${provider.heartbeatRuns.where((r) => r['status'] == 'succeeded').length}/${provider.heartbeatRuns.length} recent agent runs succeeded',
+                                  style: const TextStyle(
+                                      color: Colors.white54, fontSize: 12),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+
                     const SizedBox(height: 14),
 
                     // ⚡ Mission templates · review before dispatch Bar

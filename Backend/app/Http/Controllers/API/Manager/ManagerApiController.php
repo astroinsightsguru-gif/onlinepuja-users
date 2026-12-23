@@ -3508,6 +3508,31 @@ class ManagerApiController extends Controller
     }
 
     /**
+     * GET /api/manager/paperclip/routines
+     */
+    public function getPaperclipRoutines(Request $request)
+    {
+        $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
+        $routines = $this->paperclipRequest("companies/{$companyId}/routines");
+        if (!is_array($routines)) return response()->json(['ok' => false, 'message' => 'Paperclip routines are unavailable.'], 502);
+        return response()->json(['ok' => true, 'routines' => $routines]);
+    }
+
+    /**
+     * GET /api/manager/paperclip/heartbeat-runs?agentId=&limit=
+     */
+    public function getPaperclipHeartbeatRuns(Request $request)
+    {
+        $companyId = self::ONLINEPUJA_PAPERCLIP_COMPANY_ID;
+        $query = [];
+        if ($request->filled('agentId')) $query['agentId'] = (string) $request->query('agentId');
+        $query['limit'] = max(1, min(100, (int) $request->query('limit', 50)));
+        $runs = $this->paperclipRequest("companies/{$companyId}/heartbeat-runs", 'GET', $query);
+        if (!is_array($runs)) return response()->json(['ok' => false, 'message' => 'Paperclip heartbeat runs are unavailable.'], 502);
+        return response()->json(['ok' => true, 'runs' => $runs]);
+    }
+
+    /**
      * POST /api/manager/paperclip/dispatch
      */
     public function dispatchPaperclipMission(Request $request)
