@@ -17,66 +17,9 @@ namespace App\Brain;
  */
 class VedicSchemaEngine
 {
-    /**
-     * Build rich JSON-LD for a Varanasi Temple Puja or Sacred Ritual.
-     *
-     * @param array{id:int|string,name:string,description?:string,image?:string,price?:float|int,temple?:string,location?:string} $puja
-     */
-    public static function forPuja(array $puja): string
-    {
-        $name = htmlspecialchars($puja['name'] ?? 'Vedic Puja Ceremony');
-        $desc = htmlspecialchars($puja['description'] ?? 'Authentic Vedic Puja ceremony performed with personal Gotra Sankalp at Varanasi.');
-        $image = !empty($puja['image']) ? $puja['image'] : 'https://onlinepuja.live/frontend/images/kashi_vishwanath.jpg';
-        $price = $puja['price'] ?? 1100;
-        $temple = $puja['temple'] ?? 'Kashi Vishwanath Temple Corridor';
-        $location = $puja['location'] ?? 'Varanasi, Uttar Pradesh, India';
-
-        $schema = [
-            '@context' => 'https://schema.org',
-            '@graph' => [
-                [
-                    '@type' => 'Service',
-                    '@id' => "https://onlinepuja.live/puja/{$puja['id']}#service",
-                    'name' => $name,
-                    'description' => $desc,
-                    'image' => $image,
-                    'serviceType' => 'Vedic Ritual & Puja Ceremony',
-                    'provider' => [
-                        '@type' => 'Organization',
-                        'name' => 'OnlinePuja.live',
-                        'url' => 'https://onlinepuja.live',
-                        'logo' => 'https://onlinepuja.live/frontend/images/logo.png',
-                    ],
-                    'areaServed' => [
-                        '@type' => 'Country',
-                        'name' => 'India',
-                    ],
-                    'offers' => [
-                        '@type' => 'Offer',
-                        'price' => $price,
-                        'priceCurrency' => 'INR',
-                        'availability' => 'https://schema.org/InStock',
-                        'validFrom' => now()->toIso8601String(),
-                        'url' => "https://onlinepuja.live/puja/{$puja['id']}",
-                    ],
-                ],
-                [
-                    '@type' => 'HinduTemple',
-                    '@id' => "https://onlinepuja.live/puja/{$puja['id']}#temple",
-                    'name' => $temple,
-                    'address' => [
-                        '@type' => 'PostalAddress',
-                        'addressLocality' => 'Varanasi',
-                        'addressRegion' => 'Uttar Pradesh',
-                        'addressCountry' => 'IN',
-                    ],
-                ],
-            ],
-        ];
-
-        return '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
-    }
-
+    // forPuja() removed 2026-12-23: puja structured data is emitted by
+    // puja-details.blade.php (Product schema from live package prices).
+    // Keeping a second emitter here caused diverged prices and URLs.
     /**
      * Build rich JSON-LD for a Verified Astrologer Profile.
      *
@@ -84,10 +27,10 @@ class VedicSchemaEngine
      */
     public static function forAstrologer(array $astro): string
     {
-        $name = htmlspecialchars($astro['name'] ?? 'Vedic Astrologer');
-        $exp = $astro['experience'] ?? 10;
-        $rating = $astro['rating'] ?? 4.9;
-        $reviews = $astro['reviews_count'] ?? 128;
+        $name = (string) ($astro['name'] ?? 'Vedic Astrologer');
+        $exp = $astro['experience'] ?? null;
+        $rating = $astro['rating'] ?? null;
+        $reviews = $astro['reviews_count'] ?? null;
         $skills = is_array($astro['specialties'] ?? null) ? implode(', ', $astro['specialties']) : ($astro['specialties'] ?? 'Vedic Astrology, Kundli Matching, Prashna Jyotish');
 
         $schema = [
@@ -102,15 +45,20 @@ class VedicSchemaEngine
                 'url' => 'https://onlinepuja.live',
             ],
             'knowsAbout' => explode(', ', (string)$skills),
-            'description' => "Experienced Vedic Astrologer with {$exp}+ years of guidance in Kundli Milan, Career, Marriage, and Planetary Upay.",
-            'aggregateRating' => [
+            'description' => $exp !== null
+                ? "Experienced Vedic Astrologer with {$exp}+ years of guidance in Kundli Milan, Career, Marriage, and Planetary Upay."
+                : 'Vedic Astrologer offering online consultation.',
+        ];
+
+        if ($rating !== null && $reviews !== null && (int) $reviews > 0) {
+            $schema['aggregateRating'] = [
                 '@type' => 'AggregateRating',
-                'ratingValue' => (string)$rating,
-                'reviewCount' => (string)$reviews,
+                'ratingValue' => (string) $rating,
+                'reviewCount' => (string) $reviews,
                 'bestRating' => '5',
                 'worstRating' => '1',
-            ],
-        ];
+            ];
+        }
 
         return '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
     }
@@ -148,6 +96,81 @@ class VedicSchemaEngine
             '@context' => 'https://schema.org',
             '@type' => 'FAQPage',
             'mainEntity' => $mainEntity,
+        ];
+
+        return '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
+    }
+
+    /**
+     * Build BreadcrumbList JSON-LD from [['name' => ..., 'item' => url], ...].
+     */
+    public static function breadcrumb(array $items): string
+    {
+        $elements = [];
+
+        foreach (array_values($items) as $i => $item) {
+            if (empty($item['name']) || empty($item['item'])) {
+                continue;
+            }
+
+            $elements[] = [
+                '@type' => 'ListItem',
+                'position' => $i + 1,
+                'name' => (string) $item['name'],
+                'item' => (string) $item['item'],
+            ];
+        }
+
+        if (empty($elements)) {
+            return '';
+        }
+
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => $elements,
+        ];
+
+        return '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
+    }
+
+    /**
+     * Build Article JSON-LD for a blog post. Only fields actually present in
+     * the record are emitted.
+     *
+     * @param array{title:string,description?:string,image?:string,url:string,published?:mixed,modified?:mixed,author?:string} $post
+     */
+    public static function article(array $post): string
+    {
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Article',
+            'headline' => (string) ($post['title'] ?? ''),
+            'mainEntityOfPage' => (string) ($post['url'] ?? ''),
+        ];
+
+        if (!empty($post['description'])) {
+            $schema['description'] = (string) $post['description'];
+        }
+
+        if (!empty($post['image'])) {
+            $schema['image'] = (string) $post['image'];
+        }
+
+        foreach (['published' => 'datePublished', 'modified' => 'dateModified'] as $key => $field) {
+            if (!empty($post[$key])) {
+                try {
+                    $schema[$field] = \Carbon\Carbon::parse((string) $post[$key])->toIso8601String();
+                } catch (\Throwable $e) {
+                    // Unparseable legacy date: omit rather than emit broken markup.
+                }
+            }
+        }
+
+        $schema['author'] = [
+            '@type' => 'Organization',
+            'name' => (string) ($post['author'] ?? 'Online Puja Editorial'),
+            'url' => 'https://onlinepuja.live',
         ];
 
         return '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';

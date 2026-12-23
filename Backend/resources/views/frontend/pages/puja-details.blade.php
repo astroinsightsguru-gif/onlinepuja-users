@@ -32,6 +32,7 @@
 @php
     $firstImg = !empty($puja->puja_images) ? $puja->puja_images[0] : 'public/storage/images/AdminLogo1732085016.png';
     $schemaImg = Str::startsWith($firstImg, ['http://','https://']) ? $firstImg : asset($firstImg);
+    $schemaPrice = !empty($package) ? (collect($package)->min('package_price') ?? $puja->puja_price) : $puja->puja_price;
 @endphp
 <script type="application/ld+json">
 {
@@ -48,7 +49,7 @@
     "@type": "Offer",
     "url": "{{ route('front.pujaDetails', $puja->slug) }}",
     "priceCurrency": "INR",
-    "price": "{{ $puja->puja_price ?? '1100' }}",
+    "price": "{{ $schemaPrice ?? '1100' }}",
     "priceValidUntil": "{{ date('Y-12-31') }}",
     "availability": "https://schema.org/InStock",
     "itemCondition": "https://schema.org/NewCondition"

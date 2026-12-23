@@ -449,6 +449,29 @@ TXT;
         }
 
         if (! isset($j['title'], $j['html']) || $j['slug'] === '' || $j['html'] === '') {
+            // One strict retry: models reached through auto-routing aliases
+            // often answer prose first and clean JSON second when told plainly.
+            $retry = $this->ai->chat(
+                $system,
+                $prompt."\n\nIMPORTANT: Your previous reply was not valid JSON. Output ONLY a single raw JSON object with keys title, slug, meta_description, html. No markdown fences, no commentary outside the JSON.",
+                ['json' => true, 'temperature' => 0.4, 'max_tokens' => 4200]
+            );
+            $j2 = $retry['ok'] ? $this->decodeJson($retry['text']) : null;
+            if ($j2 && isset($j2['title'], $j2['html'])) {
+                if (empty($j2['slug'])) {
+                    $j2['slug'] = $this->slugFor($j2['title'], $kw);
+                }
+                $j2['slug'] = isset($j2['slug']) ? $this->asciiSlug((string) $j2['slug']) : '';
+                if ($j2['slug'] === '') {
+                    $j2['slug'] = $this->slugFor($j2['title'], $kw);
+                }
+                if ($j2['slug'] !== '' && $j2['html'] !== '') {
+                    $j = $j2;
+                }
+            }
+        }
+
+        if (! isset($j['title'], $j['html']) || $j['slug'] === '' || $j['html'] === '') {
             $this->savePlan($kw, null, 'model returned non-JSON');
 
             return ['ok' => false, 'error' => 'bad-json'];
@@ -589,7 +612,10 @@ TXT;
             if (preg_match('/"title"\s*:\s*"([^"]+)"/u', $clean, $m)) $title = $m[1];
             if (preg_match('/"slug"\s*:\s*"([^"]+)"/u', $clean, $m)) $slug = $m[1];
             if (preg_match('/"meta_description"\s*:\s*"([^"]+)"/u', $clean, $m)) $meta = $m[1];
-            if (preg_match('/"html"\s*:\s*"(.*)"\s*,\s*"faq"/su', $clean, $m)) {
+            if (preg_match('/"html"\s*:\s*"((?:[^"\\\\]|\\\\.)*)"/su', $clean, $m)) {
+                $decodedHtml = json_decode('"' . $m[1] . '"');
+                $html = is_string($decodedHtml) ? $decodedHtml : stripslashes($m[1]);
+            } elseif (preg_match('/"html"\s*:\s*"(.*)"\s*,\s*"faq"/su', $clean, $m)) {
                 $html = stripslashes($m[1]);
             } elseif (preg_match('/"html"\s*:\s*"(.*)"\s*\}\s*$/su', $clean, $m)) {
                 $html = stripslashes($m[1]);

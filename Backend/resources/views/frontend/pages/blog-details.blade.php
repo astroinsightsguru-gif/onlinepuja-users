@@ -1,68 +1,41 @@
 @extends('frontend.layout.master')
 
-@section('title', $blog->title . ' | Vedic Insights & Puja Guide')
-@section('meta_description', Str::limit(strip_tags($blog->description), 160))
-@section('canonical_url', route('front.getBlogDetails', $blog->slug))
-@section('og_type', 'article')
-@section('og_image', Str::startsWith($blog->blogImage, ['http://','https://']) ? $blog->blogImage : asset($blog->blogImage))
-
-@section('schema_markup')
+{{-- Every blog post was shipping the master layout's generic homepage
+     description in its <meta name="description"> — this page never set its
+     own @section, so the @yield() default in master.blade.php always won.
+     Falls back to a clean truncation of the body until the SEO Auditor
+     (or an editor) fills in a curated meta_description. --}}
 @php
-    $bImg = Str::startsWith($blog->blogImage, ['http://','https://']) ? $blog->blogImage : asset($blog->blogImage ?? 'build/assets/images/logo.png');
+    // CKEditor content frequently embeds literal &nbsp; as source text, not
+    // markup — strip_tags alone leaves it, and Blade's auto-escaping then
+    // double-encodes it into &amp;nbsp; on output. Decode entities and
+    // collapse whitespace after stripping tags, before truncating.
+    $metaSource = (string) ($blog->meta_description ?: $blog->description);
+    $metaClean = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($metaSource), ENT_QUOTES)));
 @endphp
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Article",
-  "headline": "{{ addslashes($blog->title) }}",
-  "image": [
-    "{{ $bImg }}"
-  ],
-  "datePublished": "{{ date('c', strtotime($blog->created_at ?? now())) }}",
-  "dateModified": "{{ date('c', strtotime($blog->updated_at ?? now())) }}",
-  "author": [{
-      "@type": "Organization",
-      "name": "OnlinePuja Vedic Research Desk",
-      "url": "{{ url('/') }}"
-  }],
-  "publisher": {
-      "@type": "Organization",
-      "name": "OnlinePuja Varanasi",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "{{ asset('build/assets/images/logo.png') }}"
-      }
-  },
-  "description": "{{ addslashes(Str::limit(strip_tags($blog->description), 160)) }}"
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {
-      "@type": "ListItem",
-      "position": 1,
-      "name": "Home",
-      "item": "{{ url('/') }}"
-    },
-    {
-      "@type": "ListItem",
-      "position": 2,
-      "name": "Blog",
-      "item": "{{ route('front.getBlog') }}"
-    },
-    {
-      "@type": "ListItem",
-      "position": 3,
-      "name": "{{ addslashes($blog->title) }}",
-      "item": "{{ route('front.getBlogDetails', $blog->slug) }}"
-    }
-  ]
-}
-</script>
+@section('title', Str::limit($blog->title, 60, ''))
+@section('meta_description', Str::limit($metaClean, 158, ''))
+@section('description', Str::limit($metaClean, 158, ''))
+@section('canonical_url', route('front.getBlogDetails', $blog->slug))
+@section('canonical', route('front.getBlogDetails', $blog->slug))
+@if(!empty($blog->blogImage))
+    @php
+        $ogImg = Str::startsWith($blog->blogImage, ['http://','https://']) 
+            ? $blog->blogImage 
+            : asset(ltrim(preg_replace('#^public/#', '', $blog->blogImage), '/'));
+    @endphp
+    @section('og_image', $ogImg)
+@else
+    @section('og_image', asset('public/storage/images/onlinepuja-logo-web.png'))
+@endif
+@section('schema_markup')
+{!! \App\Brain\VedicSchemaEngine::article(['title' => $blog->title, 'description' => Str::limit($metaClean, 160, ''), 'image' => $ogImg ?? '', 'url' => route('front.getBlogDetails', $blog->slug), 'published' => $blog->created_at ?? null, 'modified' => $blog->updated_at ?? null, 'author' => $blog->author ?? 'Online Puja Editorial']) . \App\Brain\VedicSchemaEngine::breadcrumb([['name' => 'Home', 'item' => url('/')], ['name' => 'Blog', 'item' => route('front.getBlog')], ['name' => $blog->title, 'item' => route('front.getBlogDetails', $blog->slug)]]) !!}
 @endsection
+
+{{-- A Hindi article served under lang="en" tells Google the wrong thing about
+     who the page is for. The column defaults to 'en', so English posts are
+     unchanged. --}}
+@section('lang', $blog->language ?? 'en')
 
 @section('content')
 
@@ -107,7 +80,7 @@
                             Your browser does not support the video tag.
                         </video>
                     @else
-                        <img src="{{ Str::startsWith($blog->blogImage, ['http://','https://']) ? $blog->blogImage : '/' . $blog->blogImage }}"
+                        <img src="{{ Str::startsWith($blog->blogImage, ['http://','https://']) ? $blog->blogImage : '/' . ltrim(preg_replace('#^public/#', '', $blog->blogImage), '/') }}"
                              onerror="this.onerror=null;this.src='/build/assets/images/person.png';"
                              class="img-fluid w-100"
                              style="cursor: pointer; max-height: 500px; object-fit: cover;"
@@ -119,6 +92,10 @@
                 <div class="blog-content">
                     {!! $blog->description !!}
                 </div>
+
+                {{-- Newsletter capture — a reader who finished an article is the
+                     warmest possible signup; this feeds the Brevo announcement list. --}}
+                @include('partials.newsletter-signup')
             </div>
         </div>
 
@@ -146,7 +123,7 @@
                                         <source src="{{ asset($latest->blogImage) }}" type="video/{{ $extension }}">
                                     </video>
                                 @else
-                                    <img src="{{ Str::startsWith($latest->blogImage, ['http://','https://']) ? $latest->blogImage : '/' . $latest->blogImage }}"
+                                    <img src="{{ Str::startsWith($latest->blogImage, ['http://','https://']) ? $latest->blogImage : '/' . ltrim(preg_replace('#^public/#', '', $latest->blogImage), '/') }}"
                                          onerror="this.onerror=null;this.src='/build/assets/images/person.png';"
                                          class="recent-post-img"
                                          onclick="openImage('{{ $latest->blogImage }}')" alt="{{ $latest->title }}">
@@ -436,4 +413,5 @@
     }
 </style>
 
+@include('frontend.layout.vedic-remedies-card')
 @endsection
