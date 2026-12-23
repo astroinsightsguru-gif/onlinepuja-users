@@ -33,7 +33,7 @@
     <meta name="twitter:title" content="@yield('title', 'Online Puja | Book Verified Pandits & Astrologers')" />
     <meta name="twitter:description" content="@yield('description', 'Book verified pandits for online puja, havan and kundli matching. Trusted Vedic rituals and live astrology consultation, brought to your home.')" />
     <meta name="twitter:image" content="@yield('og_image', 'https://onlinepuja.live/public/storage/images/AdminLogo1732085016.png')" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Online Puja","url":"https://onlinepuja.live","logo":"https://onlinepuja.live/public/storage/images/AdminLogo1732085016.png","sameAs":["https://www.facebook.com/OnlinePujaLive","https://www.instagram.com/OnlinePujaLive","https://www.youtube.com/@OnlinePujaLive","https://in.linkedin.com/company/onlinepuja-live"]}</script>
+    <script type="application/ld+json">{"@@context":"https://schema.org","@type":"Organization","name":"Online Puja","url":"https://onlinepuja.live","logo":"https://onlinepuja.live/public/storage/images/AdminLogo1732085016.png","sameAs":["https://www.facebook.com/OnlinePujaLive","https://www.instagram.com/OnlinePujaLive","https://www.youtube.com/@OnlinePujaLive","https://in.linkedin.com/company/onlinepuja-live"]}</script>
     <title>@yield('title', 'Online Puja | Book Verified Pandits & Astrologers')</title>
     @yield('seo')
     @yield('schema_markup')

@@ -1,26 +1,13 @@
 @extends('frontend.layout.master')
 
+@section('title', Str::limit('Book Pandit in ' . $cityData['name'] . ' | OnlinePuja.live', 60, ''))
+@section('description', Str::limit($cityData['description'] . ' Book experienced Hindi and local-language speaking Purohits with pure samagri.', 155, ''))
+@section('canonical', url('/book-pandit/' . $cityData['key']))
 @section('seo')
-    <title>Book Verified Pandit in {{ $cityData['name'] }} | Home & Office Pujas - OnlinePuja.live</title>
-    <meta name="description" content="{{ $cityData['description'] }} Book experienced Hindi, {{ implode(', ', array_slice($cityData['languages'], 0, 3)) }} speaking Purohits with pure Samagri." />
-    <link rel="canonical" href="{{ url('/book-pandit/' . $cityData['key']) }}" />
-
-    <!-- OpenGraph / Facebook -->
-    <meta property="og:type" content="service" />
-    <meta property="og:title" content="Book Verified Pandit in {{ $cityData['name'] }} | OnlinePuja.live" />
-    <meta property="og:description" content="{{ $cityData['description'] }}" />
-    <meta property="og:url" content="{{ url('/book-pandit/' . $cityData['key']) }}" />
-    <meta property="og:image" content="{{ asset('public/frontend/images/pandit-booking-banner.jpg') }}" />
-
-    <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Book Vedic Pandit in {{ $cityData['name'] }} | OnlinePuja.live" />
-    <meta name="twitter:description" content="{{ $cityData['description'] }}" />
-
     <!-- JSON-LD Structured Data: Service + LocalBusiness + FAQPage -->
     <script type="application/ld+json">
     {
-        "@context": "https://schema.org",
+        "@@context": "https://schema.org",
         "@graph": [
             {
                 "@type": "Service",

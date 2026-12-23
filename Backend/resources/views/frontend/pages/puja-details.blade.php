@@ -36,7 +36,7 @@
 @endphp
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org/",
+  "@@context": "https://schema.org/",
   "@type": "Product",
   "name": "{{ addslashes($puja->puja_title) }}",
   "image": "{{ $schemaImg }}",
@@ -58,7 +58,7 @@
 </script>
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org",
+  "@@context": "https://schema.org",
   "@type": "BreadcrumbList",
   "itemListElement": [
     {

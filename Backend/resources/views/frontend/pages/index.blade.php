@@ -1,14 +1,15 @@
 ﻿@extends('frontend.layout.master')
 
-@section('title', 'Online Puja Booking & Online Pandit Booking in Varanasi | Authentic Vedic Pujas')
-@section('meta_description', 'India\'s #1 platform for online puja booking & online pandit booking for puja in Varanasi. Perform authentic Vedic rituals at Kashi Vishwanath with live video and sanctum Prasad delivery.')
+@section('title', 'Online Puja Booking in Varanasi | OnlinePuja.live')
+@section('meta_description', 'Book online puja and verified pandits in Varanasi. Authentic Vedic rituals with live sankalp video and sacred prasad delivery.')
+@section('description', 'Book online puja and verified pandits in Varanasi. Authentic Vedic rituals with live sankalp video and sacred prasad delivery.')
 @section('meta_keywords', 'online puja booking, online pandit booking for puja, book pandit online, pandit in varanasi for puja, kashi vishwanath rudrabhishek booking, dev deepawali deepdaan, vedic puja service')
 @section('canonical_url', url('/'))
 
 @section('schema_markup')
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org",
+  "@@context": "https://schema.org",
   "@graph": [
     {
       "@type": "WebSite",
@@ -1125,8 +1126,7 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
                     @foreach ($liveAstrologer as $live)
                     @php $liveImg = imgSrc($live->profileImage, $defaultImg); @endphp
                     <div class="item gif-animation-enable mb-3" style="background:url('{{ $liveImg }}')">
-                        <a @if(authcheck()) href="{{ route('front.LiveAstroDetails', ['astrologerId' => $live->astrologerId]) }}"
-                            @else data-toggle="modal" data-target="#loginSignUp" href="#" @endif
+                        <a href="{{ authcheck() ? route('front.LiveAstroDetails', ['astrologerId' => $live->astrologerId]) : '#' }}" @if(!authcheck()) data-toggle="modal" data-target="#loginSignUp" @endif
                             class="text-white">
                             <div class="position-relative live-expert">
                                 <div class="position-absolute top-part">
@@ -1463,7 +1463,7 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
     function buildPriceBadge(a) {
         if (a.emergencyCallStatus) {
             return `<span class="font-13 font-weight-semi-bold d-flex">
-            <img src="{{ asset('public/frontend/homeimage/rupee-coin-outline-icon.svg') }}" height="16" width="16">&nbsp;
+            <img src="{{ asset('public/frontend/homeimage/rupee-coin-outline-icon.svg') }}" height="16" width="16" alt="">&nbsp;
             <span class="exprt-price mr-2"><i class="fa-solid fa-phone mr-1"></i>${a.emergency_audio_charge}</span>
             <i class="fa-solid fa-video mt-1 mr-1"></i>${a.emergency_video_charge}
         </span>`;
@@ -1471,14 +1471,14 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
         if (a.isFreeAvailable) {
             return `<span class="font-13 font-weight-semi-bold d-flex">
             <span class="exprt-price">
-                <img src="{{ asset('public/frontend/homeimage/rupee-coin-outline-icon.svg') }}" height="16" width="16">
+                <img src="{{ asset('public/frontend/homeimage/rupee-coin-outline-icon.svg') }}" height="16" width="16" alt="">
                 <del>${a.charge}</del>/Min
             </span>
             <span class="free-badge text-uppercase color-red ml-2">Free</span>
         </span>`;
         }
         return `<span class="font-13 font-weight-semi-bold d-flex">
-        <img src="{{ asset('public/frontend/homeimage/rupee-coin-outline-icon.svg') }}" height="16" width="16">&nbsp;
+        <img src="{{ asset('public/frontend/homeimage/rupee-coin-outline-icon.svg') }}" height="16" width="16" alt="">&nbsp;
         <span class="exprt-price mr-2"><i class="fa-solid fa-phone mr-1"></i>${a.charge}</span>
         <i class="fa-solid fa-video mt-1 mr-1"></i>${a.videoCallRate}
     </span>`;
@@ -1753,7 +1753,7 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
             $('#horo-title').text(`${signName} ✨`);
 
             $.ajax({
-                url: "{{ route('front.ajaxDailyHoroscope', '') }}/" + signId,
+                url: "{{ route('front.ajaxDailyHoroscope', ['id' => '__SIGN_ID__']) }}".replace('__SIGN_ID__', signId),
                 method: "GET",
                 success: function(res) {
                     $('.card-loader').addClass('d-none');
@@ -1805,13 +1805,13 @@ return Str::startsWith($path, ['http://','https://']) ? $path : asset(ltrim($pat
                     }
 
                     // Update read full forecast link
-                    $('#horo-read-link').attr('href', "{{ route('front.dailyHoroscope', '') }}/" + signSlug);
+                    $('#horo-read-link').attr('href', "{{ route('front.dailyHoroscope', ['slug' => '__SIGN_SLUG__']) }}".replace('__SIGN_SLUG__', signSlug));
                 },
                 error: function(xhr, status, error) {
                     console.error("AJAX error: ", error);
                     $('.card-loader').addClass('d-none');
                     useFallbackForecast(signId, signName);
-                    $('#horo-read-link').attr('href', "{{ route('front.dailyHoroscope', '') }}/" + signSlug);
+                    $('#horo-read-link').attr('href', "{{ route('front.dailyHoroscope', ['slug' => '__SIGN_SLUG__']) }}".replace('__SIGN_SLUG__', signSlug));
                 }
             });
         }
