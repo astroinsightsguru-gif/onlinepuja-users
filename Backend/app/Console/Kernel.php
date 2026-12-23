@@ -45,6 +45,16 @@ class Kernel extends ConsoleKernel
             ->dailyAt('23:45')
             ->name('growth_engine_audit')
             ->withoutOverlapping();
+        // 🧠 BRAIN DOCTOR: weekly Growth OS health report (Monday 07:30)
+        $schedule->command('brain:doctor')
+            ->weeklyOn(1, '07:30')
+            ->name('brain_doctor')
+            ->withoutOverlapping();
+        // 🧪 REGRESSION: weekly test suite (unit + feature), logged to RunLog
+        $schedule->command('tests:run')
+            ->weeklyOn(1, '08:15')
+            ->name('regression_tests')
+            ->withoutOverlapping();
 
         // 🧠 SELF-RESEARCHING: keyword tri-source sweep (weekly)
         $schedule->command('seo:research')
@@ -113,6 +123,23 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping();
 
         // 💰 REVENUE & SALES: Recover Abandoned Puja Bookings via Respectful WhatsApp Sequence (T+15m / T+2h)
+        // 🤖 SOLO-FOUNDER AUTOPILOT: Auto-nurture new CRM leads on WhatsApp every 30 min
+        $schedule->command('puja:autopilot-orders')
+            ->everyFifteenMinutes()
+            ->withoutOverlapping();
+
+        $schedule->command('festivals:auto-countdown')->dailyAt('07:00');
+
+        $schedule->command('brevo:daily-panchang')
+            ->dailyAt('06:35');
+
+        $schedule->command('founder:daily-digest')
+            ->dailyAt('21:00');
+
+        $schedule->command('leads:auto-nurture --limit=10')
+            ->everyThirtyMinutes()
+            ->withoutOverlapping();
+
         $schedule->command('puja:recover-abandoned')
             ->everyFifteenMinutes()
             ->name('puja_recover_abandoned')
@@ -247,11 +274,14 @@ class Kernel extends ConsoleKernel
             ->name('agent_run_rashifal')
             ->withoutOverlapping();
 
-        // 🎬 DAILY YOUTUBE SHORTS & INSTAGRAM REELS: Auto-compile 9:16 vertical short and queue (Daily 05:00 AM)
-        $schedule->command('video:generate-rashi-shorts --queue')
-            ->dailyAt('05:00')
-            ->name('video_generate_rashi_shorts_daily')
-            ->withoutOverlapping();
+        // Marketing video drafts: rendering is separate from publication.
+        // Reviewed briefs only. This worker never creates or publishes social posts.
+        $schedule->command('video:plan-marketing-draft')->weeklyOn(1, '05:20')->name('video_plan_weekly_marketing_draft')->withoutOverlapping();
+        $schedule->command('video:render-drafts')
+            ->everyMinute()
+            ->name('video_render_review_drafts')
+            ->withoutOverlapping(20)
+            ->runInBackground();
 
         $schedule->command('agent:run seo_blog')
             ->dailyAt('06:00')
@@ -274,41 +304,10 @@ class Kernel extends ConsoleKernel
             ->name('sitemap_generate_evening')
             ->withoutOverlapping();
 
-        // 🕉️ WHATSAPP 24-HOUR DEVOTIONAL & GROWTH LIFECYCLE ENGINE
-        // Slot 1: 04:00 AM IST — Brahma Muhurta Daily Panchang & 12-Rashi Broadcast
-        $schedule->command('whatsapp:lifecycle-broadcast --slot=panchang --dispatch')
-            ->dailyAt('04:00')
-            ->name('whatsapp_lifecycle_panchang')
-            ->withoutOverlapping();
-
-        // Slot 1b: 06:00 AM IST — Pandit Partner Daily Transit & Muhurat Briefing
-        $schedule->command('whatsapp:lifecycle-broadcast --slot=partner_brief --dispatch')
-            ->dailyAt('06:00')
-            ->name('whatsapp_lifecycle_partner_brief')
-            ->withoutOverlapping();
-
-        // Slot 2: 08:30 AM IST — Pratah Sanctum Aarti Video & Live Mandir Feed
-        $schedule->command('whatsapp:lifecycle-broadcast --slot=darshan --dispatch')
-            ->dailyAt('08:30')
-            ->name('whatsapp_lifecycle_darshan')
-            ->withoutOverlapping();
-
-        // Slot 3: 12:15 PM IST — Midday Planetary Transit & Free Consultation Hook
-        $schedule->command('whatsapp:lifecycle-broadcast --slot=transit --dispatch')
-            ->dailyAt('12:15')
-            ->name('whatsapp_lifecycle_transit')
-            ->withoutOverlapping();
-
-        // Slot 4: 05:30 PM IST — Sandhya Aarti & Special Vedic Puja Sankalp
-        $schedule->command('whatsapp:lifecycle-broadcast --slot=sandhya --dispatch')
-            ->dailyAt('17:30')
-            ->name('whatsapp_lifecycle_sandhya')
-            ->withoutOverlapping();
-
-        // Slot 5: 09:15 PM IST — Nisha Ratri, Vrat Preview & Bedtime 108 Japa Mala
-        $schedule->command('whatsapp:lifecycle-broadcast --slot=night --dispatch')
-            ->dailyAt('21:15')
-            ->name('whatsapp_lifecycle_night')
+        // 🕉️ WHATSAPP DEVOTIONAL ENGINE: Daily Hindi Panchang & 12-Rashi Broadcast (Daily 06:30 AM IST)
+        $schedule->command('whatsapp:daily-panchang-broadcast --dispatch')
+            ->dailyAt('06:30')
+            ->name('whatsapp_daily_panchang_broadcast')
             ->withoutOverlapping();
     }
 

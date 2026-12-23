@@ -19,21 +19,24 @@
     <meta name="description" content="@yield('description', 'Book verified pandits for online puja, havan and kundli matching. Trusted Vedic rituals and live astrology consultation, brought to your home.')" />
     <meta name="keywords" content="@yield('keywords', 'online puja, book puja online, online pandit booking, puja booking platform, kundli matching online, live astrology consultation, hire pandit online, havan online, vedic rituals online, e-puja services')" />
     <link rel="canonical" href="@yield('canonical', url()->current())" />
+    @yield('hreflang')
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Online Puja" />
-    <meta property="og:locale" content="en_IN" />
+    <meta property="og:locale" content="@yield('og_locale', 'en_IN')" />
     <meta property="og:title" content="@yield('title', 'Online Puja | Book Verified Pandits & Astrologers')" />
     <meta property="og:description" content="@yield('description', 'Book verified pandits for online puja, havan and kundli matching. Trusted Vedic rituals and live astrology consultation, brought to your home.')" />
-    <meta property="og:image" content="https://onlinepuja.live/public/storage/images/AdminLogo1732085016.png" />
+    <meta property="og:image" content="@yield('og_image', 'https://onlinepuja.live/public/storage/images/AdminLogo1732085016.png')" />
     {{-- Was `{ request()->url() }` — single braces are not Blade, so every
          page shipped that literal string as its og:url instead of a real URL. --}}
     <meta property="og:url" content="@yield('canonical', url()->current())" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="@yield('title', 'Online Puja | Book Verified Pandits & Astrologers')" />
     <meta name="twitter:description" content="@yield('description', 'Book verified pandits for online puja, havan and kundli matching. Trusted Vedic rituals and live astrology consultation, brought to your home.')" />
-    <meta name="twitter:image" content="https://onlinepuja.live/public/storage/images/AdminLogo1732085016.png" />
+    <meta name="twitter:image" content="@yield('og_image', 'https://onlinepuja.live/public/storage/images/AdminLogo1732085016.png')" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Online Puja","url":"https://onlinepuja.live","logo":"https://onlinepuja.live/public/storage/images/AdminLogo1732085016.png","sameAs":["https://www.facebook.com/OnlinePujaLive","https://www.instagram.com/OnlinePujaLive","https://www.youtube.com/@OnlinePujaLive","https://in.linkedin.com/company/onlinepuja-live"]}</script>
     <title>@yield('title', 'Online Puja | Book Verified Pandits & Astrologers')</title>
+    @yield('seo')
+    @yield('schema_markup')
     <meta name="csrf-token" content="{{ csrf_token() }}">
     {{-- A second canonical tag used to live here, hardcoded to the current
          URL. Two canonicals on one page make search engines ignore both, and

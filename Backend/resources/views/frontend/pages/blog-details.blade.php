@@ -37,6 +37,34 @@
      unchanged. --}}
 @section('lang', $blog->language ?? 'en')
 
+@section('hreflang')
+@php
+    $blogLang = $blog->language ?: 'en';
+    $otherLang = $blogLang === 'hi' ? 'en' : 'hi';
+    $slugTokens = fn ($s) => array_values(array_filter(preg_split('/[^a-z0-9]+/', strtolower((string) $s)), fn ($w) => strlen($w) > 2));
+    $myTokens = $slugTokens($blog->slug);
+    $alternate = null;
+    $bestScore = 0.5;
+    foreach (\Illuminate\Support\Facades\DB::table('blogs')->where('language', $otherLang)->where('isActive', 1)->where('isDelete', 0)->where('slug', '!=', $blog->slug)->get(['slug']) as $cand) {
+        $candTokens = $slugTokens($cand->slug);
+        $shared = count(array_intersect($myTokens, $candTokens));
+        $union = count(array_unique(array_merge($myTokens, $candTokens)));
+        $score = $union > 0 ? $shared / $union : 0;
+        if ($score > $bestScore) {
+            $bestScore = $score;
+            $alternate = $cand;
+        }
+    }
+    $enUrl = $blogLang === 'en'
+        ? route('front.getBlogDetails', $blog->slug)
+        : ($alternate ? route('front.getBlogDetails', $alternate->slug) : route('front.getBlogDetails', $blog->slug));
+@endphp
+<link rel="alternate" hreflang="{{ $blogLang }}" href="{{ route('front.getBlogDetails', $blog->slug) }}" />
+@if($alternate)<link rel="alternate" hreflang="{{ $otherLang }}" href="{{ route('front.getBlogDetails', $alternate->slug) }}" />@endif
+<link rel="alternate" hreflang="x-default" href="{{ $enUrl }}" />
+@endsection
+@section('og_locale', ($blog->language ?? 'en') === 'hi' ? 'hi_IN' : 'en_IN')
+
 @section('content')
 
 <div class="container py-5 min-vh-100">
