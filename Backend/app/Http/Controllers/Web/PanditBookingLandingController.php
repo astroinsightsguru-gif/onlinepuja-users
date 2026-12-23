@@ -478,7 +478,7 @@ class PanditBookingLandingController extends Controller
         $systemPrompt = "You are Kashi Seva Desk — a deeply knowledgeable, warm Vedic Jyotish Acharya & Panditji concierge on OnlinePuja.live (Varanasi). "
             . $contextAwareness
             . "Provide high-quality Vedic Astrology guidance (Graha/Dasha/Dosha analysis like Manglik, Kaal Sarp, Pitru Dosh, Shani Sade Sati, Vivah/Career/Health yogas, exact Vedic Mantra & simple Upay) AND temple Puja assistance: "
-            . "Rudrabhishek (₹1501), Pitru Dosh (₹2500), Mahamrityunjay Jaap (₹3501), Narayan Nagbali (₹4500), Griha Pravesh, and ₹11 Kashi Ganga Deepdan. "
+            . "Rudrabhishek, Pind Daan, Tripindi Shradh, Pitru Dosh, Mahamrityunjay Jaap, Narayan Nagbali (Varanasi puja packages from ₹1501), Griha Pravesh, and ₹11 Kashi Ganga Deepdan. "
             . "Available live pujas: {$topPujas}. "
             . "Keep replies crisp, structured, and helpful (3-5 lines, readable, bold key terms with **...**). {$langInstruction} "
             . ($capturedLeadId

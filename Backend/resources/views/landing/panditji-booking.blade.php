@@ -341,7 +341,7 @@
           @php $featured = $pujas->firstWhere('id', $ritualId); @endphp
           @if($featured && $featured->puja_price > 0)
             <button type="button" data-title="{{ $featured->puja_title }}" onclick="selectPuja(this.dataset.title)">
-              <span data-copy="p{{ $ritualId }}">{{ $label }}</span><strong>₹{{ number_format($featured->puja_price) }}</strong>
+              <span data-copy="p{{ $ritualId }}">{{ $label }}</span><strong>from ₹{{ number_format((float) $featured->puja_price, 0) }}</strong>
             </button>
           @endif
         @endforeach
@@ -568,7 +568,7 @@
             <div class="puja-title" data-ritual="p{{ $p->id }}">{{ explode(' - ', $p->puja_title)[0] }}</div>
             <div class="puja-foot">
               <div class="puja-price">
-                @if($p->puja_price > 0) ₹{{ number_format((float)$p->puja_price, 0) }} @else Custom Sankalp @endif
+                @if($p->puja_price > 0) from ₹{{ number_format((float)$p->puja_price, 0) }} @else Custom Sankalp @endif
               </div>
               <button type="button" class="puja-btn" data-title="{{ $p->puja_title }}" onclick="selectPuja(this.dataset.title)" data-copy="pickpuja" data-en="Select puja →" data-hi="पूजा चुनें →">Select puja →</button>
             </div>

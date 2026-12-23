@@ -5,9 +5,10 @@
     $FAQ = $FAQ ?? [];
 @endphp
 
-@section('title', ($puja->puja_title ?? $puja->puja_name ?? 'Vedic Puja') . ' in Varanasi | Book Vedic Puja Online')
+@section('title', Str::limit(($puja->puja_title ?? $puja->puja_name ?? 'Vedic Puja') . ' in Varanasi | Online Puja', 60, ''))
 @section('meta_description', 'Book authentic ' . ($puja->puja_title ?? $puja->puja_name ?? 'Vedic Puja') . ' performed by qualified Vedic Pandits in Varanasi. Includes live sankalp video recording and sacred prasad delivery.')
-@section('canonical_url', !empty($puja->slug) ? route('front.pujaDetails', $puja->slug) : url('/'))
+@section('description', Str::limit('Book authentic ' . ($puja->puja_title ?? $puja->puja_name ?? 'Vedic Puja') . ' in Varanasi with qualified pandits, live sankalp video and prasad delivery.', 155, ''))
+@section('canonical', !empty($puja->slug) ? route('front.pujaDetails', $puja->slug) : url('/'))
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('public/frontend/css/onlinepuja-design-system.css?v=1.0.0') }}">
@@ -51,11 +52,6 @@
     "priceValidUntil": "{{ date('Y-12-31') }}",
     "availability": "https://schema.org/InStock",
     "itemCondition": "https://schema.org/NewCondition"
-  },
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "4.9",
-    "reviewCount": "89"
   }
 }
 </script>
@@ -207,6 +203,11 @@
                             </div>
                         @endif
                     </div>
+
+                                        @php $fromPrice = !empty($package) ? collect($package)->min('package_price') : null; @endphp
+                    @if($fromPrice)
+                    <div class="text-center mt-3 mb-1 fw-semibold" style="color:#9a3412;">Packages from ₹{{ number_format((float) $fromPrice, 0) }}</div>
+                    @endif
 
                     <a href="#packages" id="selectPackageBtn" class="btn btn-select-package w-100 mt-4 fw-semibold d-flex justify-content-center align-items-center">
                         Select Puja Package <i class="fa-solid fa-arrow-right ms-2"></i>
