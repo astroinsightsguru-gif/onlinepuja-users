@@ -4832,6 +4832,7 @@ class ManagerApiController extends Controller
             'title' => 'required|string',
             'content' => 'required|string',
             'type' => 'required|string|in:blog,reel,campaign',
+            'publish' => 'nullable|boolean',
         ]);
         if ($v->fails()) {
             return response()->json(['ok' => false, 'error' => $v->errors()->first()], 422);
@@ -4841,6 +4842,8 @@ class ManagerApiController extends Controller
         $title = $validated['title'];
         $content = $validated['content'];
         $type = $validated['type'];
+        // Quality gate: agent deliverables land as drafts; publishing requires an explicit flag.
+        $publish = (bool) ($validated['publish'] ?? false);
 
         try {
             if ($type === 'blog') {
@@ -4849,14 +4852,17 @@ class ManagerApiController extends Controller
                     'title' => $title,
                     'slug' => $slug,
                     'description' => $content,
-                    'isActive' => 1,
+                    'isActive' => $publish ? 1 : 0,
                     'isDelete' => 0,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
                 return response()->json([
                     'ok' => true,
-                    'message' => 'Agent deliverable published to OnlinePuja live Blogs!',
+                    'message' => $publish
+                        ? 'Agent deliverable published to OnlinePuja live Blogs!'
+                        : 'Agent deliverable saved as draft. Review and publish when ready.',
+                    'status' => $publish ? 'published' : 'draft',
                     'blog_id' => $blogId,
                     'slug' => $slug,
                 ]);
@@ -4865,7 +4871,7 @@ class ManagerApiController extends Controller
             $planId = DB::table('content_plans')->insertGetId([
                 'title' => $title,
                 'notes' => $content,
-                'status' => 'approved',
+                'status' => $publish ? 'approved' : 'drafted',
                 'format' => $type === 'reel' ? 'reels' : 'whatsapp_story',
                 'created_at' => now(),
                 'updated_at' => now(),

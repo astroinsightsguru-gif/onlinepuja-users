@@ -1799,6 +1799,7 @@ class ManagerApiService {
     required String title,
     required String content,
     required String type, // blog, reel, campaign
+    bool publish = false,
   }) async {
     try {
       final res = await http
@@ -1812,6 +1813,7 @@ class ManagerApiService {
               'title': title,
               'content': content,
               'type': type,
+              'publish': publish,
             }),
           )
           .timeout(const Duration(seconds: 15));
