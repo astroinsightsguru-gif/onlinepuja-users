@@ -915,7 +915,7 @@ class _PaperclipSquadScreenState extends State<PaperclipSquadScreen> {
     if (agent.isChiefOfStaff || nameLower.contains('chief')) {
       return {
         'icon': '👑',
-        'badge': 'Chief Growth Officer',
+        'badge': 'Master Assistant · Chief Growth Officer',
         'color': ManagerTheme.brandGold,
         'gradient': [const Color(0xFFF59E0B), const Color(0xFFB45309)],
       };

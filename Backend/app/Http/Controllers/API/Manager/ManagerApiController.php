@@ -3515,9 +3515,21 @@ class ManagerApiController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'priority' => 'nullable|string',
+            'priority' => 'nullable|in:low,medium,high,urgent',
             'assigneeId' => 'nullable|string',
         ]);
+
+        if (!empty($validated['assigneeId'])) {
+            $belongs = $this->paperclipCompanyContains('agents', (string) $validated['assigneeId']);
+            if ($belongs !== true) {
+                return response()->json([
+                    'ok' => false,
+                    'error' => $belongs === null
+                        ? 'Paperclip agent ownership could not be verified.'
+                        : 'Agent not found in the OnlinePuja workspace.',
+                ], $belongs === null ? 502 : 404);
+            }
+        }
 
         $payload = [
             'title' => $validated['title'],
@@ -3526,6 +3538,8 @@ class ManagerApiController extends Controller
             'status' => 'todo',
         ];
         if (!empty($validated['assigneeId'])) {
+            // Paperclip's issue field is assigneeAgentId; keep assigneeId for compatibility.
+            $payload['assigneeAgentId'] = $validated['assigneeId'];
             $payload['assigneeId'] = $validated['assigneeId'];
         }
 
