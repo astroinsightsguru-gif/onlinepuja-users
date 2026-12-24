@@ -338,12 +338,12 @@ class GoogleSuiteController extends Controller
     {
         if (Auth::guard('web')->check()) {
             $user = Auth::guard('web')->user();
-            $role = strtoupper((string) ($user->userRoleName ?? $user->role ?? ''));
+            $role = strtoupper((string) preg_replace('/[\s_]+/', '', (string) ($user->userRoleName ?? $user->role ?? '')));
             if (in_array($role, ['SUPERADMIN', 'ADMIN'], true)) return;
         }
         $session = (array) $request->attributes->get('manager_session', []);
         $user = $request->attributes->get('manager_user');
-        $role = strtoupper((string) ($session['role'] ?? $user->userRoleName ?? ''));
+        $role = strtoupper((string) preg_replace('/[\s_]+/', '', (string) ($session['role'] ?? $user->userRoleName ?? '')));
         abort_unless(in_array($role, ['SUPERADMIN', 'ADMIN'], true), 403, 'Google integrations are restricted to OnlinePuja administrators.');
     }
 

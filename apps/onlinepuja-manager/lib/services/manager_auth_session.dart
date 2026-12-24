@@ -48,11 +48,14 @@ class ManagerAuthSession extends ChangeNotifier {
   String get authMethod => _authMethod;
   bool get wasExplicitLogout => _explicitLogout;
 
-  bool get isSuperAdmin =>
-      _role.toUpperCase() == 'SUPERADMIN' ||
-      _role.toUpperCase() == 'ADMIN' ||
-      _email.toLowerCase() == 'admin@onlinepuja.live' ||
-      _permissions.contains('*');
+  bool get isSuperAdmin {
+    final normalizedRole =
+        _role.toUpperCase().replaceAll(RegExp(r'[\s_]'), '');
+    return normalizedRole == 'SUPERADMIN' ||
+        normalizedRole == 'ADMIN' ||
+        _email.toLowerCase() == 'admin@onlinepuja.live' ||
+        _permissions.contains('*');
+  }
 
   /// Check granular permission for a specific module
   bool hasPermission(String module) {

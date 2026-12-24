@@ -3982,7 +3982,10 @@ class ManagerApiController extends Controller
             $roleName = $role ? $role->name : 'Staff';
 
             $perms = [];
-            if (!empty($teamMember->manager_permissions)) {
+            $normalizedTeamRole = strtoupper((string) preg_replace('/[\s_]+/', '', $roleName));
+            if (in_array($normalizedTeamRole, ['SUPERADMIN', 'ADMIN'], true)) {
+                $perms = ['*'];
+            } elseif (!empty($teamMember->manager_permissions)) {
                 $perms = json_decode($teamMember->manager_permissions, true) ?: [];
             } else {
                 $perms = ['crm', 'astrologers', 'campaigns', 'kundli'];
