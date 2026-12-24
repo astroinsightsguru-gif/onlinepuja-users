@@ -4705,6 +4705,23 @@ class ManagerApiController extends Controller
 
         $userMsg = $validated['message'];
         $history = $validated['history'] ?? [];
+        // Server-side chat memory (survives app restarts): prefer stored
+        // conversation for this manager when present.
+        $chatUserKey = null;
+        try {
+            $sess = (array) $request->attributes->get('manager_session', []);
+            $chatUserKey = (string) ($sess['email'] ?? (($sess['user_id'] ?? '') !== '' ? 'user:' . $sess['user_id'] : ''));
+            if ($chatUserKey !== '' && \Illuminate\Support\Facades\Schema::hasTable('master_chat_messages')) {
+                $rows = \Illuminate\Support\Facades\DB::table('master_chat_messages')
+                    ->where('user_key', $chatUserKey)
+                    ->orderByDesc('id')->limit(12)->get(['role', 'content']);
+                if ($rows->isNotEmpty()) {
+                    $history = $rows->reverse()->map(fn ($r) => ['role' => $r->role, 'content' => $r->content])->all();
+                }
+            }
+        } catch (\Throwable $e) {
+            $chatUserKey = null;
+        }
         $requestedAgentId = trim((string) $validated['agentId']);
         $requestedName = trim((string) ($validated['agentName'] ?? ''));
 
@@ -4754,6 +4771,33 @@ class ManagerApiController extends Controller
             if (is_array($kubera)) {
                 $lines[] = 'Kubera Google Ads snapshot (may be stale): date=' . ($kubera['date'] ?? '?') . ' status=' . ($kubera['status'] ?? '?') . ' budget=' . ($kubera['budget'] ?? '?') . ' today=' . json_encode($kubera['today'] ?? []);
             }
+            try {
+                $todayLeads = \Illuminate\Support\Facades\DB::table('leads')
+                    ->whereDate('created_at', now()->toDateString())
+                    ->selectRaw("source, count(*) as c")->groupBy('source')->get();
+                $lines[] = 'CRM leads today (by source): ' . json_encode($todayLeads);
+            } catch (\Throwable $e) {
+            }
+            try {
+                $doctor = \Illuminate\Support\Facades\DB::table('brain_run_log')->where('task', 'brain:doctor')->orderByDesc('id')->first(['status', 'summary', 'created_at']);
+                if ($doctor) {
+                    $lines[] = 'Last Brain Doctor (' . $doctor->created_at . '): status=' . $doctor->status . ' summary=' . $doctor->summary;
+                }
+            } catch (\Throwable $e) {
+            }
+            $routinesList = $this->paperclipRequest("companies/{$companyId}/routines");
+            if (is_array($routinesList)) {
+                $rLines = ['Paperclip routines:'];
+                foreach ($routinesList as $routine) {
+                    if (!is_array($routine)) continue;
+                    $nextRun = '';
+                    foreach (($routine['triggers'] ?? []) as $tr) {
+                        if (!empty($tr['nextRunAt'])) { $nextRun = $tr['nextRunAt']; break; }
+                    }
+                    $rLines[] = '- ' . ($routine['title'] ?? 'routine') . ' | status=' . ($routine['status'] ?? '?') . ' | nextRun=' . ($nextRun ?: 'unknown');
+                }
+                $lines[] = implode("\n", $rLines);
+            }
             $contextText = implode("\n", $lines) . "\n";
         }
 
@@ -4792,11 +4836,36 @@ class ManagerApiController extends Controller
 
         $fullPrompt = $historyText . "Current Request: " . $userMsg;
 
+        if (!empty($chatUserKey) && \Illuminate\Support\Facades\Schema::hasTable('master_chat_messages')) {
+            try {
+                \Illuminate\Support\Facades\DB::table('master_chat_messages')->insert([
+                    'user_key' => $chatUserKey,
+                    'agent_id' => $agent['id'] ?? $requestedAgentId,
+                    'role' => 'user',
+                    'content' => $userMsg,
+                    'created_at' => now(),
+                ]);
+            } catch (\Throwable $e) {
+            }
+        }
+
         try {
             $aiEngine = app(\App\Services\AiEngineService::class);
             $res = $aiEngine->generateTextDetailed($fullPrompt, $persona);
 
             if (!empty($res['success']) && !empty($res['text'])) {
+                if (!empty($chatUserKey) && \Illuminate\Support\Facades\Schema::hasTable('master_chat_messages')) {
+                    try {
+                        \Illuminate\Support\Facades\DB::table('master_chat_messages')->insert([
+                            'user_key' => $chatUserKey,
+                            'agent_id' => $agent['id'] ?? $requestedAgentId,
+                            'role' => 'assistant',
+                            'content' => trim((string) $res['text']),
+                            'created_at' => now(),
+                        ]);
+                    } catch (\Throwable $e) {
+                    }
+                }
                 return response()->json([
                     'ok' => true,
                     'reply' => $res['text'],

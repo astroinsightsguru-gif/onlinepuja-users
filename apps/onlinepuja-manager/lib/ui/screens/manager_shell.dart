@@ -314,6 +314,7 @@ class _ManagerShellState extends State<ManagerShell> {
               'icon': Icons.auto_awesome_rounded,
               'color': const Color(0xFFA78BFA),
               'items': [
+                {'name': lang.bi('Ask Master Brain', 'मास्टर ब्रेन से पूछें'), 'icon': Icons.psychology_rounded, 'color': ManagerTheme.brandGold, 'module': 'paperclip', 'target': const PaperclipSquadScreen(embedded: true)},
                 {'name': lang.bi('Paperclip 8-Agent Squad', 'पेपरक्लिप 8-एजेंट स्क्वाड'), 'icon': Icons.hub_rounded, 'color': const Color(0xFFA78BFA), 'module': 'paperclip', 'target': const PaperclipSquadScreen(embedded: true)},
                 {'name': lang.bi('Growth AI Cockpit', 'ग्रोथ AI कॉकपिट'), 'icon': Icons.rocket_launch_rounded, 'color': ManagerTheme.brandGold, 'module': 'campaigns', 'target': const GrowthAiCockpitScreen()},
                 {'name': lang.bi('Social Autopilot & Publisher', 'सोशल ऑटोपायलट व पब्लिशर'), 'icon': Icons.share_rounded, 'color': const Color(0xFFF43F5E), 'module': 'campaigns', 'target': const SocialManagementScreen()},
